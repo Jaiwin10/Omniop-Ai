@@ -1,0 +1,46 @@
+import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/config';
+import { createLogger } from '@omniop/observability';
+import { startWorker } from './worker';
+
+function loadEnvOrExit(): ServerEnv {
+  try {
+    return loadServerEnv();
+  } catch (error) {
+    if (error instanceof EnvValidationError) {
+      console.error(error.message);
+      process.exit(1);
+    }
+    throw error;
+  }
+}
+
+const env = loadEnvOrExit();
+const logger = createLogger({ name: 'worker', level: env.logLevel });
+
+let worker: Awaited<ReturnType<typeof startWorker>>;
+try {
+  worker = await startWorker({
+    databaseUrl: env.databaseUrl,
+    logger,
+    heartbeatCron: env.workerHeartbeatCron,
+  });
+} catch (error) {
+  logger.error({ err: error }, 'worker failed to start');
+  process.exit(1);
+}
+
+let shuttingDown = false;
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, 'shutting down');
+  try {
+    await worker.stop();
+    process.exit(0);
+  } catch (error) {
+    logger.error({ err: error }, 'shutdown failed');
+    process.exit(1);
+  }
+}
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+process.once('SIGINT', () => void shutdown('SIGINT'));
