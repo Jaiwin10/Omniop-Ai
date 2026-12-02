@@ -9,3 +9,11 @@
 | KI-5 | No Docker daemon in the development container | Testcontainers unavailable locally | Native PostgreSQL locally; service containers in CI |
 | KI-6 | Name "Omniop" not yet cleared (near matches: OmniOps, OmniAI, Omni AI, Google's Gemini Omni) | Brand risk | Formal trademark and domain checks before public branding (founder decision) |
 | KI-7 | TypeScript 7.0 not adopted | None now | Revisit when typescript-eslint and framework tooling support it (ADR-009) |
+| KI-8 | Rate limiting keys on the connecting IP; behind Vercel or a load balancer every request would share the proxy's IP | Limits would apply to all users together | Configure Fastify `trustProxy` for the chosen host before staging (Slice 13) |
+| KI-9 | A readiness check that times out returns promptly, but its database query keeps running until PostgreSQL's own timeouts | A hung database can hold pool connections | Set pool connection and statement timeouts when production database settings are chosen (Slice 13) |
+| KI-10 | Bundled deployables (API, worker) must declare every npm package their workspace packages use at runtime | A missing declaration fails at startup | Caught by the end-to-end test, which runs the built API; keep shared versions in the pnpm catalog |
+| KI-11 | Production migrations currently run through `tsx` (`pnpm db:migrate`) | The release step needs dev dependencies | Ship a compiled migration entry point with the deployment setup (Slice 13) |
+| KI-12 | Next.js resolves the `/api` proxy target (`API_INTERNAL_URL`) at **build time** | A production build made without it proxies to localhost | Set `API_INTERNAL_URL` in the web build environment (Slice 13 deployment) |
+| KI-13 | Rate-limit counters are in memory, per API instance | Effective limits multiply with instance count | Shared store (PostgreSQL or Redis) when running more than one instance (Slice 13) |
+| KI-14 | Readiness responses include check details (pgvector version, latencies) and `/v1/openapi.json` is public | Minor information disclosure | Decide production exposure policy before public launch (Slice 13) |
+| KI-15 | `WEB_ORIGIN` accepts any URL scheme | Operator misconfiguration only | Restrict to http(s) when CORS/auth starts using it (Slice 2) |
