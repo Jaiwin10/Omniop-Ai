@@ -1,4 +1,4 @@
-import { focusGeometry, type MarkVariant } from '@omniop/brand';
+import { focusGeometry, LOCKUP, type MarkVariant } from '@omniop/brand';
 import type { CSSProperties } from 'react';
 
 const num = (value: number) => Number(value.toFixed(3));
@@ -77,6 +77,30 @@ export function FocusMark({
     >
       <title>{title}</title>
       <Shapes variant={variant} animated={animated} />
+    </svg>
+  );
+}
+
+const LOCKUP_HEIGHT_EM = num(Number(LOCKUP.viewBox.split(' ')[3]) / LOCKUP.unitsPerEm);
+
+/**
+ * The horizontal lockup, drawn from the same generated layout as docs/brand/assets/omniop-lockup-*.svg:
+ * identical proportions, and no flash of a fallback font. Sized in ems of the wordmark, so set the
+ * font size on a parent. Decorative: give the surrounding link or heading the accessible name.
+ */
+export function FocusLockup({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox={LOCKUP.viewBox}
+      className={className}
+      style={{ height: `${LOCKUP_HEIGHT_EM}em` }}
+      aria-hidden="true"
+      overflow="visible"
+    >
+      <g transform={LOCKUP.markTransform}>
+        <Shapes variant="mark" animated={false} />
+      </g>
+      <path transform={LOCKUP.wordmarkTransform} d={LOCKUP.wordmarkPath} fill="currentColor" />
     </svg>
   );
 }

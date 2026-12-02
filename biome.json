@@ -13,6 +13,7 @@
       "!**/coverage",
       "!**/migrations/meta",
       "!**/next-env.d.ts",
+      "!packages/brand/src/lockup-data.ts",
       "!**/*.md"
     ]
   },

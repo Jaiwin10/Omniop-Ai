@@ -1,7 +1,7 @@
-import { focusGeometry } from '@omniop/brand';
+import { focusGeometry, LOCKUP } from '@omniop/brand';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FocusMark } from './focus-mark';
+import { FocusLockup, FocusMark } from './focus-mark';
 
 describe('FocusMark', () => {
   it('is a named image when given a title', () => {
@@ -19,5 +19,20 @@ describe('FocusMark', () => {
       expect(orb.style.getPropertyValue('--sx')).toBe(`${Number((32 - circle.cx).toFixed(3))}px`);
       expect(orb.style.getPropertyValue('--sy')).toBe(`${Number((32 - circle.cy).toFixed(3))}px`);
     });
+  });
+});
+
+describe('FocusLockup', () => {
+  it('draws the generated lockup: the mark plus the outlined wordmark, sized in ems', () => {
+    const { container } = render(<FocusLockup />);
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg).toHaveAttribute('viewBox', LOCKUP.viewBox);
+    expect(svg?.style.height).toMatch(/^[\d.]+em$/);
+    expect(container.querySelector('g')).toHaveAttribute('transform', LOCKUP.markTransform);
+    expect(container.querySelectorAll('circle')).toHaveLength(4);
+    const wordmark = container.querySelector('path');
+    expect(wordmark?.getAttribute('d')).toBe(LOCKUP.wordmarkPath);
+    expect(wordmark).toHaveAttribute('fill', 'currentColor');
   });
 });

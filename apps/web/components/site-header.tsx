@@ -1,5 +1,5 @@
 import { en } from '../lib/i18n/en';
-import { FocusMark } from './brand/focus-mark';
+import { FocusLockup } from './brand/focus-mark';
 import { ThemeToggle } from './theme-toggle';
 
 export function SiteHeader() {
@@ -8,12 +8,9 @@ export function SiteHeader() {
       <a
         href="/"
         aria-label={en.a11y.home}
-        className="flex min-h-11 items-center gap-2.5 rounded-md text-fg"
+        className="flex min-h-11 items-center rounded-md text-[1.5rem] text-fg"
       >
-        <FocusMark className="size-7" />
-        <span className="font-medium text-[1.3125rem] leading-none tracking-[-0.045em]">
-          omniop
-        </span>
+        <FocusLockup />
       </a>
       <div className="flex items-center gap-3">
         <p className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 font-mono text-[length:var(--o-text-label)] text-muted uppercase leading-none tracking-[var(--o-tracking-label)]">
