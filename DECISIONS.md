@@ -86,3 +86,26 @@ Each entry: context → decision → alternatives → consequences. Never edit a
 **Context:** Freshly published package versions are the usual vector for supply-chain attacks.
 **Decision:** When adding or upgrading a dependency, prefer a release at least 14 days old unless a security fix requires a newer one. `@axe-core/playwright` is pinned to 4.14.0 for this reason (4.14.1 was 8 days old).
 **Consequences:** Consider enforcing it with pnpm's `minimumReleaseAge` during hardening (Slice 13).
+
+## ADR-022 · Sign in with emailed codes, not passwords (2026-12-02, accepted)
+**Context:** The audience includes non-technical people; passwords add reset flows, reuse risk and storage obligations.
+**Decision:** Email sign-in uses 6-digit codes (Better Auth email OTP: hashed, 5 minutes, 3 attempts), plus Google and GitHub when configured. No passwords are stored. Codes rather than magic links: they work across devices and survive email scanners that open links.
+**Consequences:** Email sign-in needs an email provider in production (cost approval first); until then production offers Google/GitHub only and says so honestly.
+
+## ADR-023 · Better Auth inside the API, behind the web origin (2026-12-02, accepted)
+**Decision:** Better Auth 1.7.25 runs in the Fastify API on our Drizzle schema (plural table names, uuid ids). The browser only talks to the web origin: Better Auth is configured with `baseURL = WEB_ORIGIN`, `basePath = /api/v1/auth`, and the API's `/v1/auth/*` route rebuilds the public URL before handing requests over. Cookies stay first-party. Before-hooks normalize emails and report a missing email transport; every account creation passes the invite gate in the creation hook.
+**Alternatives:** Auth in the Next.js app (splits identity across two servers); a hosted identity service (cost, data residency, another processor).
+
+## ADR-024 · Our own workspace tables; organizations later (2026-12-02, accepted)
+**Decision:** Every person gets a personal workspace (`workspaces`, `workspace_members` with owner/member roles) created at first sign-in. Workspace-scoped data carries a non-null `workspace_id` that cascades; a schema test forces every new table to be classified as global or workspace-scoped. The workspace always comes from the session.
+**Alternatives:** Better Auth's organization plugin now (more surface than a private beta needs; can map onto these tables later).
+
+## ADR-025 · Admins from configuration; invites keyed by email (2026-12-02, accepted)
+**Decision:** Admin rights come only from `ADMIN_EMAILS`; no route can grant them. Invites are keyed by normalized email, one open invite per address, 30 days, revocable; signing in with that address (code, Google or GitHub) uses it.
+**Consequences:** Changing admins needs a configuration change and restart, which is right for a small team; a role table can replace it when teams arrive.
+
+## ADR-026 · Test databases are disposable and guarded (2026-12-02, accepted)
+**Decision:** Integration tests reset their database (drop Omniop's tables and migration history, keep extensions) and refuse, before connecting, any database whose name does not end in `_test`. Integration and end-to-end tests run against `omniop_test`; `omniop_dev` keeps a developer's data.
+
+## ADR-027 · Privacy controls record consent and export everything (2026-12-02, accepted)
+**Decision:** Learning from usage is off unless the person turns it on; each change appends a consent event so choices can be shown and proven. "Download my data" returns everything stored about the person from an explicit list of safe fields (never tokens or codes). Account deletion needs the typed email and a sign-in from the last 10 minutes, and removes everything only theirs in one transaction; a test scans every column for leftovers.
