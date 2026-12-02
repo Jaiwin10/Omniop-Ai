@@ -12,6 +12,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { registerAccessRoutes } from './modules/access/routes';
 import { createAuth } from './modules/auth/auth';
 import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
@@ -80,6 +81,12 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   app.decorateRequest('viewer', null);
   app.decorate('guards', guards);
   registerAuthRoutes(app, { auth, env: deps.env, mailer: deps.mailer, guards });
+  registerAccessRoutes(app, {
+    db: deps.db,
+    env: deps.env,
+    mailer: deps.mailer,
+    now: deps.now ?? (() => new Date()),
+  });
 
   return app;
 }

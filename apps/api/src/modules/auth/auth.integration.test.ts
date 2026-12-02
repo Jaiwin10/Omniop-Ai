@@ -1,26 +1,28 @@
-import { loadServerEnv, type ServerEnv } from '@omniop/config';
 import { createDatabase } from '@omniop/db';
 import { resetTestDatabase } from '@omniop/db/testing';
-import { createDevMailbox, createDisabledMailer, type Mailer } from '@omniop/mail';
-import { createLogger, type Logger } from '@omniop/observability';
+import { createDisabledMailer } from '@omniop/mail';
+import { createLogger } from '@omniop/observability';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../../app';
+import {
+  ADMIN,
+  codeIn,
+  createHarness,
+  insertInvite,
+  sessionCookie,
+  testEnv,
+  uniqueEmail,
+  userCount,
+} from '../../testing/harness';
 import { registrationHooks } from './auth';
 
 const databaseUrl = process.env.DATABASE_URL;
-const WEB_ORIGIN = 'http://localhost:3000';
-const ADMIN = 'admin@omniop.test';
-let counter = 0;
-let clientCounter = 0;
-const uniqueEmail = (name: string) => `${name}-${Date.now()}-${++counter}@example.test`;
 
 describe.skipIf(!databaseUrl)('sign-in (requires DATABASE_URL of a *_test database)', () => {
   const url = databaseUrl ?? '';
   const database = createDatabase(url, { max: 4 });
-  const env: ServerEnv = {
-    ...loadServerEnv({ DATABASE_URL: url, NODE_ENV: 'test', ADMIN_EMAILS: ADMIN }),
-    webOrigin: WEB_ORIGIN,
-  };
+  const invite = (email: string, options?: { expires?: string; revoked?: string }) =>
+    insertInvite(database, email, options);
+  const users = (email: string) => userCount(database, email);
 
   beforeAll(async () => {
     await resetTestDatabase(url);
@@ -30,77 +32,23 @@ describe.skipIf(!databaseUrl)('sign-in (requires DATABASE_URL of a *_test databa
     await database.close();
   });
 
-  async function makeApp(
-    options: { mailer?: Mailer; env?: Partial<ServerEnv>; logger?: Logger } = {},
-  ) {
-    const mailbox = createDevMailbox();
-    const app = await buildApp({
-      env: { ...env, ...options.env },
-      version: '0.0.0-test',
-      readinessChecks: {},
-      db: database.db,
-      mailer: options.mailer ?? mailbox,
-      ...(options.logger ? { logger: options.logger } : {}),
-    });
-    app.get('/test/viewer', { preHandler: app.guards.requireViewer }, async (request) => ({
-      ...request.viewer,
-    }));
-    // Better Auth's rate-limit counters are process-wide and keyed by client address; traffic
-    // arrives through the web proxy with X-Forwarded-For, so each test app gets its own address.
-    const client = `203.0.113.${++clientCounter}`;
-    const inject = (options: {
-      method: 'GET' | 'POST';
-      url: string;
-      headers?: Record<string, string>;
-      payload?: object;
-    }) => app.inject({ ...options, headers: { 'x-forwarded-for': client, ...options.headers } });
-    return { app, mailbox, inject };
-  }
-
-  type Context = Pick<Awaited<ReturnType<typeof makeApp>>, 'inject'>;
-  const post = (ctx: Context, path: string, payload: unknown, origin = WEB_ORIGIN) =>
-    ctx.inject({ method: 'POST', url: path, headers: { origin }, payload: payload as object });
-  const sendCode = (ctx: Context, email: string, origin?: string) =>
-    post(ctx, '/v1/auth/email-otp/send-verification-otp', { email, type: 'sign-in' }, origin);
-  const signIn = (ctx: Context, email: string, otp: string) =>
-    post(ctx, '/v1/auth/sign-in/email-otp', { email, otp });
-  const codeIn = (text: string | undefined) => text?.match(/\b(\d{6})\b/)?.[1] ?? '';
-  const invite = (email: string, expires = "now() + interval '30 days'", revoked = 'null') =>
-    database.pool.query(
-      `insert into invites (email, expires_at, revoked_at) values ($1, ${expires}, ${revoked})`,
-      [email],
-    );
-  const userCount = async (email: string) =>
-    (
-      await database.pool.query('select count(*)::int as n from users where email = $1', [
-        email.trim().toLowerCase(),
-      ])
-    ).rows[0].n as number;
-  const sessionCookie = (setCookie: string | string[] | undefined) =>
-    ([] as string[]).concat(setCookie ?? []).find((cookie) => cookie.includes('session_token'));
-
   it('an invited person signs in with an emailed code and gets a personal workspace', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
+    const h = await createHarness(database);
     const email = uniqueEmail('ana');
     await invite(email);
 
-    expect((await sendCode(ctx, email)).statusCode).toBe(200);
-    const [message] = mailbox.messagesFor(email);
+    expect((await h.sendCode(email)).statusCode).toBe(200);
+    const [message] = h.mailbox.messagesFor(email);
     expect(message?.tag).toBe('sign-in-code');
 
-    const signedIn = await signIn(ctx, email, codeIn(message?.text));
+    const signedIn = await h.signIn(email, codeIn(message?.text));
     expect(signedIn.statusCode).toBe(200);
     const cookie = sessionCookie(signedIn.headers['set-cookie']);
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
     expect(cookie).toMatch(/Path=\//);
 
-    const viewer = await ctx.inject({
-      method: 'GET',
-      url: '/test/viewer',
-      headers: { cookie: cookie?.split(';')[0] ?? '' },
-    });
+    const viewer = await h.get('/test/viewer', cookie?.split(';')[0]);
     expect(viewer.statusCode).toBe(200);
     expect(viewer.json()).toMatchObject({ email, isAdmin: false });
     const { rows } = await database.pool.query('select kind from workspaces where id = $1', [
@@ -111,139 +59,131 @@ describe.skipIf(!databaseUrl)('sign-in (requires DATABASE_URL of a *_test databa
       email,
     ]);
     expect(accepted.rows[0].accepted_at).not.toBeNull();
-    await app.close();
+    await h.app.close();
   });
 
   it('an uninvited email gets the same answer, no code and no account', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
+    const h = await createHarness(database);
     const invited = uniqueEmail('invited');
     await invite(invited);
     const stranger = uniqueEmail('stranger');
 
-    const forInvited = await sendCode(ctx, invited);
-    const forStranger = await sendCode(ctx, stranger);
+    const forInvited = await h.sendCode(invited);
+    const forStranger = await h.sendCode(stranger);
     expect(forStranger.statusCode).toBe(forInvited.statusCode);
     expect(forStranger.json()).toEqual(forInvited.json());
-    expect(mailbox.messagesFor(stranger)).toEqual([]);
-    expect(await userCount(stranger)).toBe(0);
-    await app.close();
+    expect(h.mailbox.messagesFor(stranger)).toEqual([]);
+    expect(await users(stranger)).toBe(0);
+    await h.app.close();
   });
 
   it('an admin needs no invite', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
-    await sendCode(ctx, ADMIN);
-    const signedIn = await signIn(ctx, ADMIN, codeIn(mailbox.messagesFor(ADMIN)[0]?.text));
-    expect(signedIn.statusCode).toBe(200);
-    await app.close();
+    const h = await createHarness(database);
+    await h.sendCode(ADMIN);
+    expect((await h.signIn(ADMIN, h.latestCode(ADMIN))).statusCode).toBe(200);
+    await h.app.close();
   });
 
   it('expired and revoked invites let nobody in, and an invite only admits its own email', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
+    const h = await createHarness(database);
     const expired = uniqueEmail('expired');
     const revoked = uniqueEmail('revoked');
     const other = uniqueEmail('other');
-    await invite(expired, "now() - interval '1 minute'");
-    await invite(revoked, "now() + interval '30 days'", 'now()');
+    await invite(expired, { expires: "now() - interval '1 minute'" });
+    await invite(revoked, { revoked: 'now()' });
     await invite(uniqueEmail('someone-else'));
     for (const email of [expired, revoked, other]) {
-      await sendCode(ctx, email);
-      expect(mailbox.messagesFor(email), email).toEqual([]);
-      expect(await userCount(email)).toBe(0);
+      await h.sendCode(email);
+      expect(h.mailbox.messagesFor(email), email).toEqual([]);
+      expect(await users(email)).toBe(0);
     }
-    await app.close();
+    await h.app.close();
   });
 
   it('an invite that expires between the code and the sign-in lets nobody in', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
+    const h = await createHarness(database);
     const email = uniqueEmail('late');
     await invite(email);
-    await sendCode(ctx, email);
+    await h.sendCode(email);
     await database.pool.query(
       "update invites set expires_at = now() - interval '1 minute' where email = $1",
       [email],
     );
-    const signedIn = await signIn(ctx, email, codeIn(mailbox.messagesFor(email)[0]?.text));
+    const signedIn = await h.signIn(email, h.latestCode(email));
     expect(signedIn.statusCode).toBe(403);
     expect(signedIn.json()).toMatchObject({ code: 'INVITE_REQUIRED' });
-    expect(await userCount(email)).toBe(0);
-    await app.close();
+    expect(await users(email)).toBe(0);
+    await h.app.close();
   });
 
   it('three wrong codes burn the code', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
+    const h = await createHarness(database);
     const email = uniqueEmail('guesser');
     await invite(email);
-    await sendCode(ctx, email);
-    const code = codeIn(mailbox.messagesFor(email)[0]?.text);
+    await h.sendCode(email);
+    const code = h.latestCode(email);
     const wrong = code === '000000' ? '111111' : '000000';
     for (let attempt = 0; attempt < 3; attempt++) {
-      expect((await signIn(ctx, email, wrong)).statusCode).toBeGreaterThanOrEqual(400);
+      expect((await h.signIn(email, wrong)).statusCode).toBeGreaterThanOrEqual(400);
     }
-    expect((await signIn(ctx, email, code)).statusCode).toBeGreaterThanOrEqual(400);
-    expect(await userCount(email)).toBe(0);
-    await app.close();
+    expect((await h.signIn(email, code)).statusCode).toBeGreaterThanOrEqual(400);
+    expect(await users(email)).toBe(0);
+    await h.app.close();
   });
 
   it('email variants are one person', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
+    const h = await createHarness(database);
     const email = uniqueEmail('variant');
     await invite(email);
     const spelled = `  ${email.toUpperCase()} `;
     for (let round = 0; round < 2; round++) {
-      await sendCode(ctx, spelled);
-      const signedIn = await signIn(ctx, spelled, codeIn(mailbox.messagesFor(email)[0]?.text));
-      expect(signedIn.statusCode).toBe(200);
+      await h.sendCode(spelled);
+      expect((await h.signIn(spelled, h.latestCode(email))).statusCode).toBe(200);
     }
-    expect(await userCount(email)).toBe(1);
-    await app.close();
+    expect(await users(email)).toBe(1);
+    await h.app.close();
   });
 
   it('a fourth code request within a minute is refused', async () => {
-    const ctx = await makeApp();
+    const h = await createHarness(database);
     const email = uniqueEmail('eager');
     await invite(email);
     for (let request = 0; request < 3; request++) {
-      expect((await sendCode(ctx, email)).statusCode).toBe(200);
+      expect((await h.sendCode(email)).statusCode).toBe(200);
     }
-    expect((await sendCode(ctx, email)).statusCode).toBe(429);
-    await ctx.app.close();
+    expect((await h.sendCode(email)).statusCode).toBe(429);
+    await h.app.close();
   });
 
   it('the creation hook refuses an uninvited OAuth sign-up', async () => {
-    const hooks = registrationHooks({ db: database.db, env, now: () => new Date() });
+    const hooks = registrationHooks({ db: database.db, env: testEnv(url), now: () => new Date() });
     await expect(hooks.before({ email: 'stranger@example.com' })).rejects.toMatchObject({
       body: expect.objectContaining({ code: 'INVITE_REQUIRED' }),
     });
   });
 
   it('sign-in from another site is refused', async () => {
-    const ctx = await makeApp();
-    const { app, mailbox } = ctx;
+    const h = await createHarness(database);
     const email = uniqueEmail('csrf');
     await invite(email);
-    const response = await sendCode(ctx, email, 'https://evil.example');
-    expect(response.statusCode).toBe(403);
-    expect(mailbox.messagesFor(email)).toEqual([]);
-    await app.close();
+    expect((await h.sendCode(email, 'https://evil.example')).statusCode).toBe(403);
+    expect(h.mailbox.messagesFor(email)).toEqual([]);
+    await h.app.close();
   });
 
   it('without an email transport, sign-in by code says so', async () => {
-    const ctx = await makeApp({ mailer: createDisabledMailer() });
-    const { app } = ctx;
+    const h = await createHarness(database, { mailer: createDisabledMailer() });
     const email = uniqueEmail('nomail');
     await invite(email);
-    const response = await sendCode(ctx, email);
+    const response = await h.sendCode(email);
     expect(response.statusCode).toBe(503);
     expect(response.json()).toMatchObject({ code: 'EMAIL_UNAVAILABLE' });
-    const methods = await ctx.inject({ method: 'GET', url: '/v1/sign-in-methods' });
-    expect(methods.json()).toEqual({ email: false, google: false, github: false });
-    await app.close();
+    expect((await h.get('/v1/sign-in-methods')).json()).toEqual({
+      email: false,
+      google: false,
+      github: false,
+    });
+    await h.app.close();
   });
 
   it('logs never contain the code or the email', async () => {
@@ -253,19 +193,15 @@ describe.skipIf(!databaseUrl)('sign-in (requires DATABASE_URL of a *_test databa
       level: 'trace',
       destination: { write: (line: string) => void lines.push(line) },
     });
-    const ctx = await makeApp({ logger });
-    const { app } = ctx;
+    const h = await createHarness(database, { logger });
     const email = uniqueEmail('quiet');
     await invite(email);
-    await sendCode(ctx, email);
-    const mailbox = await ctx.inject({
-      method: 'GET',
-      url: `/v1/dev/mailbox?to=${encodeURIComponent(email)}`,
-    });
+    await h.sendCode(email);
+    const mailbox = await h.get(`/v1/dev/mailbox?to=${encodeURIComponent(email)}`);
     const code = codeIn(mailbox.json().messages[0]?.text);
     expect(code).toMatch(/^\d{6}$/);
-    expect((await signIn(ctx, email, code)).statusCode).toBe(200);
-    await app.close();
+    expect((await h.signIn(email, code)).statusCode).toBe(200);
+    await h.app.close();
     const output = lines.join('');
     expect(output.length).toBeGreaterThan(0);
     expect(output).not.toContain(code);
@@ -274,10 +210,8 @@ describe.skipIf(!databaseUrl)('sign-in (requires DATABASE_URL of a *_test databa
   });
 
   it('the development mailbox does not exist in production', async () => {
-    const ctx = await makeApp({ env: { nodeEnv: 'production' } });
-    const { app } = ctx;
-    const response = await ctx.inject({ method: 'GET', url: '/v1/dev/mailbox?to=a@b.test' });
-    expect(response.statusCode).toBe(404);
-    await app.close();
+    const h = await createHarness(database, { env: { nodeEnv: 'production' } });
+    expect((await h.get('/v1/dev/mailbox?to=a@b.test')).statusCode).toBe(404);
+    await h.app.close();
   });
 });
