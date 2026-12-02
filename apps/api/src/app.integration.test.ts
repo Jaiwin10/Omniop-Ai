@@ -21,7 +21,7 @@ describe.skipIf(!databaseUrl)('api readiness against PostgreSQL (requires DATABA
 
   it('reports ready with real database checks', async () => {
     const app = await buildApp({
-      env: { ...loadServerEnv({ DATABASE_URL: url }), nodeEnv: 'test' },
+      env: loadServerEnv({ DATABASE_URL: url, NODE_ENV: 'test' }),
       version: '0.0.0-test',
       readinessChecks: databaseReadinessChecks(database.pool),
       db: database.db,

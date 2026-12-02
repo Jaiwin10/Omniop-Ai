@@ -9,7 +9,7 @@ const pass = async (): Promise<CheckResult> => ({ status: 'pass', latencyMs: 1 }
 
 function testEnv(overrides: Partial<ServerEnv> = {}): ServerEnv {
   return {
-    ...loadServerEnv({ DATABASE_URL: 'postgres://u:p@localhost:5432/db' }),
+    ...loadServerEnv({ DATABASE_URL: 'postgres://u:p@localhost:5432/db', NODE_ENV: 'test' }),
     nodeEnv: 'test',
     ...overrides,
   };

@@ -7,7 +7,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 |---|---|---|
 | Lint & format | `pnpm lint` | Pass (Biome, 196 files) |
 | Typecheck | `pnpm typecheck` | Pass (all packages) |
-| Unit and component tests | `pnpm test` | **163/163 pass** (35 files) |
+| Unit and component tests | `pnpm test` | **165/165 pass** (35 files) |
 | Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **41/41 pass** (9 files) on PostgreSQL 16 + pgvector locally |
 | End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **43/43 pass** in Chromium against production builds (smoke 1, theme 5, entrance 3, welcome 5, quality 26, auth 2, journey 1) |
 | Production builds | `pnpm build` | Pass: API 58.2 KB (Better Auth external), worker 12.9 KB, web |
@@ -24,7 +24,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 - **Web:** sign-in, account, waitlist and admin pages have no serious or critical axe violations in either theme, no sideways scrolling at 390/768/1440, and 44px controls on touch; the full journey (waitlist → invite → sign-in → draft kept across a reload → export → deletion → no further code) passes end to end.
 
 ### Review
-Whole-branch self-review (no independent reviewer; the founder's instructions do not ask for subagents). Findings and fixes are in the plan's execution record; open items are KI-21 to KI-26.
+Whole-branch self-review (no independent reviewer; the founder's instructions do not ask for subagents). It found and fixed two Important issues, each with a test that failed first: (1) a deployment that forgot `NODE_ENV` would have fallen back to the public development auth secret and the readable development mailbox, so development defaults now require `NODE_ENV` to be explicitly `development` or `test`; (2) a signed-in draft edit that could not be saved (offline, expired session) was lost, so it now stays on the device until the workspace is reachable. One minor item is deferred (a non-JSON error body is reported as a network error). Open items are KI-21 to KI-26.
 
 ## Slice 1 · Brand & design system (2026-12-02): passing
 | Check | Command | Result |

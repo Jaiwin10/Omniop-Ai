@@ -4,7 +4,10 @@ import { z } from 'zod';
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 const positiveInt = z.coerce.number().int().positive();
 
-/** Used outside production only, so local sessions survive restarts. Production must set its own. */
+/**
+ * Used only when NODE_ENV is explicitly development or test, so local sessions survive restarts.
+ * Anywhere else (including a deployment that forgot NODE_ENV) a real secret is required.
+ */
 const DEVELOPMENT_AUTH_SECRET = 'omniop-development-auth-secret-never-use-in-production';
 
 /** An http(s) origin: scheme, host and optional port, nothing after it except one trailing slash. */
@@ -73,7 +76,8 @@ const EXPECTATIONS: Record<Variable, string> = {
   WORKER_HEARTBEAT_CRON: 'must be a non-empty cron expression',
   BETTER_AUTH_SECRET: 'must be at least 32 characters (for example: openssl rand -base64 32)',
   ADMIN_EMAILS: 'must be a comma-separated list of email addresses',
-  MAIL_TRANSPORT: 'must be dev or disabled; dev is for development and tests, never production',
+  MAIL_TRANSPORT:
+    'must be dev or disabled; dev needs NODE_ENV set explicitly to development or test',
   GOOGLE_CLIENT_ID: 'must be set together with GOOGLE_CLIENT_SECRET',
   GOOGLE_CLIENT_SECRET: 'must be set together with GOOGLE_CLIENT_ID',
   GITHUB_CLIENT_ID: 'must be set together with GITHUB_CLIENT_SECRET',
@@ -85,12 +89,19 @@ const OAUTH_PAIRS = [
   ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET'],
 ] as const;
 
+/**
+ * Development conveniences that weaken security (a public auth secret, a readable mailbox) apply
+ * only when NODE_ENV is explicitly development or test: forgetting NODE_ENV must fail safe.
+ */
+const isExplicitlyLocal = (input: Record<string, string>) =>
+  input.NODE_ENV === 'development' || input.NODE_ENV === 'test';
+
 /** Rules that span variables, checked on the raw input so every problem is reported at once. */
 function crossVariableProblems(input: Record<string, string>): Variable[] {
   const problems: Variable[] = [];
-  const production = input.NODE_ENV === 'production';
-  if (production && input.BETTER_AUTH_SECRET === undefined) problems.push('BETTER_AUTH_SECRET');
-  if (production && input.MAIL_TRANSPORT === 'dev') problems.push('MAIL_TRANSPORT');
+  const local = isExplicitlyLocal(input);
+  if (!local && input.BETTER_AUTH_SECRET === undefined) problems.push('BETTER_AUTH_SECRET');
+  if (!local && input.MAIL_TRANSPORT === 'dev') problems.push('MAIL_TRANSPORT');
   for (const [id, secret] of OAUTH_PAIRS) {
     if (input[id] !== undefined && input[secret] === undefined) problems.push(secret);
     if (input[secret] !== undefined && input[id] === undefined) problems.push(id);
@@ -171,7 +182,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
   if (!result.success || issues.length > 0) throw new EnvValidationError(issues);
 
   const env = result.data;
-  const production = env.NODE_ENV === 'production';
+  const local = isExplicitlyLocal(input);
   const oauthClient = (clientId?: string, clientSecret?: string): OAuthClient | undefined =>
     clientId && clientSecret ? { clientId, clientSecret } : undefined;
   const google = oauthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET);
@@ -190,7 +201,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     workerHeartbeatCron: env.WORKER_HEARTBEAT_CRON,
     betterAuthSecret: env.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET,
     adminEmails: env.ADMIN_EMAILS ?? [],
-    mailTransport: env.MAIL_TRANSPORT ?? (production ? 'disabled' : 'dev'),
+    mailTransport: env.MAIL_TRANSPORT ?? (local ? 'dev' : 'disabled'),
     oauth: { ...(google ? { google } : {}), ...(github ? { github } : {}) },
   };
 }
