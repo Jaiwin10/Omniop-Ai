@@ -85,7 +85,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAuthRoutes(app, { auth, env: deps.env, mailer: deps.mailer, guards });
   const now = deps.now ?? (() => new Date());
   registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
-  registerMeRoutes(app, { db: deps.db, now });
+  registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
 
   return app;

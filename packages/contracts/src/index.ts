@@ -12,6 +12,7 @@ export {
 export { ERROR_CODES, type ErrorCode, SignInMethods } from './auth';
 export { EmailSchema, normalizeEmail } from './email';
 export { ApiErrorBody } from './errors';
+export { DeleteAccountRequest, ExportDocument } from './export';
 export { CheckResult, LivenessResponse, ReadinessResponse } from './health';
 export {
   DRAFT_MAX_LENGTH,
