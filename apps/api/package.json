@@ -1,0 +1,32 @@
+{
+  "name": "@omniop/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/server.ts",
+    "build": "tsup",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/helmet": "13.2.0",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/swagger": "9.9.5",
+    "@omniop/config": "workspace:*",
+    "@omniop/contracts": "workspace:*",
+    "@omniop/db": "workspace:*",
+    "@omniop/observability": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "fastify": "5.12.8",
+    "fastify-type-provider-zod": "7.0.0",
+    "openapi-types": "12.1.3",
+    "pg": "catalog:",
+    "pino": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "tsup": "9.0.0",
+    "tsx": "4.23.15"
+  }
+}

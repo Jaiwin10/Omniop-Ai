@@ -1,0 +1,55 @@
+import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/config';
+import { createDatabase } from '@omniop/db';
+import { createLogger } from '@omniop/observability';
+import packageJson from '../package.json' with { type: 'json' };
+import { buildApp } from './app';
+import { databaseReadinessChecks } from './readiness';
+
+function loadEnvOrExit(): ServerEnv {
+  try {
+    return loadServerEnv();
+  } catch (error) {
+    if (error instanceof EnvValidationError) {
+      console.error(error.message);
+      process.exit(1);
+    }
+    throw error;
+  }
+}
+
+const env = loadEnvOrExit();
+const logger = createLogger({ name: 'api', level: env.logLevel });
+const database = createDatabase(env.databaseUrl, {
+  onPoolError: (error) => logger.error({ err: error }, 'database pool error'),
+});
+const app = await buildApp({
+  env,
+  logger,
+  version: packageJson.version,
+  readinessChecks: databaseReadinessChecks(database.pool),
+});
+
+let shuttingDown = false;
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, 'shutting down');
+  try {
+    await app.close();
+    await database.close();
+    process.exit(0);
+  } catch (error) {
+    logger.error({ err: error }, 'shutdown failed');
+    process.exit(1);
+  }
+}
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+process.once('SIGINT', () => void shutdown('SIGINT'));
+
+try {
+  await app.listen({ host: env.apiHost, port: env.apiPort });
+} catch (error) {
+  logger.error({ err: error }, 'api failed to start');
+  await database.close();
+  process.exit(1);
+}
