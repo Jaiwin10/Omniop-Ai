@@ -1,6 +1,7 @@
 // Drizzle table definitions. Tables arrive with the slices that own them; each change ships with
 // a migration. Every table is global by design or carries a workspace_id (see the schema test).
 export * from './access';
+export * from './ai';
 export * from './auth';
 export * from './privacy';
 export * from './registry';
