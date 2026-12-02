@@ -44,6 +44,19 @@ describe('createLogger', () => {
   });
 });
 
+describe('request logs', () => {
+  it('keep the path and drop the query string, which can carry emails or one-time codes', () => {
+    const { lines, destination } = memoryDestination();
+    const logger = createLogger({ name: 'test', destination });
+    logger.info(
+      { req: { method: 'GET', url: '/v1/dev/mailbox?to=ana%40example.com', headers: {} } },
+      'incoming request',
+    );
+    const record = JSON.parse(lines.join(''));
+    expect(record.req).toEqual({ method: 'GET', url: '/v1/dev/mailbox' });
+  });
+});
+
 describe('redactConnectionString', () => {
   it('masks connection-string passwords', () => {
     expect(redactConnectionString('postgres://omniop:hunter2@db:5432/x')).toBe(

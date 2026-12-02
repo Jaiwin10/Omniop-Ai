@@ -1,5 +1,7 @@
 import { loadServerEnv, type ServerEnv } from '@omniop/config';
 import { ApiErrorBody, type CheckResult, LivenessResponse } from '@omniop/contracts';
+import { createDatabase } from '@omniop/db';
+import { createDevMailbox } from '@omniop/mail';
 import { describe, expect, it } from 'vitest';
 import { type AppDeps, buildApp } from './app';
 
@@ -13,11 +15,16 @@ function testEnv(overrides: Partial<ServerEnv> = {}): ServerEnv {
   };
 }
 
+// The pool connects lazily and health routes never query it; port 1 makes any accidental use fail.
+const unusedDatabase = createDatabase('postgres://u:p@127.0.0.1:1/unused');
+
 function build(overrides: Partial<AppDeps> = {}, env: Partial<ServerEnv> = {}) {
   return buildApp({
     env: testEnv(env),
     version: '0.0.0-test',
     readinessChecks: { database: pass },
+    db: unusedDatabase.db,
+    mailer: createDevMailbox(),
     ...overrides,
   });
 }

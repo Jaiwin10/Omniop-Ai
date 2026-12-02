@@ -1,5 +1,6 @@
 import { loadServerEnv } from '@omniop/config';
 import { createDatabase, runMigrations } from '@omniop/db';
+import { createDevMailbox } from '@omniop/mail';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app';
 import { databaseReadinessChecks } from './readiness';
@@ -23,6 +24,8 @@ describe.skipIf(!databaseUrl)('api readiness against PostgreSQL (requires DATABA
       env: { ...loadServerEnv({ DATABASE_URL: url }), nodeEnv: 'test' },
       version: '0.0.0-test',
       readinessChecks: databaseReadinessChecks(database.pool),
+      db: database.db,
+      mailer: createDevMailbox(),
     });
     const response = await app.inject({ method: 'GET', url: '/v1/health/ready' });
     expect(response.statusCode).toBe(200);

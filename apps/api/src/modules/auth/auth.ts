@@ -1,0 +1,162 @@
+import type { ServerEnv } from '@omniop/config';
+import { normalizeEmail } from '@omniop/contracts';
+import { accounts, type Database, invites, sessions, users, verifications } from '@omniop/db';
+import { type Mailer, signInCodeEmail } from '@omniop/mail';
+import type { Logger } from '@omniop/observability';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { emailOTP } from 'better-auth/plugins/email-otp';
+import { and, eq, isNull } from 'drizzle-orm';
+import { isEligibleToRegister } from './eligibility';
+import { createPersonalWorkspace } from './workspace';
+
+/** The browser reaches the API through the web origin's /api proxy; auth lives under it. */
+export const AUTH_BASE_PATH = '/api/v1/auth';
+export const SIGN_IN_CODE_MINUTES = 5;
+const DAY_SECONDS = 60 * 60 * 24;
+const SEND_CODE_PATH = '/email-otp/send-verification-otp';
+/** Endpoints whose body names an email address; it is normalized before Better Auth sees it. */
+const EMAIL_PATHS = new Set([SEND_CODE_PATH, '/sign-in/email-otp']);
+
+export type AuthDeps = {
+  db: Database;
+  env: ServerEnv;
+  mailer: Mailer;
+  logger?: Logger;
+  now?: () => Date;
+};
+
+/**
+ * The invite gate and first-sign-in setup. Every account creation passes through `before`,
+ * including Google and GitHub sign-ups, so it is the gate that cannot be bypassed.
+ */
+export function registrationHooks(deps: { db: Database; env: ServerEnv; now: () => Date }) {
+  return {
+    async before(user: { email: string }): Promise<void> {
+      if (!(await isEligibleToRegister(deps.db, deps.env, user.email, deps.now()))) {
+        throw new APIError('FORBIDDEN', {
+          code: 'INVITE_REQUIRED',
+          message: 'Omniop is invite-only for now.',
+        });
+      }
+    },
+    async after(user: { id: string; email: string }): Promise<void> {
+      await deps.db.transaction(async (tx) => {
+        await createPersonalWorkspace(tx, user.id);
+        await tx
+          .update(invites)
+          .set({ acceptedAt: deps.now(), acceptedBy: user.id })
+          .where(
+            and(
+              eq(invites.email, normalizeEmail(user.email)),
+              isNull(invites.acceptedAt),
+              isNull(invites.revokedAt),
+            ),
+          );
+      });
+    },
+  };
+}
+
+export function createAuth(deps: AuthDeps) {
+  const { db, env, mailer, logger } = deps;
+  const now = deps.now ?? (() => new Date());
+  const hooks = registrationHooks({ db, env, now });
+  const { google, github } = env.oauth;
+
+  return betterAuth({
+    appName: 'Omniop',
+    baseURL: env.webOrigin,
+    basePath: AUTH_BASE_PATH,
+    secret: env.betterAuthSecret,
+    trustedOrigins: [env.webOrigin],
+    database: drizzleAdapter(db, {
+      provider: 'pg',
+      usePlural: true,
+      schema: { users, sessions, accounts, verifications },
+    }),
+    advanced: { database: { generateId: 'uuid' }, cookiePrefix: 'omniop' },
+    session: { expiresIn: 30 * DAY_SECONDS, updateAge: DAY_SECONDS },
+    telemetry: { enabled: false },
+    // Messages only: Better Auth's extra arguments can carry email addresses.
+    logger: {
+      level: 'warn',
+      log: (level, message) => {
+        if (level === 'error') logger?.error({ component: 'auth' }, message);
+        else logger?.warn({ component: 'auth' }, message);
+      },
+    },
+    onAPIError: { errorURL: `${env.webOrigin}/sign-in` },
+    account: { accountLinking: { enabled: true, trustedProviders: ['google', 'github'] } },
+    socialProviders: { ...(google ? { google } : {}), ...(github ? { github } : {}) },
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 60,
+      customRules: {
+        '/email-otp/send-verification-otp': { window: 60, max: 3 },
+        '/sign-in/email-otp': { window: 60, max: 10 },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // Checked here, before the endpoint runs: errors thrown while sending are not returned.
+        if (ctx.path === SEND_CODE_PATH && !mailer.available) {
+          throw new APIError('SERVICE_UNAVAILABLE', {
+            code: 'EMAIL_UNAVAILABLE',
+            message: "Email sign-in isn't available yet.",
+          });
+        }
+        const body = ctx.body as { email?: unknown } | undefined;
+        if (EMAIL_PATHS.has(ctx.path) && typeof body?.email === 'string') {
+          return { context: { body: { ...body, email: normalizeEmail(body.email) } } };
+        }
+      }),
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            await hooks.before(user);
+          },
+          after: async (user) => {
+            await hooks.after(user);
+          },
+        },
+      },
+    },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: SIGN_IN_CODE_MINUTES * 60,
+        allowedAttempts: 3,
+        storeOTP: 'hashed',
+        async sendVerificationOTP({ email, otp, type }) {
+          if (type !== 'sign-in') return;
+          const address = normalizeEmail(email);
+          const [existing] = await db
+            .select({ id: users.id })
+            .from(users)
+            .where(eq(users.email, address))
+            .limit(1);
+          // Same answer either way: an uninvited address simply receives nothing.
+          if (!existing && !(await isEligibleToRegister(db, env, address, now()))) return;
+          // Not awaited, so invited and uninvited addresses take the same time to answer.
+          mailer
+            .send(
+              signInCodeEmail({ to: address, code: otp, expiresInMinutes: SIGN_IN_CODE_MINUTES }),
+            )
+            .catch((error: unknown) => {
+              logger?.error(
+                { component: 'auth', error: error instanceof Error ? error.name : 'unknown' },
+                'sign-in email failed',
+              );
+            });
+        },
+      }),
+    ],
+  });
+}
+
+export type OmniopAuth = ReturnType<typeof createAuth>;

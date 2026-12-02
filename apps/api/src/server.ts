@@ -1,5 +1,6 @@
 import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/config';
 import { createDatabase } from '@omniop/db';
+import { createDevMailbox, createDisabledMailer } from '@omniop/mail';
 import { createLogger } from '@omniop/observability';
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app';
@@ -27,6 +28,9 @@ const app = await buildApp({
   logger,
   version: packageJson.version,
   readinessChecks: databaseReadinessChecks(database.pool),
+  db: database.db,
+  // Configuration guarantees `dev` never reaches production.
+  mailer: env.mailTransport === 'dev' ? createDevMailbox() : createDisabledMailer(),
 });
 
 let shuttingDown = false;
