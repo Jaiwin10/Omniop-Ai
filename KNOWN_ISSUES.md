@@ -17,3 +17,9 @@
 | KI-13 | Rate-limit counters are in memory, per API instance | Effective limits multiply with instance count | Shared store (PostgreSQL or Redis) when running more than one instance (Slice 13) |
 | KI-14 | Readiness responses include check details (pgvector version, latencies) and `/v1/openapi.json` is public | Minor information disclosure | Decide production exposure policy before public launch (Slice 13) |
 | KI-15 | `WEB_ORIGIN` accepts any URL scheme | Operator misconfiguration only | Restrict to http(s) when CORS/auth starts using it (Slice 2) |
+| KI-16 | Local PostgreSQL stops when the development container restarts | The API reports "not ready" and `/status` shows degraded until restarted | Run `./scripts/dev-db.sh` after a restart (development only) |
+| KI-17 | Planning and chat are not built yet | The welcome prompt saves the description on the device and says so; nothing is sent anywhere | Chat in Slice 4, project understanding in Slice 7 |
+| KI-18 | The welcome draft is kept in the browser's local storage until the person clears the text | On a shared computer, the next person using the same browser profile could read it | Slice 2: move drafts into the signed-in workspace and offer a clear option |
+| KI-19 | End-to-end tests run in Chromium only | Safari (including iOS) and Firefox rendering is not yet verified; the stack needs Safari 16.4+ (Tailwind 4) | Add WebKit and Firefox projects to Playwright during hardening (Slice 13), earlier if a Safari issue is reported |
+| KI-20 | The caret flight is timed from hydration, not first paint | On a slow device it can land shortly after the 1.6 s choreography (it is skipped if the visitor is already interacting) | Acceptable; revisit if field data shows slow hydration |
+

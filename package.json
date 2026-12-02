@@ -14,13 +14,14 @@
     "typecheck": "turbo run typecheck",
     "lint": "biome ci .",
     "format": "biome format --write .",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project ui",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "db:migrate": "pnpm --filter @omniop/db migrate",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@biomejs/biome": "2.6.9",
     "@playwright/test": "1.63.0",
     "@types/node": "24.19.4",

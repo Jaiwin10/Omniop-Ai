@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+
+const opacityOf = (page: import('@playwright/test').Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => Number(getComputedStyle(el).opacity));
+
+test('first visit plays the full entrance; a return visit plays the brief one', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-entrance', 'full');
+  await page.waitForTimeout(1900);
+  expect(await opacityOf(page, '.welcome-mark .focus-dot')).toBe(1);
+  expect(await opacityOf(page, 'h1 .enter-mask')).toBe(1);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-entrance', 'brief');
+  await page.waitForTimeout(500);
+  expect(await opacityOf(page, 'h1 .enter-mask')).toBe(1);
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('nothing moves and everything is visible immediately', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-entrance', 'none');
+    expect(await opacityOf(page, 'h1 .enter-mask')).toBe(1);
+    expect(await opacityOf(page, '.welcome-mark .focus-dot')).toBe(1);
+    // Reduced motion means nothing moves. A focus ring may still fade its colour.
+    const moving = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => !(a instanceof CSSTransition && /(^|-)color$/.test(a.transitionProperty)))
+        .map((a) =>
+          a instanceof CSSTransition
+            ? `transition ${a.transitionProperty}`
+            : a instanceof CSSAnimation
+              ? `animation ${a.animationName}`
+              : 'script animation',
+        ),
+    );
+    expect(moving).toEqual([]);
+  });
+});
+
+test('the full entrance is choreographed to settle within 1.6 seconds', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-entrance', 'full');
+  // Deterministic: each animation's end time is its delay plus its duration.
+  const endTimes = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => a instanceof CSSAnimation)
+      .map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0)),
+  );
+  expect(endTimes.length).toBeGreaterThan(0);
+  expect(Math.max(...endTimes)).toBeLessThanOrEqual(1600);
+});
