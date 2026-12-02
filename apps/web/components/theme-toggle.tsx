@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { en } from '../lib/i18n/en';
 import { writeStorage } from '../lib/storage';
-import { resolveTheme, THEME_STORAGE_KEY, type Theme } from '../lib/theme';
+import { applyTheme, resolveTheme, THEME_STORAGE_KEY, type Theme } from '../lib/theme';
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>('dark');
@@ -20,7 +20,7 @@ export function ThemeToggle() {
       className="grid size-11 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
       aria-label={next === 'light' ? en.theme.toLight : en.theme.toDark}
       onClick={() => {
-        document.documentElement.dataset.theme = next;
+        applyTheme(next);
         writeStorage(THEME_STORAGE_KEY, next);
         setTheme(next);
       }}

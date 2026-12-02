@@ -42,3 +42,16 @@ test('the theme button shows the right icon before the app has loaded', async ({
   await expect(toggle.locator('[data-icon="moon"]')).toBeVisible();
   await expect(toggle.locator('[data-icon="sun"]')).toBeHidden();
 });
+
+test.describe('on a device set to light mode', () => {
+  test.use({ colorScheme: 'light' });
+
+  test('the browser toolbar follows the app theme, not the system one', async ({ page }) => {
+    await page.goto('/');
+    const toolbar = page.locator('meta[name="theme-color"]');
+    await expect(toolbar).toHaveCount(1);
+    await expect(toolbar).toHaveAttribute('content', '#0A0A0B');
+    await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await expect(toolbar).toHaveAttribute('content', '#F7F7F4');
+  });
+});

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveTheme, THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from './theme';
+import { resolveTheme, THEME_COLOR, THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from './theme';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -19,6 +19,19 @@ describe('THEME_INIT_SCRIPT (runs before first paint)', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
     run();
     expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
+  it('colours the browser toolbar for the app theme, not the system one', () => {
+    document.head.innerHTML = `<meta name="theme-color" content="${THEME_COLOR.dark}">`;
+    const toolbar = () =>
+      document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    run();
+    expect(toolbar()).toBe(THEME_COLOR.light);
+    window.localStorage.removeItem(THEME_STORAGE_KEY);
+    run();
+    expect(toolbar()).toBe(THEME_COLOR.dark);
+    expect(THEME_COLOR).toEqual({ dark: '#0A0A0B', light: '#F7F7F4' });
   });
 
   it('falls back to dark without throwing when storage is blocked', () => {
