@@ -11,8 +11,12 @@ describe('valuesDisagree', () => {
     expect(valuesDisagree('input_price', values(['a', '0'], ['b', '0.01']))).toBe(true);
   });
 
-  it('treats any difference in counts or text as a disagreement', () => {
+  it('tolerates rounding in counts the same way, and any difference in text', () => {
     expect(valuesDisagree('context_window', values(['a', '1048576'], ['b', '1000000']))).toBe(true);
+    expect(valuesDisagree('context_window', values(['a', '1048576'], ['b', '1048573']))).toBe(
+      false,
+    );
+    expect(valuesDisagree('status', values(['a', 'deprecated'], ['b', 'active']))).toBe(true);
     expect(valuesDisagree('status', values(['a', 'deprecated'], ['b', 'deprecated']))).toBe(false);
   });
 

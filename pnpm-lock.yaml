@@ -160,9 +160,21 @@ importers:
       '@omniop/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@omniop/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@omniop/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@omniop/registry':
+        specifier: workspace:*
+        version: link:../../packages/registry
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
+      pg:
+        specifier: 'catalog:'
+        version: 8.23.1
       pg-boss:
         specifier: 12.40.1
         version: 12.40.1(@opentelemetry/api@1.10.0)

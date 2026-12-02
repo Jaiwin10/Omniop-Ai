@@ -2,6 +2,7 @@ export { ADMIN_SOURCE, CATALOG_SOURCES, type CatalogSource, type SourceInfo } fr
 export { normalizeDecimal, perTokenToPerMillion } from './decimal';
 export { diffObservations } from './diff';
 export { PRICE_TOLERANCE, valuesDisagree } from './disputes';
+export { type FetchFailure, fetchSourceJson, SourceFetchError } from './fetch';
 export {
   FIELDS,
   type Field,
@@ -11,6 +12,7 @@ export {
   SourceFormatError,
   type SourceRecord,
 } from './fields';
+export { type IngestOutcome, ingestAll, type Loader } from './ingest';
 export { LITELLM_PROVIDER_ALIASES } from './providers';
 export {
   type ObservationView,

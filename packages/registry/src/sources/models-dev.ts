@@ -29,7 +29,9 @@ const Model = z.looseObject({
       cache_read: price.optional(),
     })
     .optional(),
-  limit: z.looseObject({ context: count.optional(), output: count.optional() }).optional(),
+  limit: z
+    .looseObject({ context: count.optional(), input: count.optional(), output: count.optional() })
+    .optional(),
 });
 
 const httpsOnly = (url?: string) => (url?.startsWith('https://') ? url : undefined);
@@ -60,6 +62,7 @@ export function parseModelsDev(json: unknown): ParseResult {
       if (cost?.cache_read !== undefined)
         values.cache_read_price = normalizeDecimal(cost.cache_read);
       if (limit?.context) values.context_window = String(limit.context);
+      if (limit?.input) values.max_input_tokens = String(limit.input);
       if (limit?.output) values.max_output_tokens = String(limit.output);
       if (status) values.status = status;
       records.push({
