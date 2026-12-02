@@ -7,14 +7,14 @@ _Last updated: 2026-12-02_
 - Approved design: [`docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md`](docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md).
 - **Slice 0 (Foundation) complete**: all checks pass locally and in CI (see `TEST_STATUS.md`).
 - **Slice 1 (Brand & design system) complete**: the founder chose **A · Focus**. Brand assets, design tokens, the welcome screen with its entrance and a working prompt are built, reviewed against the MotionSites rubric and verified (see `TEST_STATUS.md`). Brand guidelines: [`docs/brand/README.md`](docs/brand/README.md).
-- **Next: Slice 2 (Accounts & privacy foundation)**: invite-only sign-up, waitlist, personal workspaces, data export and account deletion.
+- **Slice 2 (Accounts & privacy foundation) in progress** on branch `slice/2-accounts`: invite-only sign-in with emailed codes (Google/GitHub when configured), waitlist and invites, personal workspaces, privacy consent, data export and account deletion. Plan: [`docs/superpowers/plans/2026-12-02-slice-2-accounts.md`](docs/superpowers/plans/2026-12-02-slice-2-accounts.md). No paid services: email uses a development mailbox until a provider is approved.
 
 ## Slice status
 | # | Slice | Status |
 |---|---|---|
 | 0 | Foundation | **Done** (2026-12-02) |
 | 1 | Brand & design system | **Done** (2026-12-02) |
-| 2 | Accounts & privacy foundation | Not started |
+| 2 | Accounts & privacy foundation | In progress: plan written |
 | 3 | Registry & ingestion | Not started |
 | 4 | Provider layer, spend guard & chat | Not started |
 | 5 | Model Explorer | Not started |
