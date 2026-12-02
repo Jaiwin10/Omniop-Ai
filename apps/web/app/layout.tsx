@@ -40,12 +40,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static first-party script: theme and entrance mode applied before first paint */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + ENTRANCE_INIT_SCRIPT }} />
       </head>
-      <body>
+      <body className="flex min-h-dvh flex-col">
         <a className="skip-link" href="#main">
           {en.a11y.skipToContent}
         </a>
         <SiteHeader />
-        <main id="main">{children}</main>
+        <main id="main" className="flex flex-1 flex-col">
+          {children}
+        </main>
       </body>
     </html>
   );

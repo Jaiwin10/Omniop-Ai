@@ -24,12 +24,24 @@ test('first visit plays the full entrance; a return visit plays the brief one', 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('nothing animates and everything is visible immediately', async ({ page }) => {
+  test('nothing moves and everything is visible immediately', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-entrance', 'none');
     expect(await opacityOf(page, 'h1 .enter-mask')).toBe(1);
     expect(await opacityOf(page, '.welcome-mark .focus-dot')).toBe(1);
-    const animations = await page.evaluate(() => document.getAnimations().length);
-    expect(animations).toBe(0);
+    // Reduced motion means nothing moves. A focus ring may still fade its colour.
+    const moving = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => !(a instanceof CSSTransition && /(^|-)color$/.test(a.transitionProperty)))
+        .map((a) =>
+          a instanceof CSSTransition
+            ? `transition ${a.transitionProperty}`
+            : a instanceof CSSAnimation
+              ? `animation ${a.animationName}`
+              : 'script animation',
+        ),
+    );
+    expect(moving).toEqual([]);
   });
 });

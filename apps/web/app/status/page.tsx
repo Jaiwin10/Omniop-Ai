@@ -13,7 +13,7 @@ export default async function StatusPage() {
     process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000',
   );
   return (
-    <section className="mx-auto max-w-xl px-5 py-16" aria-labelledby="status-heading">
+    <section className="mx-auto w-full max-w-xl px-5 py-16" aria-labelledby="status-heading">
       <h1 id="status-heading" className="font-medium text-3xl tracking-[-0.03em]">
         {en.status.title}
       </h1>
