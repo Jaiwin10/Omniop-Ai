@@ -6,13 +6,13 @@ _Last updated: 2026-12-02_
 - Discovery complete; product direction, architecture and private-beta strategy **approved by the founder on 2026-12-02**.
 - Approved design: [`docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md`](docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md).
 - **Slice 0 (Foundation) complete**: all checks pass locally and in CI (see `TEST_STATUS.md`).
-- **Next: Slice 1, Brand & design system** (original mark and wordmark, design tokens for dark/light, typography, motion identity, app shell, entry and welcome screen).
+- **Slice 1 (Brand & design system) in progress** on branch `slice/1-brand`. Round 1 brand concepts are in `docs/brand/concepts/` (A · Focus recommended, B · Confluence, C · Segment). **Waiting on the founder's choice** before building the brand system and welcome screen.
 
 ## Slice status
 | # | Slice | Status |
 |---|---|---|
 | 0 | Foundation | **Done** (2026-12-02) |
-| 1 | Brand & design system | Next |
+| 1 | Brand & design system | In progress: concepts presented, awaiting choice |
 | 2 | Accounts & privacy foundation | Not started |
 | 3 | Registry & ingestion | Not started |
 | 4 | Provider layer, spend guard & chat | Not started |
