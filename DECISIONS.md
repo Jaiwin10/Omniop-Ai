@@ -63,3 +63,26 @@ Each entry: context → decision → alternatives → consequences. Never edit a
 
 ## ADR-016 · Node runtime (2026-12-02, accepted)
 **Decision:** `engines.node >=22.12`; CI and production on Node 24 LTS. Revisit Node 26 LTS once hosting providers support it.
+
+## ADR-017 · Brand identity: A · Focus (2026-12-02, accepted)
+**Context:** Round 1 explored three original directions (`docs/brand/concepts/`). Concentric rings read as a target; nested squares read as the letter "C".
+**Decision:** A · Focus: three circles internally tangent at one point at 45° up-right, with a mint decision point; Host Grotesk + Fragment Mono; monochrome plus mint; dark-first with an equal light theme. The founder chose it by approving the recommendation ("continue").
+**Consequences:** One accent with a meaning (decision, focus, primary action, confirmation). Name and trademark clearance still pending (KI-6).
+
+## ADR-018 · Brand assets generated from code (2026-12-02, accepted)
+**Decision:** `packages/brand/src/geometry.ts` is the single source of truth for the mark. A generator writes every SVG, PNG and ICO, outlines the wordmark from the font file, and writes the lockup layout as a typed module that the app header renders. Tests check the geometry and fail if the lockup module and the committed assets drift apart.
+**Alternatives:** Hand-drawn assets in a design tool (they drift from the app); live text for the header wordmark (flashes in a fallback font while the web font loads).
+**Consequences:** Changing the mark means changing code and regenerating; designers edit numbers, not files.
+
+## ADR-019 · Design tokens with tested contrast (2026-12-02, accepted)
+**Decision:** Colours, type, radii and motion are CSS variables (`packages/ui/src/tokens.css`) mirrored in TypeScript. A test keeps the two identical and fails the build if any text colour drops below WCAG AA (4.5:1) or focus rings and control borders below 3:1, in both themes. Tailwind utilities map onto the tokens.
+**Consequences:** New colours must pass contrast before they ship; base CSS lives in cascade layers so utilities can override it.
+
+## ADR-020 · Entrance motion: chosen before first paint, fail-safe, budgeted (2026-12-02, accepted)
+**Decision:** An inline head script picks the entrance before the first paint: full on a first visit, a short fade on return visits, none with reduced motion or without JavaScript. Elements are hidden only through `animation-fill-mode`, so if animation never runs nothing is missing. The full entrance settles within 1.6 s (tested from each animation's timing). The caret flight runs only with a precise pointer and never takes focus from someone already interacting.
+**Alternatives:** A React hook choosing the mode after hydration (paints the settled page, then restarts the animation).
+
+## ADR-021 · New dependencies: a two-week cooling-off period (2026-12-02, accepted)
+**Context:** Freshly published package versions are the usual vector for supply-chain attacks.
+**Decision:** When adding or upgrading a dependency, prefer a release at least 14 days old unless a security fix requires a newer one. `@axe-core/playwright` is pinned to 4.14.0 for this reason (4.14.1 was 8 days old).
+**Consequences:** Consider enforcing it with pnpm's `minimumReleaseAge` during hardening (Slice 13).
