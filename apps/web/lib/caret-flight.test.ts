@@ -42,4 +42,27 @@ describe('flyToCaret', () => {
     expect(document.activeElement).toBe(prompt);
     delete (HTMLElement.prototype as { animate?: unknown }).animate;
   });
+
+  it.each([
+    ['presses a key', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))],
+    ['presses the pointer', () => document.dispatchEvent(new Event('pointerdown'))],
+  ])('stops and leaves focus alone when the visitor %s mid-flight', async (_, interact) => {
+    const { dot, prompt } = setup();
+    let fail: (reason: unknown) => void = () => {};
+    const cancel = vi.fn(() => fail(new DOMException('Cancelled', 'AbortError')));
+    const animate = vi.fn(() => ({
+      finished: new Promise<void>((_resolve, reject) => {
+        fail = reject;
+      }),
+      cancel,
+    }));
+    Object.defineProperty(HTMLElement.prototype, 'animate', { value: animate, configurable: true });
+    const flight = flyToCaret(dot, prompt);
+    interact();
+    await flight;
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(document.querySelector('[data-caret-flyer]')).toBeNull();
+    expect(document.activeElement).not.toBe(prompt);
+    delete (HTMLElement.prototype as { animate?: unknown }).animate;
+  });
 });

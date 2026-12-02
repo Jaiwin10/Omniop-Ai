@@ -31,3 +31,14 @@ test('the skip link reaches the main content', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
 });
+
+test('the theme button shows the right icon before the app has loaded', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('omniop-theme', 'light'));
+  // Without the app's scripts React never hydrates; only the inline theme script runs.
+  await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const toggle = page.locator('header button');
+  await expect(toggle.locator('[data-icon="moon"]')).toBeVisible();
+  await expect(toggle.locator('[data-icon="sun"]')).toBeHidden();
+});

@@ -2,7 +2,8 @@ export const FLIGHT_MS = 520;
 
 /**
  * The signature moment: a copy of the mark's mint point flies into the prompt and becomes its caret,
- * then the prompt receives focus. Without animation support it simply focuses the prompt.
+ * then the prompt receives focus. Without animation support it simply focuses the prompt. A key or
+ * pointer press during the flight cancels it and leaves focus alone.
  */
 export async function flyToCaret(dot: Element, target: HTMLElement): Promise<void> {
   const focus = () => target.focus({ preventScroll: true });
@@ -34,8 +35,19 @@ export async function flyToCaret(dot: Element, target: HTMLElement): Promise<voi
   });
   document.body.append(flyer);
 
+  // Someone who presses a key or the pointer mid-flight is already interacting: stop, and leave
+  // their focus where it is.
+  let interrupted = false;
+  let flight: Animation | undefined;
+  const interrupt = () => {
+    interrupted = true;
+    flight?.cancel();
+  };
+  document.addEventListener('keydown', interrupt, { capture: true, once: true });
+  document.addEventListener('pointerdown', interrupt, { capture: true, once: true });
+
   try {
-    const flight = flyer.animate(
+    flight = flyer.animate(
       [
         {
           transform: 'translate(0, 0)',
@@ -54,9 +66,11 @@ export async function flyToCaret(dot: Element, target: HTMLElement): Promise<voi
     );
     await flight.finished;
   } catch {
-    // Cancelled mid-flight (e.g. the user started typing): fall through to focusing.
+    // Cancelled mid-flight by an interaction.
   } finally {
+    document.removeEventListener('keydown', interrupt, { capture: true });
+    document.removeEventListener('pointerdown', interrupt, { capture: true });
     flyer.remove();
-    focus();
+    if (!interrupted) focus();
   }
 }

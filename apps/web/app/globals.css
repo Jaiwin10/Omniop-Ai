@@ -25,6 +25,9 @@
 /* Short windows (most laptops once browser toolbars are counted) get a tighter vertical rhythm. */
 @custom-variant short (@media (max-height: 820px));
 
+/* The light theme, for things that must be right before React hydrates (e.g. the theme icon). */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
 /* Base and component rules live in layers so utilities (e.g. focus:outline-none) can override them. */
 @layer base {
   html,
