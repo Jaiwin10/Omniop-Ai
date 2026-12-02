@@ -1,10 +1,10 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { Fragment_Mono, Host_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { SiteHeader } from '../components/site-header';
 import { ENTRANCE_INIT_SCRIPT } from '../lib/entrance';
 import { en } from '../lib/i18n/en';
-import { THEME_INIT_SCRIPT } from '../lib/theme';
+import { THEME_COLOR, THEME_INIT_SCRIPT } from '../lib/theme';
 import './globals.css';
 import './entrance.css';
 
@@ -21,13 +21,6 @@ export const metadata: Metadata = {
   description: en.meta.description,
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0A0A0B' },
-    { media: '(prefers-color-scheme: light)', color: '#F7F7F4' },
-  ],
-};
-
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
@@ -37,6 +30,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
+        {/* Follows the app's theme (set below before the first paint), not the system's. */}
+        <meta name="theme-color" content={THEME_COLOR.dark} suppressHydrationWarning />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static first-party script: theme and entrance mode applied before first paint */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + ENTRANCE_INIT_SCRIPT }} />
       </head>
