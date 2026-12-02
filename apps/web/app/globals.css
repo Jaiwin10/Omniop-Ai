@@ -16,6 +16,7 @@
   --color-accent-fg: var(--o-accent-text);
   --color-on-accent: var(--o-on-accent);
   --color-focus: var(--o-focus);
+  --color-danger-fg: var(--o-danger-text);
   --font-sans: var(--o-font-sans);
   --font-mono: var(--o-font-mono);
   --ease-out-expo: var(--o-ease-out);

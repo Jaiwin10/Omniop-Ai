@@ -11,6 +11,10 @@ export const MeResponse = z.object({
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 
+/** The answer to "who is viewing?": a public question whose answer may be nobody. */
+export const ViewerResponse = z.object({ viewer: MeResponse.nullable() });
+export type ViewerResponse = z.infer<typeof ViewerResponse>;
+
 export const PrivacyUpdate = PrivacySettings;
 
 export const DRAFT_MAX_LENGTH = 20_000;

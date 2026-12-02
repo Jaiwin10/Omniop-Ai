@@ -66,4 +66,15 @@ describe.skipIf(!databaseUrl)('profile and privacy (requires a *_test DATABASE_U
     expect(crossSite.statusCode).toBe(403);
     await h.app.close();
   });
+
+  it('says who is viewing, or nobody, without an error either way', async () => {
+    const { h, email, cookie } = await newMember();
+    const nobody = await h.get('/v1/viewer');
+    expect(nobody.statusCode).toBe(200);
+    expect(nobody.json()).toEqual({ viewer: null });
+    const someone = await h.get('/v1/viewer', cookie);
+    expect(someone.statusCode).toBe(200);
+    expect(someone.json().viewer).toMatchObject({ user: { email }, isAdmin: false });
+    await h.app.close();
+  });
 });

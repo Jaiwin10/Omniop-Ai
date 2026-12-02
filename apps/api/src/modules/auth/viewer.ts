@@ -17,7 +17,13 @@ export type Viewer = {
 };
 
 export type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
-export type Guards = { requireViewer: Guard; requireAdmin: Guard; requireSameOrigin: Guard };
+export type Guards = {
+  requireViewer: Guard;
+  /** Like requireViewer, but a visitor without a session simply has no viewer. */
+  optionalViewer: Guard;
+  requireAdmin: Guard;
+  requireSameOrigin: Guard;
+};
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -37,23 +43,29 @@ export function viewerOf(request: FastifyRequest): Viewer {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export function createGuards(deps: { auth: OmniopAuth; db: Database; env: ServerEnv }): Guards {
+  async function resolveViewer(request: FastifyRequest): Promise<Viewer | null> {
+    const session = await deps.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    if (!session) return null;
+    return {
+      userId: session.user.id,
+      email: session.user.email,
+      isAdmin: deps.env.adminEmails.includes(normalizeEmail(session.user.email)),
+      workspaceId: await personalWorkspaceId(deps.db, session.user.id),
+      sessionCreatedAt: new Date(session.session.createdAt),
+    };
+  }
+
   return {
     async requireViewer(request, reply) {
-      const session = await deps.auth.api.getSession({
-        headers: fromNodeHeaders(request.headers),
-      });
-      if (!session) {
+      request.viewer = await resolveViewer(request);
+      if (!request.viewer) {
         return reply
           .code(401)
           .send(errorBody('unauthorized', 'Please sign in to continue.', request.id));
       }
-      request.viewer = {
-        userId: session.user.id,
-        email: session.user.email,
-        isAdmin: deps.env.adminEmails.includes(normalizeEmail(session.user.email)),
-        workspaceId: await personalWorkspaceId(deps.db, session.user.id),
-        sessionCreatedAt: new Date(session.session.createdAt),
-      };
+    },
+    async optionalViewer(request) {
+      request.viewer = await resolveViewer(request);
     },
     async requireAdmin(request, reply) {
       if (!request.viewer?.isAdmin) {
