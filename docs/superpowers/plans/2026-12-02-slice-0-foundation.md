@@ -175,3 +175,20 @@
 
 ## Completion
 Slice 0 is done when every step above is checked, `pnpm check`, `pnpm test:integration`, `pnpm build` and `pnpm test:e2e` pass locally, CI is green (or its blocker is documented), and `TEST_STATUS.md` records actual results. Then fast-forward `main` to `slice/0-foundation` and push.
+
+---
+
+## Execution record (2026-12-02)
+All 8 tasks complete (`b861469..5ca2c85`); CI green. Decisions made during execution:
+
+- **Biome:** Markdown excluded from formatting; deprecated `rules.recommended` replaced by `rules.preset` (verified rules still fire).
+- **Logger:** redaction also covers `accessToken`, `refreshToken`, `clientSecret`, `databaseUrl`, `DATABASE_URL`; tests assert on quoted JSON values.
+- **Migrations:** `runMigrations` holds a PostgreSQL advisory lock. Without it, concurrent migrators failed 3/3 (`duplicate key … pg_namespace_nspname_index`). Optional `migrationsFolder` parameter for bundled deployables; `createDatabase` always attaches a pool error listener.
+- **Local DB:** `dev-db.sh` creates pgvector as superuser (the app role cannot).
+- **API:** health endpoints exempt from rate limiting; 4xx messages pass through, 5xx hidden in production; plugin helpers typed with `App`.
+- **Bundling:** tsup bundles only `@omniop/*`; npm packages stay external and deployables declare them (shared versions in the pnpm catalog). Bundled CommonJS `pg` had crashed the built server at startup.
+- **Worker:** entry points keep a small `loadEnvOrExit` each (no side effects in `@omniop/config`); worker declares `pino`/`zod`.
+- **Web:** typecheck runs `next typegen` first; `next-env.d.ts` git-ignored; Playwright pinned to 1.63.0 (container browsers).
+- **CI:** dependency audit is a separate job.
+
+Deferred minors are tracked in `KNOWN_ISSUES.md` (KI-12 to KI-15). Final review was an author self-review.
