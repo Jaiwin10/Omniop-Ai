@@ -4,42 +4,47 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createDatabase } from './client';
 import { checkDatabase, checkVectorExtension } from './health';
 import { defaultMigrationsFolder, runMigrations } from './migrate';
+import { resetTestDatabase } from './testing';
 
 const databaseUrl = process.env.DATABASE_URL;
 
-describe.skipIf(!databaseUrl)('database integration (requires DATABASE_URL)', () => {
-  const url = databaseUrl ?? '';
-  const database = createDatabase(url, { max: 2 });
+describe.skipIf(!databaseUrl)(
+  'database integration (requires DATABASE_URL of a *_test database)',
+  () => {
+    const url = databaseUrl ?? '';
+    const database = createDatabase(url, { max: 2 });
 
-  afterAll(async () => {
-    await database.close();
-  });
+    afterAll(async () => {
+      await database.close();
+    });
 
-  it('migrations are idempotent', async () => {
-    await runMigrations(url);
-    await expect(runMigrations(url)).resolves.toBeUndefined();
-  });
+    it('migrations are idempotent', async () => {
+      await runMigrations(url);
+      await expect(runMigrations(url)).resolves.toBeUndefined();
+    });
 
-  it('concurrent migrations do not conflict', async () => {
-    // Start from an unmigrated state so both migrators genuinely race.
-    await database.pool.query('drop schema if exists drizzle cascade');
-    await expect(Promise.all([runMigrations(url), runMigrations(url)])).resolves.toHaveLength(2);
-    const journal = JSON.parse(
-      await readFile(join(defaultMigrationsFolder(), 'meta', '_journal.json'), 'utf8'),
-    ) as { entries: unknown[] };
-    const { rows } = await database.pool.query(
-      'select count(*)::int as applied from drizzle.__drizzle_migrations',
-    );
-    expect(rows[0]).toEqual({ applied: journal.entries.length });
-  });
+    it('concurrent migrations do not conflict', async () => {
+      // Start from an unmigrated state so both migrators genuinely race. Dropping only the journal
+      // would make the migrators re-run CREATE TABLE statements against existing tables.
+      await resetTestDatabase(url, { migrate: false });
+      await expect(Promise.all([runMigrations(url), runMigrations(url)])).resolves.toHaveLength(2);
+      const journal = JSON.parse(
+        await readFile(join(defaultMigrationsFolder(), 'meta', '_journal.json'), 'utf8'),
+      ) as { entries: unknown[] };
+      const { rows } = await database.pool.query(
+        'select count(*)::int as applied from drizzle.__drizzle_migrations',
+      );
+      expect(rows[0]).toEqual({ applied: journal.entries.length });
+    });
 
-  it('vector extension available after migration', async () => {
-    const result = await checkVectorExtension(database.pool);
-    expect(result.status).toBe('pass');
-    expect(result.detail).toMatch(/^\d+\.\d+/);
-  });
+    it('vector extension available after migration', async () => {
+      const result = await checkVectorExtension(database.pool);
+      expect(result.status).toBe('pass');
+      expect(result.detail).toMatch(/^\d+\.\d+/);
+    });
 
-  it('database check passes', async () => {
-    await expect(checkDatabase(database.pool)).resolves.toMatchObject({ status: 'pass' });
-  });
-});
+    it('database check passes', async () => {
+      await expect(checkDatabase(database.pool)).resolves.toMatchObject({ status: 'pass' });
+    });
+  },
+);
