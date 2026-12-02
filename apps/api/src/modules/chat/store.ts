@@ -51,6 +51,12 @@ export async function createConversation(
   return summaryOf(row);
 }
 
+// The cursor keeps PostgreSQL's microseconds: a JavaScript Date would round them to
+// milliseconds and skip conversations updated within the same millisecond.
+const exactTime = sql<string>`to_char(${conversations.updatedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function listConversations(
   db: Database,
   workspaceId: string,
@@ -69,15 +75,14 @@ export async function listConversations(
   }
   if (input.cursor) {
     const [at, id] = input.cursor.split('|');
-    const date = new Date(at ?? '');
-    if (!Number.isNaN(date.getTime()) && id) {
+    if (at && id && CURSOR_TIME.test(at) && UUID.test(id)) {
       conditions.push(
-        sql`(${conversations.updatedAt}, ${conversations.id}) < (${date}, ${id}::uuid)`,
+        sql`(${conversations.updatedAt}, ${conversations.id}) < (${at}::timestamptz, ${id}::uuid)`,
       );
     }
   }
   const rows = await db
-    .select()
+    .select({ row: conversations, cursorAt: exactTime })
     .from(conversations)
     .where(and(...conditions))
     .orderBy(desc(conversations.updatedAt), desc(conversations.id))
@@ -85,9 +90,8 @@ export async function listConversations(
   const page = rows.slice(0, input.limit);
   const last = page.at(-1);
   return {
-    conversations: page.map(summaryOf),
-    nextCursor:
-      rows.length > input.limit && last ? `${last.updatedAt.toISOString()}|${last.id}` : null,
+    conversations: page.map(({ row }) => summaryOf(row)),
+    nextCursor: rows.length > input.limit && last ? `${last.cursorAt}|${last.row.id}` : null,
   };
 }
 

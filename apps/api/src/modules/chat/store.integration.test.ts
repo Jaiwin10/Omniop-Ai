@@ -125,6 +125,30 @@ describe.skipIf(!databaseUrl)('conversation storage (requires a *_test DATABASE_
     expect(rest.nextCursor).toBeNull();
   });
 
+  it('the cursor never skips conversations updated within the same millisecond', async () => {
+    const owner = await person('dan');
+    const made = [];
+    for (const title of ['one', 'two', 'three']) {
+      made.push(await createConversation(db, owner.ws, owner.user, title));
+    }
+    for (const [i, c] of made.entries()) {
+      await database.pool.query('update conversations set updated_at = $2 where id = $1', [
+        c.id,
+        `2026-12-02 10:00:00.1231${i}0+00`,
+      ]);
+    }
+    const first = await listConversations(db, owner.ws, { limit: 2 });
+    const rest = await listConversations(db, owner.ws, {
+      limit: 2,
+      cursor: first.nextCursor ?? '',
+    });
+    expect([...first.conversations, ...rest.conversations].map((c) => c.title)).toEqual([
+      'three',
+      'two',
+      'one',
+    ]);
+  });
+
   it('truncating removes only the later messages', async () => {
     const { conversation, messages } = await conversationWith(ana, ['a', 'b', 'c', 'd']);
     expect(await truncateAfter(db, ana.ws, conversation.id, messages[1]?.id ?? '')).toBe(2);
