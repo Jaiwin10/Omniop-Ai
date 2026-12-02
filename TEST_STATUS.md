@@ -12,7 +12,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **43/43 pass** in Chromium against production builds (smoke 1, theme 5, entrance 3, welcome 5, quality 26, auth 2, journey 1) |
 | Production builds | `pnpm build` | Pass: API 58.2 KB (Better Auth external), worker 12.9 KB, web |
 | Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical. One **moderate** advisory (esbuild dev server, via drizzle-kit), not reachable at runtime: KI-26 |
-| CI (GitHub Actions) | workflow `ci` | Recorded below once the run on the final commit completes |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `c699108` (run 46902682577, both jobs): the whole slice except the final review-fix commits. GitHub Actions started **no run** for `d78d23d` and `f2f3d06` (pushed after a session pause; the workflow is active, cause not visible from the session). Both are verified locally with every check above on the final commit; to be confirmed in Actions (KI-27) |
 
 ### What the tests prove
 - **Invite gate:** an invited person signs in with an emailed code and gets a personal workspace; an uninvited address gets the same answer and no code or account; admins need no invite; expired, revoked and other people's invites let nobody in; an invite that expires between code and sign-in is refused at account creation, which Google/GitHub sign-ups also pass through.
