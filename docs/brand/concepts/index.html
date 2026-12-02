@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Funnel+Display:wght@500;700;800&family=Funnel+Sans:wght@400;500&family=Host+Grotesk:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
 <style>
 html, body { background: #0A0A0B; color: #EDEDEB; }
+body { margin: 0; font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip; }
 html[data-theme="light"], html[data-theme="light"] body { background: #F5F5F2; color: #141416; }
 
 :root {
@@ -24,7 +25,6 @@ html[data-theme="light"] {
   --line: rgba(0,0,0,.08); --line-strong: rgba(0,0,0,.16); --card: #FFFFFF;
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip; }
 ::selection { background: rgba(127,127,127,.3); }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
 
@@ -119,31 +119,26 @@ html[data-theme="light"] .concept--c { --c-bg: #F8F6F1; --c-surface: #FFFFFF; --
 .verdict p { margin: 10px 0 0; color: var(--muted); }
 .fine { margin-top: 18px; font: 400 11px/1.6 var(--mono); color: var(--faint); }
 
-/* ----- Signature motions (rest state = final logo; animation only with .is-playing) ----- */
+/* ----- Signature motions: rest state is the final logo; motion only plays with .is-playing,
+   and only for people who have not asked to reduce motion. ----- */
 .mark-a .orb, .mark-b path, .mark-c .seg { transform-box: view-box; }
 .mark-a .dot { transform-box: fill-box; transform-origin: center; }
-.is-playing .stage__mark .mark-a .orb { animation: a-glide 1s cubic-bezier(.34,1.3,.64,1) var(--d) both; }
-.is-playing .stage__mark .mark-a .dot { animation: pop .55s var(--spring) 1.2s both; }
-@keyframes a-glide { from { transform: translate(var(--sx), var(--sy)); } to { transform: none; } }
-@keyframes pop { from { opacity: 0; transform: scale(.15); } to { opacity: 1; transform: none; } }
-
 .mark-b path, .mark-c .seg { stroke-dasharray: 1 1; }
-.is-playing .stage__mark .mark-b .trib { animation: draw .8s cubic-bezier(.22,1,.36,1) var(--d) both; }
-.is-playing .stage__mark .mark-b .river { animation: draw .65s var(--ease-out) .72s both; }
-@keyframes draw { 0% { stroke-dashoffset: 1; opacity: 0; } 6% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
-
 .mark-c .seg--pick { transform: translate(var(--dx), var(--dy)); }
-.is-playing .stage__mark .mark-c .seg { animation: draw .5s cubic-bezier(.22,1,.36,1) calc(var(--i) * 90ms + .1s) both; }
-.is-playing .stage__mark .mark-c .seg--pick { animation: draw .5s cubic-bezier(.22,1,.36,1) .1s both, pick .65s var(--spring) .9s both; }
-@keyframes pick { from { stroke: var(--c-neutral); transform: translate(0, 0); } to { stroke: var(--c-accent); transform: translate(var(--dx), var(--dy)); } }
-
-.is-playing .lockup { animation: rise .8s var(--ease-out) 1.35s both; }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-
 .fg-stroke { stroke: currentColor; } .accent-stroke { stroke: var(--c-accent); } .accent-fill { fill: var(--c-accent); } .neutral-stroke { stroke: var(--c-neutral); }
-
-@media (prefers-reduced-motion: reduce) {
-  .is-playing *, .is-playing { animation: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-playing .stage__mark .mark-a .orb { animation: a-glide 1s cubic-bezier(.34,1.3,.64,1) var(--d) both; }
+  .is-playing .stage__mark .mark-a .dot { animation: pop .55s var(--spring) 1.2s both; }
+  @keyframes a-glide { from { transform: translate(var(--sx), var(--sy)); } to { transform: none; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.15); } to { opacity: 1; transform: none; } }
+  .is-playing .stage__mark .mark-b .trib { animation: draw .8s cubic-bezier(.22,1,.36,1) var(--d) both; }
+  .is-playing .stage__mark .mark-b .river { animation: draw .65s var(--ease-out) .72s both; }
+  @keyframes draw { 0% { stroke-dashoffset: 1; opacity: 0; } 6% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+  .is-playing .stage__mark .mark-c .seg { animation: draw .5s cubic-bezier(.22,1,.36,1) calc(var(--i) * 90ms + .1s) both; }
+  .is-playing .stage__mark .mark-c .seg--pick { animation: draw .5s cubic-bezier(.22,1,.36,1) .1s both, pick .65s var(--spring) .9s both; }
+  @keyframes pick { from { stroke: var(--c-neutral); transform: translate(0, 0); } to { stroke: var(--c-accent); transform: translate(var(--dx), var(--dy)); } }
+  .is-playing .lockup { animation: rise .8s var(--ease-out) 1.35s both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 }
 @media (max-width: 1180px) {
   .grid { grid-template-columns: minmax(0, 1fr); max-width: 640px; margin: 0 auto; }
@@ -198,7 +193,7 @@ html[data-theme="light"] .concept--c { --c-bg: #F8F6F1; --c-surface: #FFFFFF; --
         <p>Omniop compares models, services and costs, so you can decide with evidence instead of guesswork.</p>
         <small>Host Grotesk · Fragment Mono for data labels · SIL Open Font License</small>
       </div>
-      <div class="prompt-wrap"><p>Welcome screen preview</p><div class="prompt"><span>Describe what you want to build…</span><span class="prompt__send" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M6 4h6v6"/></svg></span></div></div>
+      <div class="prompt-wrap"><p>Welcome screen preview</p><div class="prompt"><span>Describe what you want to build…</span><span class="prompt__send" aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M6 4h6v6"/></svg></span></div></div>
       <dl class="notes">
         <div><dt>Motion</dt><dd>The circles start centred, like a crowded market, then glide one by one until they touch at a single point, and the mint point appears where they meet. In the product, that point becomes the cursor in “Describe what you want to build”.</dd></div>
         <div><dt>Strength</dt><dd>Distinctive without clichés: no target, no orb, no brain. Its meaning maps directly onto fit and focus, and it stays recognisable at 16 pixels.</dd></div>
@@ -235,7 +230,7 @@ html[data-theme="light"] .concept--c { --c-bg: #F8F6F1; --c-surface: #FFFFFF; --
         <p>Omniop compares models, services and costs, so you can decide with evidence instead of guesswork.</p>
         <small>Instrument Sans · Instrument Serif for accent words · SIL Open Font License</small>
       </div>
-      <div class="prompt-wrap"><p>Welcome screen preview</p><div class="prompt"><span>Describe what you want to build…</span><span class="prompt__send" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div></div>
+      <div class="prompt-wrap"><p>Welcome screen preview</p><div class="prompt"><span>Describe what you want to build…</span><span class="prompt__send" aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div></div>
       <dl class="notes">
         <div><dt>Motion</dt><dd>The options draw in from the left and merge, then the single blue line pushes forward. Calm, like water finding its course.</dd></div>
         <div><dt>Strength</dt><dd>Understood instantly, even by someone who has never heard of an API. Calm and editorial, with a human serif voice.</dd></div>
@@ -272,7 +267,7 @@ html[data-theme="light"] .concept--c { --c-bg: #F8F6F1; --c-surface: #FFFFFF; --
         <p>Omniop compares models, services and costs, so you can decide with evidence instead of guesswork.</p>
         <small>Funnel Display · Funnel Sans · SIL Open Font License</small>
       </div>
-      <div class="prompt-wrap"><p>Welcome screen preview</p><div class="prompt"><span>Describe what you want to build…</span><span class="prompt__send" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg></span></div></div>
+      <div class="prompt-wrap"><p>Welcome screen preview</p><div class="prompt"><span>Describe what you want to build…</span><span class="prompt__send" aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg></span></div></div>
       <dl class="notes">
         <div><dt>Motion</dt><dd>The ring fills segment by segment, like a chart drawing itself, then one segment brightens and steps out.</dd></div>
         <div><dt>Strength</dt><dd>Speaks the language of cost and analysis; the single bright segment stays legible even at 16 pixels. Bold and confident.</dd></div>
@@ -362,7 +357,9 @@ html[data-theme="light"] .concept--c { --c-bg: #F8F6F1; --c-surface: #FFFFFF; --
   });
 
   const play = (stage) => { stage.classList.remove('is-playing'); void stage.offsetWidth; stage.classList.add('is-playing'); };
-  document.querySelectorAll('[data-replay]').forEach((button) => button.addEventListener('click', () => play(button.closest('.stage'))));
+  document.querySelectorAll('[data-replay]').forEach((button) => {
+    button.addEventListener('click', () => play(button.closest('.stage')));
+  });
   let started = false;
   const start = () => { if (started) return; started = true; document.querySelectorAll('.stage').forEach(play); };
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
