@@ -13,3 +13,12 @@ export { ERROR_CODES, type ErrorCode, SignInMethods } from './auth';
 export { EmailSchema, normalizeEmail } from './email';
 export { ApiErrorBody } from './errors';
 export { CheckResult, LivenessResponse, ReadinessResponse } from './health';
+export {
+  DRAFT_MAX_LENGTH,
+  DraftKey,
+  DraftResponse,
+  DraftUpdate,
+  MeResponse,
+  PrivacySettings,
+  PrivacyUpdate,
+} from './me';
