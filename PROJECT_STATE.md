@@ -8,7 +8,7 @@ _Last updated: 2026-12-02_
 - **Slice 0 (Foundation) complete**: all checks pass locally and in CI (see `TEST_STATUS.md`).
 - **Slice 1 (Brand & design system) complete**: the founder chose **A · Focus**. Brand assets, design tokens, the welcome screen with its entrance and a working prompt are built, reviewed against the MotionSites rubric and verified (see `TEST_STATUS.md`). Brand guidelines: [`docs/brand/README.md`](docs/brand/README.md).
 - **Slice 2 (Accounts & privacy foundation) complete:** invite-only sign-in with emailed codes (Google/GitHub ready once configured), waitlist and admin invites, personal workspaces with drafts that follow you, privacy consent, data export and account deletion. Verified locally and in CI (see `TEST_STATUS.md`); threat model in [`docs/security/threat-model.md`](docs/security/threat-model.md).
-- **Next: Slice 3 (Registry & ingestion).**
+- **Slice 3 (Registry & ingestion) in progress** on `slice/3-registry`: model offerings from models.dev and LiteLLM (both MIT), with sources, dates, history, disputes and admin verification. Plan: [`docs/superpowers/plans/2026-12-02-slice-3-registry.md`](docs/superpowers/plans/2026-12-02-slice-3-registry.md).
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
 
 ## Slice status
@@ -17,7 +17,7 @@ _Last updated: 2026-12-02_
 | 0 | Foundation | **Done** (2026-12-02) |
 | 1 | Brand & design system | **Done** (2026-12-02) |
 | 2 | Accounts & privacy foundation | **Done** (2026-12-02) |
-| 3 | Registry & ingestion | Not started |
+| 3 | Registry & ingestion | In progress |
 | 4 | Provider layer, spend guard & chat | Not started |
 | 5 | Model Explorer | Not started |
 | 6 | Cost engine & simulator | Not started |
