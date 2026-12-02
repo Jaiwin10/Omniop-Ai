@@ -16,6 +16,13 @@ const GLOBAL_TABLES = [
   'waitlist_entries',
   'privacy_settings',
   'consent_events',
+  // Registry (Slice 3): public market facts, not anyone's workspace data.
+  'registry_sources',
+  'registry_providers',
+  'registry_offerings',
+  'registry_runs',
+  'registry_observations',
+  'registry_disputes',
 ];
 
 describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test database)', () => {
@@ -143,5 +150,35 @@ describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test databas
         workspace?.id,
       ]),
     ).rejects.toThrow(/check constraint/);
+  });
+
+  it('keeps one open dispute per offering and field, and keeps every observation of a source', async () => {
+    await database.pool.query(
+      "insert into registry_sources (id, name, url, licence, kind) values ('test-src', 'Test', 'https://example.test', 'MIT', 'catalog')",
+    );
+    await database.pool.query("insert into registry_providers (id, name) values ('acme', 'Acme')");
+    const [offering] = await rows<{ id: string }>(
+      "insert into registry_offerings (provider_id, model_key, display_name) values ('acme', 'm1', 'M1') returning id",
+    );
+    const observe = (value: string) =>
+      database.pool.query(
+        "insert into registry_observations (offering_id, field, source_id, value) values ($1, 'input_price', 'test-src', $2)",
+        [offering?.id, value],
+      );
+    await observe('1');
+    await observe('2');
+    const [history] = await rows<{ n: number }>(
+      'select count(*)::int as n from registry_observations where offering_id = $1',
+      [offering?.id],
+    );
+    expect(history?.n).toBe(2);
+
+    const openDispute = () =>
+      database.pool.query(
+        "insert into registry_disputes (offering_id, field, values) values ($1, 'input_price', '[]')",
+        [offering?.id],
+      );
+    await openDispute();
+    await expect(openDispute()).rejects.toThrow(/duplicate key/);
   });
 });

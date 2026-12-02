@@ -11,11 +11,7 @@ export async function resetTestDatabase(
   databaseUrl: string,
   options: { migrate?: boolean } = {},
 ): Promise<void> {
-  const name = decodeURIComponent(new URL(databaseUrl).pathname.replace(/^\//, ''));
-  if (!name.endsWith('_test')) {
-    throw new Error('refusing to reset a database whose name does not end in _test');
-  }
-
+  assertTestDatabase(databaseUrl);
   const { pool, close } = createDatabase(databaseUrl, { max: 1 });
   try {
     await pool.query('drop schema if exists drizzle cascade');
@@ -39,4 +35,25 @@ export async function resetTestDatabase(
   }
 
   if (options.migrate !== false) await runMigrations(databaseUrl);
+}
+
+/** Throws unless the database's name ends in `_test`. Checked before any connection is made. */
+export function assertTestDatabase(databaseUrl: string): void {
+  const name = decodeURIComponent(new URL(databaseUrl).pathname.replace(/^\//, ''));
+  if (!name.endsWith('_test')) {
+    throw new Error('refusing to reset a database whose name does not end in _test');
+  }
+}
+
+/** Test-only: empties the registry tables (sources, models, values, runs, disputes). */
+export async function resetRegistryTables(databaseUrl: string): Promise<void> {
+  assertTestDatabase(databaseUrl);
+  const { pool, close } = createDatabase(databaseUrl, { max: 1 });
+  try {
+    await pool.query(
+      'truncate registry_disputes, registry_observations, registry_runs, registry_offerings, registry_providers, registry_sources',
+    );
+  } finally {
+    await close();
+  }
 }

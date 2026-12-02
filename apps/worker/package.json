@@ -7,11 +7,16 @@
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "build": "tsup",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "registry:ingest": "tsx --env-file-if-exists=../../.env src/registry-cli.ts"
   },
   "dependencies": {
     "@omniop/config": "workspace:*",
+    "@omniop/db": "workspace:*",
     "@omniop/observability": "workspace:*",
+    "@omniop/registry": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "pg": "catalog:",
     "pg-boss": "12.40.1",
     "pino": "catalog:",
     "zod": "catalog:"

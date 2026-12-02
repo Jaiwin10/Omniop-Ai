@@ -8,8 +8,10 @@ _Last updated: 2026-12-02_
 - **Slice 0 (Foundation) complete**: all checks pass locally and in CI (see `TEST_STATUS.md`).
 - **Slice 1 (Brand & design system) complete**: the founder chose **A · Focus**. Brand assets, design tokens, the welcome screen with its entrance and a working prompt are built, reviewed against the MotionSites rubric and verified (see `TEST_STATUS.md`). Brand guidelines: [`docs/brand/README.md`](docs/brand/README.md).
 - **Slice 2 (Accounts & privacy foundation) complete:** invite-only sign-in with emailed codes (Google/GitHub ready once configured), waitlist and admin invites, personal workspaces with drafts that follow you, privacy consent, data export and account deletion. Verified locally and in CI (see `TEST_STATUS.md`); threat model in [`docs/security/threat-model.md`](docs/security/threat-model.md).
-- **Next: Slice 3 (Registry & ingestion).**
+- **Slice 3 (Registry & ingestion) complete:** ~10k real model offerings from models.dev and LiteLLM (both MIT), ingested daily by the worker or on demand (`pnpm registry:ingest`). Every value keeps its source, first-seen and last-confirmed dates; history is never overwritten; sources that disagree open disputes that an admin settles on `/admin/registry` with an official link. Verified locally and in CI (see `TEST_STATUS.md`).
+- **Next: Slice 4 (Provider layer, spend guard & chat)** with Gemini, under the USD 10/month cap.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
+- **Admin work waiting:** 172 registry disputes from the first live run need checking against official provider pages (KI-31); prices first.
 
 ## Slice status
 | # | Slice | Status |
@@ -17,7 +19,7 @@ _Last updated: 2026-12-02_
 | 0 | Foundation | **Done** (2026-12-02) |
 | 1 | Brand & design system | **Done** (2026-12-02) |
 | 2 | Accounts & privacy foundation | **Done** (2026-12-02) |
-| 3 | Registry & ingestion | Not started |
+| 3 | Registry & ingestion | **Done** (2026-12-02) |
 | 4 | Provider layer, spend guard & chat | Not started |
 | 5 | Model Explorer | Not started |
 | 6 | Cost engine & simulator | Not started |
@@ -36,6 +38,7 @@ _Last updated: 2026-12-02_
 - `packages/brand`: the Focus mark's geometry, SVG rendering and an asset generator (SVGs, PNGs, favicon, outlined wordmark and lockup); `packages/ui`: design tokens for both themes with contrast tests.
 - `apps/web`: the welcome screen (Focus entrance, plain-language prompt with two modes, examples, honest status; the draft is kept on the device), dark/light theme without a flash, brand header, and the system status page at `/status`. Planning and chat themselves arrive in Slices 4 and 7.
 - Accounts (Slice 2): Better Auth inside the API with emailed codes and an invite gate; waitlist and admin invites (`/admin`); personal workspaces; `/account` with the privacy switch, data download and deletion; a mail package whose only transport so far is a development mailbox.
+- Registry (Slice 3): `@omniop/registry` (exact price maths, source parsers, observation diff, disputes, value resolution, read queries); daily `registry.ingest` worker job and CLI; `GET /v1/registry/offerings`; admin runs and dispute queue at `/admin/registry`.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments

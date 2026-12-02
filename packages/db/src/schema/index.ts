@@ -3,4 +3,5 @@
 export * from './access';
 export * from './auth';
 export * from './privacy';
+export * from './registry';
 export * from './workspaces';
