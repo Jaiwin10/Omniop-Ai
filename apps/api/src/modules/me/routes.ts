@@ -4,6 +4,7 @@ import {
   normalizeEmail,
   PrivacySettings,
   PrivacyUpdate,
+  ViewerResponse,
 } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import type { App } from '../../app';
@@ -19,7 +20,16 @@ export function registerMeRoutes(
   app: App,
   deps: { db: Database; auth: OmniopAuth; now: () => Date },
 ): void {
-  const { requireViewer, requireSameOrigin } = app.guards;
+  const { requireViewer, optionalViewer, requireSameOrigin } = app.guards;
+
+  // Public on purpose: pages ask this on every view, and "nobody" is a normal answer, not a 401.
+  app.get(
+    '/v1/viewer',
+    { preHandler: optionalViewer, schema: { response: { 200: ViewerResponse } } },
+    async (request) => ({
+      viewer: request.viewer ? await getMe(deps.db, request.viewer) : null,
+    }),
+  );
 
   app.get(
     '/v1/me',

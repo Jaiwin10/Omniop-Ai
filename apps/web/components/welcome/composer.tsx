@@ -2,20 +2,19 @@
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { flyToCaret } from '../../lib/caret-flight';
-import { useDraft } from '../../lib/draft';
+import { useDraft, WELCOME_DRAFT_KEY } from '../../lib/draft';
 import { CARET_FLIGHT_DELAY_MS, currentEntranceMode, shouldAutofocus } from '../../lib/entrance';
 import { en } from '../../lib/i18n/en';
 
 type Mode = 'plan' | 'chat';
 const MODES: Mode[] = ['plan', 'chat'];
-const DRAFT_KEY = 'omniop-draft';
 
 export function Composer() {
   const t = en.welcome;
   const id = useId();
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const [mode, setMode] = useState<Mode>('plan');
-  const [draft, setDraft] = useDraft(DRAFT_KEY);
+  const [draft, setDraft] = useDraft(WELCOME_DRAFT_KEY);
   const [status, setStatus] = useState('');
 
   // Grow with the text up to the CSS max height, then scroll inside.

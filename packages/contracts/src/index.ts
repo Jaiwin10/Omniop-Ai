@@ -22,4 +22,5 @@ export {
   MeResponse,
   PrivacySettings,
   PrivacyUpdate,
+  ViewerResponse,
 } from './me';

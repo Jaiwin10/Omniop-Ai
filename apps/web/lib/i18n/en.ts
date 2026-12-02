@@ -54,6 +54,40 @@ export const en = {
       'Your data is never used for training',
     ],
   },
+  auth: {
+    title: 'Sign in to Omniop',
+    lede: 'Use the email address your invite was sent to.',
+    emailLabel: 'Email',
+    sendCode: 'Email me a code',
+    sending: 'Sending…',
+    codeSent:
+      'If this email has an invite or an account, a 6-digit code is on its way. It works for 5 minutes.',
+    codeLabel: '6-digit code',
+    verify: 'Sign in',
+    verifying: 'Signing in…',
+    resend: 'Send a new code',
+    changeEmail: 'Use a different email',
+    noInvite: 'No invite yet?',
+    joinWaitlist: 'Join the waitlist',
+    or: 'or',
+    continueWith: { google: 'Continue with Google', github: 'Continue with GitHub' },
+    errors: {
+      email_unavailable:
+        "Email sign-in isn't available yet. Try another way to sign in, or come back soon.",
+      invite_required:
+        "This account isn't invited yet. Omniop is in private beta: join the waitlist and we'll email you when there's a spot.",
+      rate_limited: 'Too many tries. Wait a minute, then try again.',
+      invalid_code: "That code didn't work. Check the latest email, or send a new code.",
+      generic: "Sign-in didn't work. Please try again.",
+    },
+  },
+  accountMenu: {
+    menu: 'Account menu',
+    signIn: 'Sign in',
+    account: 'Account',
+    admin: 'Admin',
+    signOut: 'Sign out',
+  },
   status: {
     title: 'System status',
     label: 'Foundation build: internal status',
