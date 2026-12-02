@@ -6,13 +6,14 @@ _Last updated: 2026-12-02_
 - Discovery complete; product direction, architecture and private-beta strategy **approved by the founder on 2026-12-02**.
 - Approved design: [`docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md`](docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md).
 - **Slice 0 (Foundation) complete**: all checks pass locally and in CI (see `TEST_STATUS.md`).
-- **Next: Slice 1, Brand & design system** (original mark and wordmark, design tokens for dark/light, typography, motion identity, app shell, entry and welcome screen).
+- **Slice 1 (Brand & design system) complete**: the founder chose **A · Focus**. Brand assets, design tokens, the welcome screen with its entrance and a working prompt are built, reviewed against the MotionSites rubric and verified (see `TEST_STATUS.md`). Brand guidelines: [`docs/brand/README.md`](docs/brand/README.md).
+- **Next: Slice 2 (Accounts & privacy foundation)**: invite-only sign-up, waitlist, personal workspaces, data export and account deletion.
 
 ## Slice status
 | # | Slice | Status |
 |---|---|---|
 | 0 | Foundation | **Done** (2026-12-02) |
-| 1 | Brand & design system | Next |
+| 1 | Brand & design system | **Done** (2026-12-02) |
 | 2 | Accounts & privacy foundation | Not started |
 | 3 | Registry & ingestion | Not started |
 | 4 | Provider layer, spend guard & chat | Not started |
@@ -30,7 +31,8 @@ _Last updated: 2026-12-02_
 - Monorepo (pnpm + Turborepo) with shared packages: `config` (validated environment), `observability` (redacting logger), `contracts` (health and error schemas), `db` (PostgreSQL client, health checks, lock-serialized migrations).
 - `apps/api`: Fastify API with liveness/readiness, request ids, security headers, rate limiting, one error contract, OpenAPI, graceful shutdown.
 - `apps/worker`: pg-boss worker with a scheduled heartbeat job.
-- `apps/web`: Next.js shell showing live API status (internal foundation page; replaced in Slice 1).
+- `packages/brand`: the Focus mark's geometry, SVG rendering and an asset generator (SVGs, PNGs, favicon, outlined wordmark and lockup); `packages/ui`: design tokens for both themes with contrast tests.
+- `apps/web`: the welcome screen (Focus entrance, plain-language prompt with two modes, examples, honest status; the draft is kept on the device), dark/light theme without a flash, brand header, and the system status page at `/status`. Planning and chat themselves arrive in Slices 4 and 7.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments
@@ -44,5 +46,5 @@ _Last updated: 2026-12-02_
 
 ## How to resume
 1. Read `CLAUDE.md`, then this file, then `IMPLEMENTATION_PLAN.md`.
-2. `pnpm install && ./scripts/dev-db.sh`, create `.env` (see `DEPLOYMENT_GUIDE.md`), then `pnpm check`.
+2. `pnpm install && ./scripts/dev-db.sh`, create `.env` (see `DEPLOYMENT_GUIDE.md`), then `pnpm check`. After a container restart, run `./scripts/dev-db.sh` again (local PostgreSQL does not restart on its own).
 3. Start the next slice by writing its plan in `docs/superpowers/plans/` and a `slice/<n>-<name>` branch.
