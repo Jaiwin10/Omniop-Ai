@@ -2,6 +2,8 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import type { ServerEnv } from '@omniop/config';
+import type { Database } from '@omniop/db';
+import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
 import Fastify from 'fastify';
 import {
@@ -10,6 +12,12 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { registerAccessRoutes } from './modules/access/routes';
+import { createAuth } from './modules/auth/auth';
+import { registerAuthRoutes } from './modules/auth/routes';
+import { createGuards } from './modules/auth/viewer';
+import { registerDraftRoutes } from './modules/drafts/routes';
+import { registerMeRoutes } from './modules/me/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
 import type { ReadinessCheck } from './readiness';
@@ -21,6 +29,10 @@ export type AppDeps = {
   logger?: Logger;
   version: string;
   readinessChecks: Record<string, ReadinessCheck>;
+  db: Database;
+  mailer: Mailer;
+  /** Clock for invite expiry and session freshness; tests may fix it. */
+  now?: () => Date;
 };
 
 function createInstance(logger: Logger | undefined) {
@@ -59,6 +71,22 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     readinessTimeoutMs: deps.env.readinessTimeoutMs,
   });
   app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());
+
+  const auth = createAuth({
+    db: deps.db,
+    env: deps.env,
+    mailer: deps.mailer,
+    ...(deps.logger ? { logger: deps.logger } : {}),
+    ...(deps.now ? { now: deps.now } : {}),
+  });
+  const guards = createGuards({ auth, db: deps.db, env: deps.env });
+  app.decorateRequest('viewer', null);
+  app.decorate('guards', guards);
+  registerAuthRoutes(app, { auth, env: deps.env, mailer: deps.mailer, guards });
+  const now = deps.now ?? (() => new Date());
+  registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
+  registerMeRoutes(app, { db: deps.db, auth, now });
+  registerDraftRoutes(app, { db: deps.db, now });
 
   return app;
 }

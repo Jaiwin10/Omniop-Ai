@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Fragment_Mono, Host_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { SiteHeader } from '../components/site-header';
+import { ViewerProvider } from '../components/viewer-provider';
 import { ENTRANCE_INIT_SCRIPT } from '../lib/entrance';
 import { en } from '../lib/i18n/en';
 import { THEME_COLOR, THEME_INIT_SCRIPT } from '../lib/theme';
@@ -39,10 +40,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip-link" href="#main">
           {en.a11y.skipToContent}
         </a>
-        <SiteHeader />
-        <main id="main" className="flex flex-1 flex-col">
-          {children}
-        </main>
+        <ViewerProvider>
+          <SiteHeader />
+          <main id="main" className="flex flex-1 flex-col">
+            {children}
+          </main>
+        </ViewerProvider>
       </body>
     </html>
   );

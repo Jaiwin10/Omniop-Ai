@@ -36,6 +36,14 @@ export type LoggerOptions = {
 
 export type { Logger };
 
+/**
+ * Requests are logged as method and path only. Query strings can carry email addresses, OAuth
+ * codes or other one-time values, and headers are not needed to investigate a request.
+ */
+function serializeRequest(req: { method?: string; url?: string }) {
+  return { method: req.method, url: req.url?.split('?')[0] };
+}
+
 export function createLogger(options: LoggerOptions): Logger {
   return pino(
     {
@@ -44,6 +52,7 @@ export function createLogger(options: LoggerOptions): Logger {
       timestamp: pino.stdTimeFunctions.isoTime,
       formatters: { level: (label) => ({ level: label }) },
       redact: { paths: [...REDACT_PATHS], censor: '[redacted]' },
+      serializers: { req: serializeRequest },
     },
     options.destination,
   );

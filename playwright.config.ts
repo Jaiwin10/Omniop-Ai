@@ -27,6 +27,11 @@ export default defineConfig({
         API_HOST: '127.0.0.1',
         API_PORT: String(API_PORT),
         LOG_LEVEL: 'warn',
+        // Accounts: sign-in codes go to the development mailbox, read by the tests.
+        NODE_ENV: 'test',
+        MAIL_TRANSPORT: 'dev',
+        ADMIN_EMAILS: 'admin@omniop.test',
+        WEB_ORIGIN: `http://127.0.0.1:${WEB_PORT}`,
       },
     },
     {

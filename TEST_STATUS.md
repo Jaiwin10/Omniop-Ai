@@ -2,6 +2,30 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 2 · Accounts & privacy foundation (2026-12-02): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 196 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages) |
+| Unit and component tests | `pnpm test` | **167/167 pass** (35 files) |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **41/41 pass** (9 files) on PostgreSQL 16 + pgvector locally |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **43/43 pass** in Chromium against production builds (smoke 1, theme 5, entrance 3, welcome 5, quality 26, auth 2, journey 1) |
+| Production builds | `pnpm build` | Pass: API 58.2 KB (Better Auth external), worker 12.9 KB, web |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical. One **moderate** advisory (esbuild dev server, via drizzle-kit), not reachable at runtime: KI-26 |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `c699108` (run 46902682577, both jobs): the whole slice except the final review-fix commits. GitHub Actions started **no run** for `d78d23d` and `f2f3d06` (pushed after a session pause; the workflow is active, cause not visible from the session). Both are verified locally with every check above on the final commit; to be confirmed in Actions (KI-27) |
+
+### What the tests prove
+- **Invite gate:** an invited person signs in with an emailed code and gets a personal workspace; an uninvited address gets the same answer and no code or account; admins need no invite; expired, revoked and other people's invites let nobody in; an invite that expires between code and sign-in is refused at account creation, which Google/GitHub sign-ups also pass through.
+- **Code safety:** three wrong codes burn the code; a fourth code request within a minute is refused; codes are stored hashed and never appear in logs (nor do email addresses).
+- **Isolation:** one person can never read or overwrite another's draft, even with the other workspace's id; a schema test makes every table global by design or workspace-scoped.
+- **Privacy:** learning from usage is off by default; consent events are recorded only on change; the export holds drafts, consent history and sign-in methods but no token; deletion needs the typed email and a recent sign-in, then leaves no trace of the person in any column of any table (mutation-checked) and leaves others untouched.
+- **CSRF and redirects:** cross-site sign-in, privacy and draft requests are refused; after sign-in only same-site paths are followed.
+- **Honesty:** without an email transport, sign-in by code says so (503) and the page explains; Google/GitHub buttons appear only when configured; invites say whether the email went out.
+- **Web:** sign-in, account, waitlist and admin pages have no serious or critical axe violations in either theme, no sideways scrolling at 390/768/1440, and 44px controls on touch; the full journey (waitlist → invite → sign-in → draft kept across a reload → export → deletion → no further code) passes end to end.
+
+### Review
+Whole-branch self-review (no independent reviewer; the founder's instructions do not ask for subagents). It found and fixed two Important issues, each with a test that failed first: (1) a deployment that forgot `NODE_ENV` would have fallen back to the public development auth secret and the readable development mailbox, so development defaults now require `NODE_ENV` to be explicitly `development` or `test`; (2) a signed-in draft edit that could not be saved (offline, expired session) was lost, so it now stays on the device until the workspace is reachable. One minor item is deferred (a non-JSON error body is reported as a network error). Open items are KI-21 to KI-26.
+
 ## Slice 1 · Brand & design system (2026-12-02): passing
 | Check | Command | Result |
 |---|---|---|
