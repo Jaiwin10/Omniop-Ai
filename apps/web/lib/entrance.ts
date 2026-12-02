@@ -2,6 +2,11 @@ export type EntranceMode = 'full' | 'brief' | 'none';
 
 export const ENTRANCE_STORAGE_KEY = 'omniop-visited';
 
+/** The first-visit choreography, caret flight included, settles within this budget. */
+export const FULL_ENTRANCE_MS = 1600;
+/** When the mint point leaves the mark for the prompt, after it has popped in. */
+export const CARET_FLIGHT_DELAY_MS = 1000;
+
 /** Full choreography on the first visit, a short fade afterwards, none when motion is reduced. */
 export function entranceMode(input: {
   visitedBefore: boolean;

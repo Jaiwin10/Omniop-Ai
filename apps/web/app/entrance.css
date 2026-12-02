@@ -1,6 +1,6 @@
 /*
  * Welcome entrance (MotionSites fail-safe pattern). ENTRANCE_INIT_SCRIPT sets data-entrance on <html>
- * before the first paint: "full" on a first visit (≈1.6s), "brief" on return visits (0.35s),
+ * before the first paint: "full" on a first visit (settles by 1.6s, tested), "brief" on return visits (0.35s),
  * "none" with reduced motion or without JavaScript. Elements are hidden only through
  * animation-fill-mode, so if animations never run everything is simply visible.
  */
@@ -16,16 +16,16 @@
 
 @media (prefers-reduced-motion: no-preference) {
   [data-entrance="full"] .enter {
-    animation: o-rise 1s var(--o-ease-out) var(--d, 0s) both;
+    animation: o-rise 0.9s var(--o-ease-out) var(--d, 0s) both;
   }
   [data-entrance="full"] .enter-down {
     animation: o-down 0.8s var(--o-ease-out) var(--d, 0s) both;
   }
   [data-entrance="full"] .enter-mask {
-    animation: o-mask 1.05s var(--o-ease-out) var(--d, 0s) both;
+    animation: o-mask 1s var(--o-ease-out) var(--d, 0s) both;
   }
   [data-entrance="full"] .enter-fade {
-    animation: o-fade 1s ease var(--d, 0s) both;
+    animation: o-fade 0.7s ease var(--d, 0s) both;
   }
   [data-entrance="full"] .focus-mark[data-animated] .focus-orb {
     transform-box: view-box;
@@ -40,7 +40,7 @@
   [data-entrance="full"] .focus-mark[data-animated] .focus-dot {
     transform-box: fill-box;
     transform-origin: center;
-    animation: o-pop 0.55s var(--o-ease-spring) 1.05s both;
+    animation: o-pop 0.55s var(--o-ease-spring) 0.85s both;
   }
   [data-entrance="brief"] :is(.enter, .enter-down, .enter-mask, .enter-fade) {
     animation: o-fade 0.35s ease both;

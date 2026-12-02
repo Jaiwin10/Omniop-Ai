@@ -1,4 +1,4 @@
-const FLIGHT_MS = 520;
+export const FLIGHT_MS = 520;
 
 /**
  * The signature moment: a copy of the mark's mint point flies into the prompt and becomes its caret,
