@@ -7,9 +7,9 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 |---|---|---|
 | Lint & format | `pnpm lint` | Pass (Biome, 123 files) |
 | Typecheck | `pnpm typecheck` | Pass (all packages, including `next typegen`) |
-| Unit and component tests | `pnpm test` | **101/101 pass** (21 files): mark geometry, SVG, ICO, lockup drift, contrast and token parity, theme, storage, entrance modes and budget, caret flight, draft, theme toggle, FocusMark/FocusLockup, composer |
+| Unit and component tests | `pnpm test` | **104/104 pass** (21 files): mark geometry, SVG, ICO, lockup drift, contrast and token parity, theme and toolbar colour, storage, entrance modes and budget, caret flight (including interruption), draft, theme toggle, FocusMark/FocusLockup, composer |
 | Integration tests | `pnpm test:integration` | **7/7 pass** (3 files), unchanged by this slice |
-| End-to-end | `pnpm test:e2e` | **27/27 pass** in Chromium against production builds (smoke 1, theme 3, entrance 3, welcome 5, quality 15) |
+| End-to-end | `pnpm test:e2e` | **29/29 pass** in Chromium against production builds (smoke 1, theme 5, entrance 3, welcome 5, quality 15) |
 | Production builds | `pnpm build` | Pass: API 13.9 KB, worker 5.9 KB, web with `/` static and `/status` dynamic |
 | Dependency audit | `pnpm audit --prod --audit-level high` | No known vulnerabilities |
 | Asset generation | `pnpm --filter @omniop/brand generate` | Reproducible: re-running leaves every committed asset byte-identical |
@@ -36,7 +36,7 @@ Screenshots at phone 390×844, tablet 768×1024 and desktop 1440×900 in both th
 - **Round 2:** average about 8 with no score under 7 (signature 7, all others 8; media not applicable). No blocking issues.
 
 ### Review
-Author self-review of the whole branch (no independent reviewer was used). Findings fixed during the slice are listed above; open items are in `KNOWN_ISSUES.md` (KI-16 to KI-20).
+Author self-review of the whole branch (no independent reviewer was used). It found and fixed three issues, each now covered by a test: the caret flight could take focus from someone interacting during its 520 ms; light-theme visitors saw the wrong theme icon until the app loaded; the browser toolbar colour followed the system theme instead of the app's. Open items are in `KNOWN_ISSUES.md` (KI-16 to KI-20).
 
 ## Slice 0 · Foundation (2026-12-02): passing
 | Check | Command | Result |
