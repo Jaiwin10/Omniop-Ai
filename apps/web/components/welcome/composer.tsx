@@ -1,0 +1,164 @@
+'use client';
+
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { flyToCaret } from '../../lib/caret-flight';
+import { useDraft } from '../../lib/draft';
+import { currentEntranceMode, shouldAutofocus } from '../../lib/entrance';
+import { en } from '../../lib/i18n/en';
+
+type Mode = 'plan' | 'chat';
+const MODES: Mode[] = ['plan', 'chat'];
+const DRAFT_KEY = 'omniop-draft';
+const FLIGHT_DELAY_MS = 1250; // after the mint point appears in the full entrance
+
+export function Composer() {
+  const t = en.welcome;
+  const id = useId();
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+  const [mode, setMode] = useState<Mode>('plan');
+  const [draft, setDraft] = useDraft(DRAFT_KEY);
+  const [status, setStatus] = useState('');
+
+  // Grow with the text up to the CSS max height, then scroll inside.
+  useEffect(() => {
+    const el = promptRef.current;
+    if (!el || draft === undefined) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft]);
+
+  // Signature moment: on a first visit the mint point flies into the prompt and becomes its caret.
+  useEffect(() => {
+    const prompt = promptRef.current;
+    if (!prompt) return;
+    const finePointer = window.matchMedia?.('(pointer: fine)').matches ?? false;
+    if (!shouldAutofocus({ finePointer })) return;
+    if (currentEntranceMode() !== 'full') {
+      prompt.focus({ preventScroll: true });
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const dot = document.querySelector('.welcome-mark .focus-dot');
+      // Never steal focus from someone who has already started interacting.
+      if (!dot || document.activeElement !== document.body) return;
+      void flyToCaret(dot, prompt);
+    }, FLIGHT_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function submit() {
+    if (!draft.trim()) {
+      setStatus(t.emptyPrompt);
+      promptRef.current?.focus();
+      return;
+    }
+    // Planning and chat arrive in later builds; the draft stays saved on this device until then.
+    setStatus(t.pending[mode]);
+  }
+
+  function onPromptKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      submit();
+    }
+  }
+
+  function fillExample(text: string) {
+    setDraft(text);
+    setStatus('');
+    const prompt = promptRef.current;
+    if (!prompt) return;
+    prompt.focus();
+    requestAnimationFrame(() => prompt.setSelectionRange(text.length, text.length));
+  }
+
+  return (
+    <div className="w-full max-w-2xl text-left">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        className="rounded-[22px] border border-line-strong bg-surface shadow-[var(--o-shadow-pop)] transition-colors duration-150 focus-within:border-focus"
+      >
+        <label htmlFor={id} className="sr-only">
+          {t.promptLabel[mode]}
+        </label>
+        <textarea
+          id={id}
+          ref={promptRef}
+          rows={2}
+          value={draft}
+          placeholder={t.placeholder[mode]}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            if (status) setStatus('');
+          }}
+          onKeyDown={onPromptKeyDown}
+          className="block max-h-56 min-h-[3.5rem] w-full resize-none overflow-y-auto bg-transparent px-5 pt-4 pb-2 text-[1.0625rem] text-fg leading-relaxed caret-accent placeholder:text-faint focus:outline-none"
+        />
+        <div className="flex items-center justify-between gap-3 px-3 pb-3">
+          <fieldset className="flex gap-1 rounded-full bg-raised p-1">
+            <legend className="sr-only">{t.modeGroup}</legend>
+            {MODES.map((value) => (
+              <label
+                key={value}
+                className={`flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus has-[:focus-visible]:outline-offset-2 ${
+                  mode === value ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={`${id}-mode`}
+                  value={value}
+                  checked={mode === value}
+                  onChange={() => setMode(value)}
+                  className="sr-only"
+                />
+                {t.modes[value]}
+              </label>
+            ))}
+          </fieldset>
+          <button
+            type="submit"
+            aria-label={t.submit[mode]}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent motion-safe:transition-transform motion-safe:duration-150 motion-safe:hover:scale-[1.04] motion-safe:active:scale-[0.97]"
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 12 12 4M6 4h6v6" />
+            </svg>
+          </button>
+        </div>
+      </form>
+
+      <p role="status" className="mt-3 min-h-6 px-1 text-center text-muted text-sm">
+        {status}
+      </p>
+
+      <h2 className="sr-only">{t.suggestionsLabel}</h2>
+      <ul className="mt-1 flex flex-wrap justify-center gap-2">
+        {t.suggestions[mode].map((example) => (
+          <li key={example}>
+            <button
+              type="button"
+              onClick={() => fillExample(example)}
+              className="min-h-11 rounded-full border border-line px-4 py-2 text-muted text-sm transition-colors duration-150 hover:border-line-strong hover:text-fg"
+            >
+              {example}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

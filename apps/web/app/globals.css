@@ -21,42 +21,53 @@
   --ease-spring: var(--o-ease-spring);
 }
 
-html,
-body {
-  background: var(--o-bg);
-  color: var(--o-text);
+/* Base and component rules live in layers so utilities (e.g. focus:outline-none) can override them. */
+@layer base {
+  html,
+  body {
+    background: var(--o-bg);
+    color: var(--o-text);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--o-font-sans);
+    letter-spacing: var(--o-tracking-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--o-accent) 32%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--o-focus);
+    outline-offset: 3px;
+  }
+
+  /* Tailwind 4 gives buttons the default cursor; controls should read as clickable. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
-body {
-  margin: 0;
-  font-family: var(--o-font-sans);
-  letter-spacing: var(--o-tracking-body);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: clip;
-}
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 16px;
+    top: -64px;
+    z-index: 50;
+    padding: 10px 16px;
+    border-radius: var(--o-radius-pill);
+    background: var(--o-text);
+    color: var(--o-bg);
+    font-weight: 500;
+  }
 
-::selection {
-  background: color-mix(in srgb, var(--o-accent) 32%, transparent);
-}
-
-:focus-visible {
-  outline: 2px solid var(--o-focus);
-  outline-offset: 3px;
-}
-
-.skip-link {
-  position: absolute;
-  left: 16px;
-  top: -64px;
-  z-index: 50;
-  padding: 10px 16px;
-  border-radius: var(--o-radius-pill);
-  background: var(--o-text);
-  color: var(--o-bg);
-  font-weight: 500;
-}
-
-.skip-link:focus {
-  top: 16px;
+  .skip-link:focus {
+    top: 16px;
+  }
 }
