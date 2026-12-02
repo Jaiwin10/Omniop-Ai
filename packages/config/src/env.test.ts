@@ -181,3 +181,44 @@ describe('loadDatabaseEnv', () => {
     expect(error.message).not.toContain('secret@x');
   });
 });
+
+describe('AI configuration', () => {
+  const PRODUCTION = { DATABASE_URL, NODE_ENV: 'production', BETTER_AUTH_SECRET: 's'.repeat(32) };
+
+  it('defaults to Gemini with per-person limits, and no key means no provider', () => {
+    const env = loadServerEnv({ DATABASE_URL, NODE_ENV: 'test' });
+    expect(env.aiProvider).toBe('gemini');
+    expect(env.geminiApiKey).toBeUndefined();
+    expect(env.aiUserDailyLimitUsd).toBe('0.50');
+    expect(env.aiChatDailyMessages).toBe(200);
+  });
+
+  it('reads the Gemini key and the limits', () => {
+    const env = loadServerEnv({
+      DATABASE_URL,
+      NODE_ENV: 'test',
+      GEMINI_API_KEY: 'key-value',
+      AI_USER_DAILY_LIMIT_USD: '1.25',
+      AI_CHAT_DAILY_MESSAGES: '50',
+    });
+    expect(env.geminiApiKey).toBe('key-value');
+    expect(env.aiUserDailyLimitUsd).toBe('1.25');
+    expect(env.aiChatDailyMessages).toBe(50);
+  });
+
+  it('allows the scripted fake provider only in development and tests', () => {
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', AI_PROVIDER: 'fake' }).aiProvider).toBe(
+      'fake',
+    );
+    const inProduction = captureError(() => loadServerEnv({ ...PRODUCTION, AI_PROVIDER: 'fake' }));
+    expect(inProduction.issues.map((issue) => issue.variable)).toEqual(['AI_PROVIDER']);
+  });
+
+  it('rejects a malformed daily limit without echoing it', () => {
+    const error = captureError(() =>
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', AI_USER_DAILY_LIMIT_USD: 'lots' }),
+    );
+    expect(error.issues.map((issue) => issue.variable)).toEqual(['AI_USER_DAILY_LIMIT_USD']);
+    expect(error.message).not.toContain('lots');
+  });
+});
