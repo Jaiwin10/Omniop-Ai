@@ -13,7 +13,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | Production builds | `pnpm build` | Pass: API 13.9 KB, worker 5.9 KB, web with `/` static and `/status` dynamic |
 | Dependency audit | `pnpm audit --prod --audit-level high` | No known vulnerabilities |
 | Asset generation | `pnpm --filter @omniop/brand generate` | Reproducible: re-running leaves every committed asset byte-identical |
-| CI (GitHub Actions) | workflow `ci` | Recorded below once the run on the final commit completes |
+| CI (GitHub Actions) | workflow `ci`, run 46825478972 on `720d732` | **Success**: both jobs (lint, typecheck, tests, builds, e2e; dependency audit) |
 
 ### Accessibility and layout (automated, in the e2e suite)
 - axe-core 4.14 (WCAG 2.0/2.1/2.2 A and AA plus best practice): **no serious or critical violations** on `/` and `/status`, in both themes.
