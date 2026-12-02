@@ -1,5 +1,7 @@
 import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/config';
+import { createDatabase } from '@omniop/db';
 import { createLogger } from '@omniop/observability';
+import { ingestAll } from '@omniop/registry';
 import { startWorker } from './worker';
 
 function loadEnvOrExit(): ServerEnv {
@@ -17,12 +19,18 @@ function loadEnvOrExit(): ServerEnv {
 const env = loadEnvOrExit();
 const logger = createLogger({ name: 'worker', level: env.logLevel });
 
+const database = createDatabase(env.databaseUrl, {
+  onPoolError: (error) => logger.error({ err: error }, 'database pool error'),
+});
+
 let worker: Awaited<ReturnType<typeof startWorker>>;
 try {
   worker = await startWorker({
     databaseUrl: env.databaseUrl,
     logger,
     heartbeatCron: env.workerHeartbeatCron,
+    registryCron: env.registryIngestCron,
+    ingest: () => ingestAll(database.db),
   });
 } catch (error) {
   logger.error({ err: error }, 'worker failed to start');
@@ -36,6 +44,7 @@ async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'shutting down');
   try {
     await worker.stop();
+    await database.close();
     process.exit(0);
   } catch (error) {
     logger.error({ err: error }, 'shutdown failed');

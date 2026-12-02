@@ -29,6 +29,21 @@ describe('parseModelsDev', () => {
     });
   });
 
+  it('keeps the context window and a separate input limit when both are given', () => {
+    const result = parseModelsDev({
+      openai: {
+        id: 'openai',
+        name: 'OpenAI',
+        models: { m: { limit: { context: 400000, input: 272000, output: 128000 } } },
+      },
+    });
+    expect(result.records[0]?.values).toMatchObject({
+      context_window: '400000',
+      max_input_tokens: '272000',
+      max_output_tokens: '128000',
+    });
+  });
+
   it('skips and counts malformed models without failing the run', () => {
     const broken = {
       google: {
@@ -56,11 +71,15 @@ describe('parseLiteLlm', () => {
         input_price: '0.3',
         output_price: '2.5',
         cache_read_price: '0.03',
-        context_window: '1048576',
+        max_input_tokens: '1048576',
         max_output_tokens: '65536',
       },
     });
     expect(find(records, 'openai', 'gpt-4o-mini')?.values.input_price).toBe('0.15');
+  });
+
+  it('reports an input limit as an input limit, never as the whole context window', () => {
+    expect(find(records, 'google', 'gemini-2.5-flash')?.values.context_window).toBeUndefined();
   });
 
   it('ignores the sample entry and providers it cannot map', () => {

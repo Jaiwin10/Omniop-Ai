@@ -4,13 +4,19 @@ export const FIELDS = [
   'output_price',
   'cache_read_price',
   'context_window',
+  'max_input_tokens',
   'max_output_tokens',
   'status',
 ] as const;
 export type Field = (typeof FIELDS)[number];
 
 export const PRICE_FIELDS: readonly Field[] = ['input_price', 'output_price', 'cache_read_price'];
-export const INTEGER_FIELDS: readonly Field[] = ['context_window', 'max_output_tokens'];
+/** Token counts. The context window is the total; the input limit is separate where sources give one. */
+export const INTEGER_FIELDS: readonly Field[] = [
+  'context_window',
+  'max_input_tokens',
+  'max_output_tokens',
+];
 
 /** One offering (a provider's model) as a source describes it. */
 export type SourceRecord = {

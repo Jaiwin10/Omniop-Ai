@@ -64,7 +64,8 @@ export function parseLiteLlm(json: unknown): ParseResult {
     if (cache_read_input_token_cost !== undefined) {
       values.cache_read_price = perTokenToPerMillion(cache_read_input_token_cost);
     }
-    if (entry.data.max_input_tokens) values.context_window = String(entry.data.max_input_tokens);
+    // LiteLLM's limit is on input only; models.dev's context window includes output.
+    if (entry.data.max_input_tokens) values.max_input_tokens = String(entry.data.max_input_tokens);
     if (entry.data.max_output_tokens)
       values.max_output_tokens = String(entry.data.max_output_tokens);
     records.push({ providerId, modelKey, values });
