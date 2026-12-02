@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "migrate": "tsx src/migrate-cli.ts",
-    "generate": "drizzle-kit generate"
+    "generate": "drizzle-kit generate",
+    "reset-registry:test": "tsx --env-file-if-exists=../../.env src/testing-cli.ts"
   },
   "dependencies": {
     "@omniop/config": "workspace:*",
