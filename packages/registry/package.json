@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@omniop/contracts": "workspace:*",
     "@omniop/db": "workspace:*",
     "drizzle-orm": "catalog:",
     "zod": "catalog:"

@@ -24,3 +24,15 @@ export {
   PrivacyUpdate,
   ViewerResponse,
 } from './me';
+export {
+  DisputeList,
+  DisputeQuery,
+  DisputeView,
+  OfferingList,
+  OfferingQuery,
+  OfferingView,
+  RegistryRunList,
+  RegistryRunView,
+  ResolveDisputeRequest,
+  ResolvedField,
+} from './registry';
