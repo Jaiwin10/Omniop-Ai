@@ -69,7 +69,7 @@ describe('Gemini adapter', () => {
         model: 'gemini-3.5-flash-lite',
       }),
     );
-    expect((calls[0]?.config as Record<string, unknown>).thinkingConfig).toEqual({
+    expect((calls[0]?.config as Record<string, unknown> | undefined)?.thinkingConfig).toEqual({
       thinkingLevel: 'MINIMAL',
     });
   });
