@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvValidationError, loadServerEnv } from './env';
+import { EnvValidationError, loadDatabaseEnv, loadServerEnv } from './env';
 
 const DATABASE_URL = 'postgres://u:p@localhost:5432/db';
 
@@ -164,5 +164,20 @@ describe('accounts and mail configuration', () => {
       loadServerEnv({ DATABASE_URL, BETTER_AUTH_SECRET: 's'.repeat(32), MAIL_TRANSPORT: 'dev' }),
     );
     expect(devMail.issues.map((issue) => issue.variable)).toEqual(['MAIL_TRANSPORT']);
+  });
+});
+
+describe('loadDatabaseEnv', () => {
+  it('needs only the database URL, so migrations run without app secrets', () => {
+    expect(loadDatabaseEnv({ DATABASE_URL })).toEqual({
+      databaseUrl: DATABASE_URL,
+      logLevel: 'info',
+    });
+  });
+
+  it('rejects a bad database URL without echoing it', () => {
+    const error = captureError(() => loadDatabaseEnv({ DATABASE_URL: 'mysql://secret@x/db' }));
+    expect(error.issues.map((issue) => issue.variable)).toEqual(['DATABASE_URL']);
+    expect(error.message).not.toContain('secret@x');
   });
 });

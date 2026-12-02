@@ -1,8 +1,9 @@
-import { loadServerEnv } from '@omniop/config';
+import { loadDatabaseEnv } from '@omniop/config';
 import { createLogger, redactConnectionString } from '@omniop/observability';
 import { runMigrations } from './migrate';
 
-const env = loadServerEnv();
+// Migrations need only the database, not the app's secrets.
+const env = loadDatabaseEnv();
 const logger = createLogger({ name: 'migrate', level: env.logLevel });
 
 logger.info({ target: redactConnectionString(env.databaseUrl) }, 'applying migrations');

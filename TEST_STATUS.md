@@ -7,7 +7,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 |---|---|---|
 | Lint & format | `pnpm lint` | Pass (Biome, 196 files) |
 | Typecheck | `pnpm typecheck` | Pass (all packages) |
-| Unit and component tests | `pnpm test` | **165/165 pass** (35 files) |
+| Unit and component tests | `pnpm test` | **167/167 pass** (35 files) |
 | Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **41/41 pass** (9 files) on PostgreSQL 16 + pgvector locally |
 | End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **43/43 pass** in Chromium against production builds (smoke 1, theme 5, entrance 3, welcome 5, quality 26, auth 2, journey 1) |
 | Production builds | `pnpm build` | Pass: API 58.2 KB (Better Auth external), worker 12.9 KB, web |
