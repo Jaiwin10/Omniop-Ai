@@ -18,7 +18,8 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "db:migrate": "pnpm --filter @omniop/db migrate",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "registry:ingest": "pnpm --filter @omniop/worker registry:ingest"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

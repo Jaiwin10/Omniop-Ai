@@ -49,6 +49,7 @@ const schema = z.object({
   RATE_LIMIT_WINDOW_MS: positiveInt.default(60_000),
   READINESS_TIMEOUT_MS: positiveInt.default(2_000),
   WORKER_HEARTBEAT_CRON: z.string().min(1).default('*/5 * * * *'),
+  REGISTRY_INGEST_CRON: z.string().min(1).default('17 3 * * *'),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   ADMIN_EMAILS: EmailList.optional(),
   MAIL_TRANSPORT: z.enum(['dev', 'disabled']).optional(),
@@ -74,6 +75,7 @@ const EXPECTATIONS: Record<Variable, string> = {
   RATE_LIMIT_WINDOW_MS: 'must be a positive integer number of milliseconds',
   READINESS_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
   WORKER_HEARTBEAT_CRON: 'must be a non-empty cron expression',
+  REGISTRY_INGEST_CRON: 'must be a non-empty cron expression (UTC)',
   BETTER_AUTH_SECRET: 'must be at least 32 characters (for example: openssl rand -base64 32)',
   ADMIN_EMAILS: 'must be a comma-separated list of email addresses',
   MAIL_TRANSPORT:
@@ -126,6 +128,8 @@ export type ServerEnv = {
   rateLimitWindowMs: number;
   readinessTimeoutMs: number;
   workerHeartbeatCron: string;
+  /** When registry sources are ingested, as cron in UTC. */
+  registryIngestCron: string;
   /** Signs sessions. A fixed development value outside production; required in production. */
   betterAuthSecret: string;
   /** Normalized addresses that may sign in without an invite and use the admin pages. */
@@ -199,6 +203,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
     readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
     workerHeartbeatCron: env.WORKER_HEARTBEAT_CRON,
+    registryIngestCron: env.REGISTRY_INGEST_CRON,
     betterAuthSecret: env.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET,
     adminEmails: env.ADMIN_EMAILS ?? [],
     mailTransport: env.MAIL_TRANSPORT ?? (local ? 'dev' : 'disabled'),

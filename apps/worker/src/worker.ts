@@ -1,11 +1,17 @@
 import type { Logger } from '@omniop/observability';
+import type { IngestOutcome } from '@omniop/registry';
 import { PgBoss } from 'pg-boss';
 import { HEARTBEAT_QUEUE, handleHeartbeat } from './jobs/heartbeat';
+import { handleRegistryIngest, REGISTRY_QUEUE } from './jobs/registry';
 
 export type WorkerDeps = {
   databaseUrl: string;
   logger: Logger;
   heartbeatCron: string;
+  /** When the registry sources are ingested (cron, UTC). */
+  registryCron: string;
+  /** One ingestion of every registry source; injected so tests never fetch the internet. */
+  ingest: () => Promise<IngestOutcome[]>;
 };
 
 export type WorkerHandle = {
@@ -33,7 +39,14 @@ export async function startWorker(deps: WorkerDeps): Promise<WorkerHandle> {
     }
   });
 
-  deps.logger.info({ queues: [HEARTBEAT_QUEUE] }, 'worker started');
+  await boss.createQueue(REGISTRY_QUEUE);
+  await boss.schedule(REGISTRY_QUEUE, deps.registryCron);
+  // One at a time: two overlapping ingestions would race on the same observations.
+  await boss.work(REGISTRY_QUEUE, { batchSize: 1 }, async () => {
+    await handleRegistryIngest({ ingest: deps.ingest, logger: deps.logger });
+  });
+
+  deps.logger.info({ queues: [HEARTBEAT_QUEUE, REGISTRY_QUEUE] }, 'worker started');
 
   let stopped = false;
   return {
