@@ -205,3 +205,32 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     oauth: { ...(google ? { google } : {}), ...(github ? { github } : {}) },
   };
 }
+
+export type DatabaseEnv = { databaseUrl: string; logLevel: LogLevel };
+
+const databaseSchema = schema.pick({ DATABASE_URL: true, LOG_LEVEL: true });
+
+/**
+ * Only what database tooling (migrations) needs. Unlike loadServerEnv it requires no app secrets,
+ * so a migration can run anywhere the database URL is known.
+ */
+export function loadDatabaseEnv(
+  source: Record<string, string | undefined> = process.env,
+): DatabaseEnv {
+  const input: Record<string, string> = {};
+  for (const variable of ['DATABASE_URL', 'LOG_LEVEL'] as const) {
+    const value = source[variable];
+    if (value !== undefined && value !== '') input[variable] = value;
+  }
+  const result = databaseSchema.safeParse(input);
+  if (!result.success) {
+    const variables = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
+    throw new EnvValidationError(
+      variables.map((variable) => ({
+        variable,
+        problem: input[variable] === undefined ? 'is required' : EXPECTATIONS[variable as Variable],
+      })),
+    );
+  }
+  return { databaseUrl: result.data.DATABASE_URL, logLevel: result.data.LOG_LEVEL };
+}
