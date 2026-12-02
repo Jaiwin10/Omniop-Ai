@@ -32,6 +32,14 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 - Sign-in lives under `/api/v1/auth/*` on the web origin (Better Auth, proxied to the API's `/v1/auth/*`).
 - `GET /v1/dev/mailbox?to=`: development and tests only; it does not exist in production.
 
+### Model registry
+- **Daily ingestion:** the worker fetches every catalog source on `REGISTRY_INGEST_CRON` (default `17 3 * * *`, UTC) and records each run, including failures, on `/admin/registry`. Sources: models.dev and LiteLLM (both MIT, see ADR-029). No API key is needed.
+- **On demand:** `pnpm registry:ingest` runs one ingestion now against `DATABASE_URL` (it needs no app secrets). `--source <id>` limits it to one source; `--file <id>=<path>` reads a saved copy instead of fetching (offline work, reproducing a run). Example: `pnpm registry:ingest --file models-dev=$PWD/packages/registry/fixtures/models-dev.json`.
+- A live run over both sources takes about 5 seconds and writes ~52k values the first time; later runs only add what changed.
+- **Disagreements** between sources are listed on `/admin/registry`; an admin settles one with the value from the provider's official page and its https link.
+- `GET /v1/registry/offerings?q=&provider=` (signed in) returns offerings with every value's status, sources and dates.
+- End-to-end tests empty the registry tables of the `*_test` database and seed them from the committed fixtures (`pnpm --filter @omniop/db reset-registry:test` refuses any other database).
+
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request: lint, typecheck, unit tests, migrations, integration tests (PostgreSQL 17 + pgvector service), production builds, Playwright end-to-end tests, and a production dependency audit (high severity and above).
 

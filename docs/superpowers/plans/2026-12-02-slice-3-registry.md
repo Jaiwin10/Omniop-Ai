@@ -66,3 +66,16 @@
 
 ### Task 7: Quality, documents, merge
 - [ ] Quality checks for the new page; ADRs (observation model, sources and licences, dispute rule); `IMPLEMENTATION_PLAN.md` (library sources move to a later slice); KNOWN_ISSUES (KI-1 unchanged: no OpenRouter API; KI-3: provider dates now appear only as source-attributed observations); DEPLOYMENT_GUIDE (ingestion schedule and CLI); PROJECT_STATE; TEST_STATUS (including the live run's counts); CI green; merge.
+
+---
+
+## Execution record (2026-12-02)
+All seven tasks done inline (executing-plans), test-first. Commits `e9b6fb5`..merge on `slice/3-registry`. Rulings (deviations from this plan, each recorded when made):
+- **T1:** parsers also report `ignored` (unmapped LiteLLM providers, duplicates) beside `skipped` (malformed).
+- **T3:** `resolveValue` adds status `unknown` for fields no source mentions.
+- **T4:** new field `max_input_tokens` (LiteLLM `max_input_tokens`, models.dev `limit.input`); `context_window` only from sources that mean the total. The first live run showed 55 false disputes without it.
+- **T4:** token counts use the same 0.5 % tolerance as prices (the plan said any difference): 1,048,573 vs 1,048,576 is noise.
+- **T4:** the worker receives `ingest()` as a dependency so tests never fetch the internet; the CLI needs only `DATABASE_URL`.
+- **T5:** read and resolve queries live in `@omniop/registry`, not the API module, so the Model Explorer reuses them.
+- **T6:** end-to-end seeding first empties the registry tables (test-only helper that refuses non-`*_test` databases) so every run sees the same disputes; the registry e2e also runs axe with the tables and form on screen.
+Results: see `TEST_STATUS.md` (Slice 3).

@@ -2,6 +2,38 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 3 · Registry & ingestion (2026-12-02): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 239 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including the new `@omniop/registry`) |
+| Unit and component tests | `pnpm test` | **212/212 pass** (44 files) |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **54/54 pass** (12 files) on PostgreSQL 16 + pgvector locally |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **46/46 pass** in Chromium against production builds (smoke 1, theme 5, entrance 3, welcome 5, quality 28, auth 2, journey 1, registry 1) |
+| Production builds | `pnpm build` | Pass: API 79.8 KB, worker 47.8 KB (registry bundled), web with `/admin/registry` |
+| Built worker | `node apps/worker/dist/index.js`, then SIGTERM | Starts with queues `system.heartbeat` and `registry.ingest`; stops cleanly |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the one moderate advisory is unchanged (KI-26) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `fb08dad`, `76994e5` and `974287f` (Tasks 3–5); results for the final commits are recorded at merge below |
+
+### Live ingestion (real data, 2026-12-02, `pnpm registry:ingest` against `omniop_dev`)
+| Source | Offerings | Values stored | Skipped (malformed) | Ignored (unmapped provider) | Time |
+|---|---|---|---|---|---|
+| models.dev `api.json` | 9,813 | 47,983 | 0 | 0 | 4.1 s |
+| LiteLLM `model_prices_and_context_window.json` | 1,259 | 4,636 | 3 | 5,976 | 0.5 s |
+- Two later live runs the same evening inserted **0** values and confirmed all 47,983 + 4,636 (2.1–2.4 s and 0.4 s): the sources had not changed, and nothing was duplicated.
+- Open disputes after the run: input price 11, output price 11, cached-input price 13, most output tokens 130, most input tokens 7 (KI-31). The first live run had shown 55 false context-window disputes (input limit compared with total context); fixed by the separate `max_input_tokens` field before these numbers were taken.
+
+### What the tests prove
+- **Exact prices:** per-token prices convert by decimal shifting (`3e-7` → `0.3`, never `0.30000000000000004`); bad numbers are rejected, not rounded.
+- **Untrusted sources:** wrong types, missing fields and unsafe keys are skipped and counted; a non-object document, an HTML page, a body over 25 MB and a 30 s timeout each fail the run with a named reason while earlier data stays untouched; one failing source does not stop the others.
+- **History:** an unchanged value only moves its last-confirmed date; a price that changes and changes back keeps all three observations; a dropped model keeps its values and goes stale after 7 days; nothing is deleted.
+- **Disputes:** sources differing by more than 0.5 % open exactly one dispute per offering and field, which closes when they agree again; an admin-verified value wins until a source changes after it, which reopens review.
+- **API and page:** search needs a signed-in person, admin routes refuse everyone else (401/403), resolving needs an https link and a value that fits the field, and an admin resolves the fixtures' real Gemini 2.5 Pro price disagreement end to end, after which the API reports the value as verified.
+- **Web:** `/admin/registry` has no serious or critical axe violations in either theme (also checked with the tables and the open form on screen), no sideways scrolling at 390/768/1440 and 44px controls on touch.
+
+### Review
+Whole-branch self-review (no independent reviewer; the founder's instructions do not ask for subagents). Findings fixed during the slice: false context-window disputes (new `max_input_tokens` field), rounding-noise disputes on token counts (same 0.5 % tolerance), a fragile error-name check in the ingestion loop, a screen-reader-only header that made the page scroll sideways on phones, an ambiguous "Resolve" button label, and a decimal keypad offered for text and whole-number fields.
+
 ## Slice 2 · Accounts & privacy foundation (2026-12-02): passing
 | Check | Command | Result |
 |---|---|---|

@@ -90,6 +90,7 @@ export function DisputesTable(props: {
                     <td colSpan={5} className="border-line border-t bg-raised px-3 py-4">
                       <ResolveForm
                         disputeId={dispute.id}
+                        field={dispute.field}
                         onResolved={() => {
                           setOpen(null);
                           props.onResolved();
