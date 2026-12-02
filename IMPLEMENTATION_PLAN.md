@@ -18,3 +18,5 @@ Master plan for the private beta. Each slice is a usable vertical increment, pla
 | 11 | Saved projects & Stack Watch | Versions, re-evaluation on registry change, expiration warnings | Change event → re-evaluation → alert verified end-to-end | — |
 | 12 | BYOK, quotas & internal routing | Encrypted provider keys, per-user budgets, routing observability | Key never exposed (tests); budgets enforced | — |
 | 13 | Hardening & staging | Threat-model tests, observability, full E2E suite (§23.3), staging deployment preparation, payments in test mode | Full suite green; staging plan with approved costs | — |
+
+**Changes:** Slice 3 (2026-12-02) ingests models.dev and LiteLLM only; the Hugging Face, deps.dev/npm/PyPI and OSV connectors move to a later registry increment, planned before Slice 9 needs them. OpenRouter stays out until KI-1 is resolved.

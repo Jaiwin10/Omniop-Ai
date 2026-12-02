@@ -16,7 +16,10 @@ const input =
   'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 text-fg focus-visible:border-focus';
 
 /** Settles a disagreement with a value an admin checked on the provider's official page. */
-export function ResolveForm(props: { disputeId: string; onResolved: () => void }) {
+const keypad = (field: string) =>
+  field.endsWith('_price') ? 'decimal' : field === 'status' ? 'text' : 'numeric';
+
+export function ResolveForm(props: { disputeId: string; field: string; onResolved: () => void }) {
   const t = en.registry.resolve;
   const id = useId();
   const [value, setValue] = useState('');
@@ -59,7 +62,7 @@ export function ResolveForm(props: { disputeId: string; onResolved: () => void }
           </label>
           <input
             id={`${id}-value`}
-            inputMode="decimal"
+            inputMode={keypad(props.field)}
             autoComplete="off"
             maxLength={100}
             value={value}

@@ -10,7 +10,13 @@ const PATH = '/api/v1/admin/registry/disputes/6f1c2d1e-0000-4000-8000-0000000000
 afterEach(() => vi.unstubAllGlobals());
 
 const form = (onResolved = vi.fn()) =>
-  render(<ResolveForm disputeId="6f1c2d1e-0000-4000-8000-00000000000a" onResolved={onResolved} />);
+  render(
+    <ResolveForm
+      disputeId="6f1c2d1e-0000-4000-8000-00000000000a"
+      field="input_price"
+      onResolved={onResolved}
+    />,
+  );
 
 describe('ResolveForm', () => {
   it('needs a value and the https link of the official page', async () => {
