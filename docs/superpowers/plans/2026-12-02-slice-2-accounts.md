@@ -165,3 +165,26 @@
 - [ ] `docs/security/threat-model.md`: assets, entry points, and for each threat the control and its test (code guessing, enumeration, CSRF, session theft, cross-workspace access, mail bombing, admin escalation, open redirect) plus residual risks (spoofable `X-Forwarded-For` while the API is publicly reachable, KI-8; in-memory rate limits, KI-13).
 - [ ] ADRs: email codes instead of passwords; own workspace tables (organizations later); admins from configuration; invite gate in the creation hook; test database policy. Close KI-15 and KI-18 (signed-in drafts live in the workspace; sign-out clears the device copy); add new known issues found. `DEPLOYMENT_GUIDE.md`: new variables, e2e against `omniop_test`, Google/GitHub app setup for later (free; the founder creates the apps).
 - [ ] `pnpm check`, `pnpm test:integration`, `pnpm build`, `pnpm test:e2e`, `pnpm audit --prod --audit-level high` → all pass; CI green; record results; merge to `main`.
+
+---
+
+## Execution record (2026-12-02)
+Executed inline, task by task, test first. Commits: T1 `ef11302`, T2 `af69faa`, T3 `f7a02ca`, T4 `7b2d009`, T5 `7a2598f`, T6 `1d76d4d`, T7 `3c841a8`, T8 `764f85e`, then the quality pass and documents.
+
+Decisions made during execution (each was a ledgered ruling):
+- **Sign-in:** Better Auth does not await `sendVerificationOTP`, so the "email unavailable" answer and email normalization moved to a before-hook. Its own origin check let a cross-site code request through, so our same-origin guard covers every non-GET auth request. Codes are sent without awaiting, so invited and uninvited addresses answer in the same time.
+- **Logs:** request logs keep method and path only, because the logs test found `?to=<email>` in them (OAuth callbacks would also have logged codes).
+- **Rate limits:** Better Auth's counters are process-wide and fall back to 127.0.0.1 in tests, so each test uses its own client address, as real traffic arrives through the proxy (production trust settings: KI-23).
+- **API additions:**
+  - a public `GET /v1/viewer` (200, viewer or null), so signed-out page views don't log failed requests;
+  - `emailSent` on invite responses, so admins know to pass a link on by hand;
+  - expired open invites are renewed rather than duplicated.
+- **Web:**
+  - one `ViewerProvider` for the header and the prompt;
+  - a pending draft edit is sent on page exit;
+  - `/sign-in?reauth=1` lets a signed-in person refresh their session before deleting their account;
+  - the account page states only promises that hold today.
+- **Tests:**
+  - the plan's missing rate-limit test was added;
+  - the deletion scan was mutation-checked (it fails when sign-in codes are left behind);
+  - layout and accessibility checks assert that they ran on the requested page.

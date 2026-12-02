@@ -7,14 +7,16 @@ _Last updated: 2026-12-02_
 - Approved design: [`docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md`](docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md).
 - **Slice 0 (Foundation) complete**: all checks pass locally and in CI (see `TEST_STATUS.md`).
 - **Slice 1 (Brand & design system) complete**: the founder chose **A · Focus**. Brand assets, design tokens, the welcome screen with its entrance and a working prompt are built, reviewed against the MotionSites rubric and verified (see `TEST_STATUS.md`). Brand guidelines: [`docs/brand/README.md`](docs/brand/README.md).
-- **Slice 2 (Accounts & privacy foundation) in progress** on branch `slice/2-accounts`: invite-only sign-in with emailed codes (Google/GitHub when configured), waitlist and invites, personal workspaces, privacy consent, data export and account deletion. Plan: [`docs/superpowers/plans/2026-12-02-slice-2-accounts.md`](docs/superpowers/plans/2026-12-02-slice-2-accounts.md). No paid services: email uses a development mailbox until a provider is approved.
+- **Slice 2 (Accounts & privacy foundation) complete:** invite-only sign-in with emailed codes (Google/GitHub ready once configured), waitlist and admin invites, personal workspaces with drafts that follow you, privacy consent, data export and account deletion. Verified locally and in CI (see `TEST_STATUS.md`); threat model in [`docs/security/threat-model.md`](docs/security/threat-model.md).
+- **Next: Slice 3 (Registry & ingestion).**
+- **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
 
 ## Slice status
 | # | Slice | Status |
 |---|---|---|
 | 0 | Foundation | **Done** (2026-12-02) |
 | 1 | Brand & design system | **Done** (2026-12-02) |
-| 2 | Accounts & privacy foundation | In progress: plan written |
+| 2 | Accounts & privacy foundation | **Done** (2026-12-02) |
 | 3 | Registry & ingestion | Not started |
 | 4 | Provider layer, spend guard & chat | Not started |
 | 5 | Model Explorer | Not started |
@@ -33,6 +35,7 @@ _Last updated: 2026-12-02_
 - `apps/worker`: pg-boss worker with a scheduled heartbeat job.
 - `packages/brand`: the Focus mark's geometry, SVG rendering and an asset generator (SVGs, PNGs, favicon, outlined wordmark and lockup); `packages/ui`: design tokens for both themes with contrast tests.
 - `apps/web`: the welcome screen (Focus entrance, plain-language prompt with two modes, examples, honest status; the draft is kept on the device), dark/light theme without a flash, brand header, and the system status page at `/status`. Planning and chat themselves arrive in Slices 4 and 7.
+- Accounts (Slice 2): Better Auth inside the API with emailed codes and an invite gate; waitlist and admin invites (`/admin`); personal workspaces; `/account` with the privacy switch, data download and deletion; a mail package whose only transport so far is a development mailbox.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments

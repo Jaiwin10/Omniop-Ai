@@ -10,19 +10,27 @@ Every command below was run and verified on 2026-12-02 (Ubuntu 24.04, Node 22.23
 3. **Install:** `pnpm install`
 4. **Migrate:** `DATABASE_URL=<omniop_dev URL> pnpm db:migrate`
 5. **Run everything:** `pnpm dev` starts the web app (http://localhost:3000), the API (http://localhost:4000) and the worker, each reloading on change. The web app proxies `/api/*` to the API.
+6. **Sign in locally.** Put your address in `ADMIN_EMAILS` in `.env`, open http://localhost:3000/sign-in and ask for a code. Locally, emails are not sent: they stay in the development mailbox, readable at http://localhost:3000/api/v1/dev/mailbox?to=<your email>. Admins can invite others from http://localhost:3000/admin.
+
+After the development container restarts, run `./scripts/dev-db.sh` again: local PostgreSQL does not start on its own (KI-16).
 
 ### Checks
 | Command | What it does | Needs |
 |---|---|---|
 | `pnpm check` | Lint, typecheck, unit tests | nothing |
-| `DATABASE_URL=<omniop_test URL> pnpm test:integration` | Database, API and worker against real PostgreSQL | migrated test DB |
+| `DATABASE_URL=<omniop_test URL> pnpm test:integration` | Database, API and worker against real PostgreSQL. **Wipes and re-migrates the database**; refuses any database whose name does not end in `_test` | test DB |
 | `pnpm build` | Production builds of API, worker and web | nothing |
-| `DATABASE_URL=<omniop_dev URL> pnpm test:e2e` | Playwright against production builds | `pnpm build` first; Chromium (`pnpm exec playwright install chromium` outside this dev container) |
+| `DATABASE_URL=<omniop_test URL> pnpm test:e2e` | Playwright against production builds; signs in through the development mailbox | `pnpm build` first and a migrated test DB (run the integration tests, or `pnpm db:migrate` with the test URL); Chromium (`pnpm exec playwright install chromium` outside this dev container) |
 
 ### Health endpoints
 - `GET /v1/health`: liveness (process up).
 - `GET /v1/health/ready`: readiness (database and pgvector reachable); 503 with the failing check named when not ready.
 - `GET /v1/openapi.json`: the API's OpenAPI document.
+
+### Accounts
+- `GET /v1/sign-in-methods`: which ways of signing in work (email codes, Google, GitHub).
+- Sign-in lives under `/api/v1/auth/*` on the web origin (Better Auth, proxied to the API's `/v1/auth/*`).
+- `GET /v1/dev/mailbox?to=`: development and tests only; it does not exist in production.
 
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request: lint, typecheck, unit tests, migrations, integration tests (PostgreSQL 17 + pgvector service), production builds, Playwright end-to-end tests, and a production dependency audit (high severity and above).
@@ -41,6 +49,14 @@ Every command below was run and verified on 2026-12-02 (Ubuntu 24.04, Node 22.23
 - **Database:** Neon PostgreSQL (with pgvector).
 
 **No paid service is provisioned without an itemized monthly cost estimate approved by the founder.** The estimate will be added here before staging is created.
+
+## Accounts in production (before the first real sign-in)
+Each item needs the founder; none costs money until an email provider is chosen.
+1. **`BETTER_AUTH_SECRET`**: required in production (32+ characters, e.g. `openssl rand -base64 32`), stored in the API host's secret manager. Changing it signs everyone out.
+2. **Email.** `MAIL_TRANSPORT` defaults to `disabled` in production: email sign-in then says it is unavailable, and invites show a link for the admin to pass on. Sending real email needs a provider (cost estimate and approval first, KI-22).
+3. **Google and GitHub sign-in** (optional, free). Create an OAuth app with each provider and set the client ID and secret (`GOOGLE_*`, `GITHUB_*`). Callback URLs: `<WEB_ORIGIN>/api/v1/auth/callback/google` and `/github`. Not yet tested against the real providers (KI-24).
+4. **`ADMIN_EMAILS`**: who may invite people. Admin rights come only from this list.
+5. **`WEB_ORIGIN`**: the public origin of the web app (https in production). Sign-in requests from any other origin are refused.
 
 ## Secrets
 - Secrets are never committed. `.env.example` lists variable names and descriptions only.
