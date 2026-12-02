@@ -22,6 +22,36 @@ export const ExportDocument = z.object({
       name: z.string(),
       role: z.string(),
       drafts: z.array(z.object({ key: z.string(), text: z.string(), updatedAt: timestamp })),
+      conversations: z.array(
+        z.object({
+          id: z.uuid(),
+          title: z.string(),
+          createdAt: timestamp,
+          messages: z.array(
+            z.object({
+              role: z.enum(['user', 'assistant']),
+              content: z.string(),
+              status: z.string(),
+              model: z.string().nullable(),
+              createdAt: timestamp,
+              feedback: z
+                .object({ rating: z.enum(['up', 'down']), comment: z.string().nullable() })
+                .nullable(),
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
+  /** What Omniop's AI calls for this person cost (amounts and counts, never content). */
+  aiUsage: z.array(
+    z.object({
+      at: timestamp,
+      workflow: z.string(),
+      model: z.string(),
+      usd: z.string(),
+      inputTokens: z.number().int().nullable(),
+      outputTokens: z.number().int().nullable(),
     }),
   ),
   privacy: z.object({

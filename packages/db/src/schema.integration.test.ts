@@ -64,6 +64,9 @@ describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test databas
     const names = tables.map((t) => t.table_name);
     expect(names).toContain('drafts');
     expect(names).toEqual(expect.arrayContaining(['ai_spend_ledger', 'app_settings']));
+    for (const chat of ['conversations', 'messages', 'message_feedback']) {
+      expect(isScoped(chat), chat).toBe(true);
+    }
     expect(names.filter((name) => !GLOBAL_TABLES.includes(name) && !isScoped(name))).toEqual([]);
   });
 

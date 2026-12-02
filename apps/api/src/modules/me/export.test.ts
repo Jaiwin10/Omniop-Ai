@@ -27,6 +27,41 @@ const records: ExportRecords = {
       drafts: [
         { key: 'welcome', text: 'A tutoring marketplace', updatedAt: at('2026-12-01T11:00:00Z') },
       ],
+      conversations: [
+        {
+          id: '6f1c2d1e-0000-4000-8000-000000000003',
+          title: 'Tutoring costs',
+          createdAt: at('2026-12-01T13:00:00Z'),
+          messages: [
+            {
+              role: 'user',
+              content: 'What would tutoring cost?',
+              status: 'complete',
+              model: null,
+              createdAt: at('2026-12-01T13:00:00Z'),
+              feedback: null,
+            },
+            {
+              role: 'assistant',
+              content: 'It depends on…',
+              status: 'complete',
+              model: 'google/gemini-3.5-flash-lite',
+              createdAt: at('2026-12-01T13:00:02Z'),
+              feedback: { rating: 'up', comment: null },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  aiUsage: [
+    {
+      createdAt: at('2026-12-01T13:00:00Z'),
+      workflow: 'chat',
+      model: 'google/gemini-3.5-flash-lite',
+      usd: '0.000123000',
+      inputTokens: 120,
+      outputTokens: 40,
     },
   ],
   privacy: { usageLearning: true },
@@ -59,13 +94,33 @@ describe('buildExport', () => {
       waitlist: { note: 'Tutoring' },
     });
     expect(document.workspaces[0]?.drafts[0]?.text).toBe('A tutoring marketplace');
+    expect(document.workspaces[0]?.conversations[0]).toMatchObject({
+      title: 'Tutoring costs',
+      createdAt: '2026-12-01T13:00:00.000Z',
+      messages: [
+        { role: 'user', content: 'What would tutoring cost?' },
+        { role: 'assistant', feedback: { rating: 'up' } },
+      ],
+    });
+    expect(document.aiUsage).toEqual([
+      {
+        at: '2026-12-01T13:00:00.000Z',
+        workflow: 'chat',
+        model: 'google/gemini-3.5-flash-lite',
+        usd: '0.000123000',
+        inputTokens: 120,
+        outputTokens: 40,
+      },
+    ]);
     expect(document.sessions).toHaveLength(1);
     expect(document.invites).toHaveLength(1);
   });
 
   it('has no field that could hold a secret', () => {
-    const suspicious = keysOf(buildExport(records, now)).filter((key) =>
-      /token|password|secret|otp|^value$/i.test(key),
+    // Token *counts* of AI calls are usage figures, not credentials.
+    const counts = ['inputTokens', 'outputTokens'];
+    const suspicious = keysOf(buildExport(records, now)).filter(
+      (key) => /token|password|secret|otp|^value$/i.test(key) && !counts.includes(key),
     );
     expect(suspicious).toEqual([]);
   });

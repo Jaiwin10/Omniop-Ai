@@ -29,6 +29,13 @@
       "when": 1796241563118,
       "tag": "0003_ai_spend",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796241748010,
+      "tag": "0004_chat",
+      "breakpoints": true
     }
   ]
 }

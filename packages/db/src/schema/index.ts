@@ -3,6 +3,7 @@
 export * from './access';
 export * from './ai';
 export * from './auth';
+export * from './chat';
 export * from './privacy';
 export * from './registry';
 export * from './workspaces';
