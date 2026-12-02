@@ -1,0 +1,377 @@
+import { createDatabase } from '@omniop/db';
+import { resetTestDatabase } from '@omniop/db/testing';
+import { createLogger } from '@omniop/observability';
+import { createFakeProvider, type ModelProvider } from '@omniop/providers';
+import { applyRun, CATALOG_SOURCES } from '@omniop/registry';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ADMIN, createHarness, WEB_ORIGIN } from '../../testing/harness';
+
+const databaseUrl = process.env.DATABASE_URL;
+const MODEL = { provider: 'google', model: 'test-chat-model' };
+
+type SseEvent = { event: string; data: Record<string, unknown> };
+const parseSse = (payload: string): SseEvent[] =>
+  payload
+    .split('\n\n')
+    .filter((block) => block.trim())
+    .map((block) => {
+      const event = /^event: (.+)$/m.exec(block)?.[1] ?? '';
+      const data = /^data: (.+)$/m.exec(block)?.[1] ?? '{}';
+      return { event, data: JSON.parse(data) };
+    });
+
+describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () => {
+  const url = databaseUrl ?? '';
+  const database = createDatabase(url, { max: 6 });
+  const rows = async <T>(text: string, values: unknown[] = []) =>
+    (await database.pool.query(text, values)).rows as T[];
+
+  beforeAll(async () => {
+    await resetTestDatabase(url);
+    const source = CATALOG_SOURCES[0];
+    if (!source) throw new Error('missing catalog source');
+    await applyRun(database.db, {
+      source,
+      records: [
+        {
+          providerId: 'google',
+          providerName: 'Google',
+          modelKey: MODEL.model,
+          values: { input_price: '0.30', output_price: '2.50' },
+        },
+      ],
+      skipped: 0,
+      ignored: 0,
+      contentSha256: 'test',
+      now: new Date(),
+    });
+  });
+
+  afterAll(async () => {
+    await database.close();
+  });
+
+  async function chat(
+    options: {
+      provider?: ModelProvider | null;
+      env?: Record<string, unknown>;
+      logger?: never;
+    } = {},
+  ) {
+    const h = await createHarness(database, {
+      env: { aiChatModel: MODEL, ...options.env },
+      provider:
+        options.provider === undefined ? createFakeProvider({ delayMs: 0 }) : options.provider,
+      ...(options.logger ? { logger: options.logger } : {}),
+    });
+    const cookie = await h.signInAs(ADMIN);
+    const create = async (text?: string) =>
+      (await h.send('POST', '/v1/chat/conversations', text ? { text } : {}, cookie)).json();
+    const say = (conversationId: string, text: string) =>
+      h.send('POST', `/v1/chat/conversations/${conversationId}/messages`, { text }, cookie);
+    const detail = async (conversationId: string) =>
+      (await h.get(`/v1/chat/conversations/${conversationId}`, cookie)).json();
+    return { h, cookie, create, say, detail };
+  }
+
+  it('streams a reply and keeps it, with its cost on the books', async () => {
+    const { h, create, say, detail } = await chat();
+    const conversation = await create('Plan a tutoring app');
+    expect(conversation.title).toBe('Plan a tutoring app');
+    const response = await say(conversation.id, 'Plan a tutoring app');
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toMatch(/^text\/event-stream/);
+    expect(response.headers['cache-control']).toBe('no-cache, no-transform');
+    const events = parseSse(response.payload);
+    expect(events[0]?.event).toBe('start');
+    expect(events.filter((e) => e.event === 'delta').length).toBeGreaterThanOrEqual(2);
+    expect(events.at(-1)).toMatchObject({
+      event: 'done',
+      data: {
+        message: {
+          role: 'assistant',
+          status: 'complete',
+          content: 'You said: Plan a tutoring app',
+        },
+      },
+    });
+    const saved = await detail(conversation.id);
+    expect(saved.messages.map((m: { role: string; status: string }) => [m.role, m.status])).toEqual(
+      [
+        ['user', 'complete'],
+        ['assistant', 'complete'],
+      ],
+    );
+    expect(saved.messages[1].model).toBe('google/test-chat-model');
+    const [ledger] = await rows<Record<string, unknown>>(
+      `select l.status, l.actual_usd, l.input_tokens, l.output_tokens from ai_spend_ledger l
+       join messages m on m.spend_id = l.id where m.id = $1`,
+      [saved.messages[1].id],
+    );
+    // The fake reports UTF-8 bytes as tokens: input = system prompt + message, output = reply.
+    expect(ledger).toMatchObject({ status: 'settled', output_tokens: 29 });
+    expect(Number(ledger?.actual_usd)).toBeGreaterThan(0);
+    await h.app.close();
+  });
+
+  it('titles a new conversation from its first message, cut to 60 characters', async () => {
+    const { h, create, say, detail } = await chat();
+    const conversation = await create();
+    expect(conversation.title).toBe('New chat');
+    const long = `${'word '.repeat(20)}end`;
+    await say(conversation.id, long);
+    expect((await detail(conversation.id)).conversation.title).toBe(long.slice(0, 60).trim());
+    await h.app.close();
+  });
+
+  it('a provider failure ends the reply as failed, and regenerate completes it', async () => {
+    let fail = true;
+    const provider = createFakeProvider({
+      delayMs: 0,
+      script: () =>
+        fail ? { deltas: ['Half', ' more'], failAfter: 1, failKind: 'unavailable' } : {},
+    });
+    const { h, cookie, create, say, detail } = await chat({ provider });
+    const conversation = await create('Hello');
+    const events = parseSse((await say(conversation.id, 'Hello')).payload);
+    expect(events.at(-1)).toMatchObject({ event: 'error', data: { code: 'provider_busy' } });
+    const failed = (await detail(conversation.id)).messages[1];
+    expect(failed).toMatchObject({ status: 'failed', content: 'Half', errorCode: 'provider_busy' });
+    const [spend] = await rows<{ status: string }>(
+      'select l.status from ai_spend_ledger l join messages m on m.spend_id = l.id where m.id = $1',
+      [failed.id],
+    );
+    expect(spend?.status).toBe('failed');
+
+    fail = false;
+    const retried = parseSse(
+      (await h.send('POST', `/v1/chat/messages/${failed.id}/regenerate`, {}, cookie)).payload,
+    );
+    expect(retried.at(-1)).toMatchObject({
+      event: 'done',
+      data: { message: { status: 'complete' } },
+    });
+    const after = await detail(conversation.id);
+    expect(after.messages.map((m: { content: string }) => m.content)).toEqual([
+      'Hello',
+      'You said: Hello',
+    ]);
+    await h.app.close();
+  });
+
+  it('a refusal is kept and explained', async () => {
+    const provider = createFakeProvider({ delayMs: 0, script: { deltas: [], finish: 'refused' } });
+    const { h, create, say } = await chat({ provider });
+    const conversation = await create('x');
+    const events = parseSse((await say(conversation.id, 'x')).payload);
+    expect(events.at(-1)).toMatchObject({
+      event: 'done',
+      data: { message: { status: 'refused', errorCode: 'reply_refused' } },
+    });
+    await h.app.close();
+  });
+
+  it('at the monthly cap nothing is called or saved', async () => {
+    const provider = createFakeProvider({ delayMs: 0 });
+    const stream = vi.spyOn(provider, 'stream');
+    const { h, create, say, detail } = await chat({
+      provider,
+      env: { aiMonthlyHardLimitUsd: '0' },
+    });
+    const conversation = await create('x');
+    const response = await say(conversation.id, 'x');
+    expect(response.statusCode).toBe(429);
+    expect(response.json().error.code).toBe('ai_budget_reached');
+    expect(stream).not.toHaveBeenCalled();
+    expect((await detail(conversation.id)).messages).toEqual([]);
+    await h.app.close();
+  });
+
+  it('the pause switch and a missing provider each say so', async () => {
+    const paused = await chat();
+    await database.pool.query(
+      `insert into app_settings (key, value) values ('ai.paused', 'true'::jsonb)
+       on conflict (key) do update set value = excluded.value`,
+    );
+    const conversation = await paused.create('x');
+    const response = await paused.say(conversation.id, 'x');
+    expect([response.statusCode, response.json().error.code]).toEqual([503, 'ai_paused']);
+    await database.pool.query(`delete from app_settings where key = 'ai.paused'`);
+    await paused.h.app.close();
+
+    const none = await chat({ provider: null });
+    const other = await none.create('x');
+    const unavailable = await none.say(other.id, 'x');
+    expect([unavailable.statusCode, unavailable.json().error.code]).toEqual([
+      503,
+      'ai_unavailable',
+    ]);
+    await none.h.app.close();
+  });
+
+  it('editing a message replaces what followed and replies to the new text', async () => {
+    const { h, cookie, create, say, detail } = await chat();
+    const conversation = await create('First');
+    await say(conversation.id, 'First');
+    await say(conversation.id, 'Second');
+    const before = await detail(conversation.id);
+    const first = before.messages[0];
+    const events = parseSse(
+      (
+        await h.send(
+          'POST',
+          `/v1/chat/messages/${first.id}/edit`,
+          { text: 'First, edited' },
+          cookie,
+        )
+      ).payload,
+    );
+    expect(events.at(-1)).toMatchObject({ event: 'done' });
+    const after = await detail(conversation.id);
+    expect(after.messages.map((m: { content: string }) => m.content)).toEqual([
+      'First, edited',
+      'You said: First, edited',
+    ]);
+    await h.app.close();
+  });
+
+  it('search, rename, feedback and delete', async () => {
+    const { h, cookie, create, say, detail } = await chat();
+    const conversation = await create('Pricing for embeddings');
+    await say(conversation.id, 'Pricing for embeddings');
+    const found = (await h.get('/v1/chat/conversations?q=embeddings', cookie)).json();
+    expect(found.conversations.map((c: { id: string }) => c.id)).toContain(conversation.id);
+    expect(
+      (
+        await h.send(
+          'PATCH',
+          `/v1/chat/conversations/${conversation.id}`,
+          { title: 'Renamed' },
+          cookie,
+        )
+      ).statusCode,
+    ).toBe(200);
+    const reply = (await detail(conversation.id)).messages[1];
+    expect(
+      (await h.send('PUT', `/v1/chat/messages/${reply.id}/feedback`, { rating: 'up' }, cookie))
+        .statusCode,
+    ).toBe(204);
+    expect((await detail(conversation.id)).messages[1].feedback).toEqual({
+      rating: 'up',
+      comment: null,
+    });
+    expect(
+      (await h.send('DELETE', `/v1/chat/conversations/${conversation.id}`, undefined, cookie))
+        .statusCode,
+    ).toBe(204);
+    expect((await h.get(`/v1/chat/conversations/${conversation.id}`, cookie)).statusCode).toBe(404);
+    await h.app.close();
+  });
+
+  it("another person's conversation and messages are 404 everywhere", async () => {
+    const owner = await chat();
+    const conversation = await owner.create('Mine');
+    await owner.say(conversation.id, 'Mine');
+    const message = (await owner.detail(conversation.id)).messages[1];
+    const h = owner.h;
+    const email = `other-${Date.now()}@example.test`;
+    await h.send('POST', '/v1/admin/invites', { email }, owner.cookie);
+    const other = await h.signInAs(email);
+    const id = conversation.id;
+    const attempts = [
+      h.get(`/v1/chat/conversations/${id}`, other),
+      h.send('POST', `/v1/chat/conversations/${id}/messages`, { text: 'hi' }, other),
+      h.send('PATCH', `/v1/chat/conversations/${id}`, { title: 'x' }, other),
+      h.send('DELETE', `/v1/chat/conversations/${id}`, undefined, other),
+      h.send('POST', `/v1/chat/messages/${message.id}/regenerate`, {}, other),
+      h.send('POST', `/v1/chat/messages/${message.id}/edit`, { text: 'x' }, other),
+      h.send('PUT', `/v1/chat/messages/${message.id}/feedback`, { rating: 'down' }, other),
+    ];
+    for (const response of await Promise.all(attempts)) expect(response.statusCode).toBe(404);
+    expect((await owner.detail(id)).messages).toHaveLength(2);
+    await h.app.close();
+  });
+
+  it('needs a session, and writes need our own origin', async () => {
+    const { h, cookie, create } = await chat();
+    expect((await h.get('/v1/chat/conversations')).statusCode).toBe(401);
+    const conversation = await create('x');
+    const crossSite = await h.inject({
+      method: 'POST',
+      url: `/v1/chat/conversations/${conversation.id}/messages`,
+      headers: { origin: 'https://evil.example', cookie },
+      payload: { text: 'x' },
+    });
+    expect(crossSite.statusCode).toBe(403);
+    expect(WEB_ORIGIN).not.toBe('https://evil.example');
+    await h.app.close();
+  });
+
+  it('logs never contain what people wrote or what the model replied', async () => {
+    const lines: string[] = [];
+    const logger = createLogger({
+      name: 'api',
+      level: 'trace',
+      destination: { write: (line: string) => void lines.push(line) },
+    });
+    const { h, create, say } = await chat({ logger: logger as never });
+    const conversation = await create('Secret launch plan for Zephyrine');
+    await say(conversation.id, 'Secret launch plan for Zephyrine');
+    await h.app.close();
+    const output = lines.join('');
+    expect(output.length).toBeGreaterThan(0);
+    expect(output).not.toContain('Zephyrine');
+  });
+});
+
+describe.skipIf(!databaseUrl)('chat streaming over a real connection', () => {
+  const url = databaseUrl ?? '';
+  const database = createDatabase(url, { max: 4 });
+
+  afterAll(async () => {
+    await database.close();
+  });
+
+  it('closing the connection mid-reply keeps the partial text as stopped, settled at the worst case', async () => {
+    const provider = createFakeProvider({
+      delayMs: 60,
+      script: { deltas: ['One ', 'two ', 'three'] },
+    });
+    const h = await createHarness(database, { env: { aiChatModel: MODEL }, provider });
+    const cookie = await h.signInAs(ADMIN);
+    const conversation = (
+      await h.send('POST', '/v1/chat/conversations', { text: 'Count' }, cookie)
+    ).json();
+    const address = await h.app.listen({ host: '127.0.0.1', port: 0 });
+    const controller = new AbortController();
+    const response = await fetch(`${address}/v1/chat/conversations/${conversation.id}/messages`, {
+      method: 'POST',
+      headers: { origin: WEB_ORIGIN, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'Count' }),
+      signal: controller.signal,
+    });
+    const reader = response.body?.getReader();
+    let received = '';
+    while (!received.includes('event: delta')) {
+      const chunk = await reader?.read();
+      if (!chunk || chunk.done) break;
+      received += new TextDecoder().decode(chunk.value);
+    }
+    controller.abort();
+    await vi.waitFor(
+      async () => {
+        const detail = (await h.get(`/v1/chat/conversations/${conversation.id}`, cookie)).json();
+        expect(detail.messages[1]).toMatchObject({ status: 'stopped', content: 'One ' });
+      },
+      { timeout: 3000 },
+    );
+    const { rows } = await database.pool.query(
+      `select l.status, l.estimated, l.actual_usd = l.reserved_usd as at_worst_case
+       from ai_spend_ledger l join messages m on m.spend_id = l.id
+       where m.conversation_id = $1 and m.role = 'assistant'`,
+      [conversation.id],
+    );
+    expect(rows[0]).toEqual({ status: 'settled', estimated: true, at_worst_case: true });
+    await h.app.close();
+  });
+});

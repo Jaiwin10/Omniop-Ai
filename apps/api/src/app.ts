@@ -5,6 +5,8 @@ import type { ServerEnv } from '@omniop/config';
 import type { Database } from '@omniop/db';
 import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
+import type { ModelProvider } from '@omniop/providers';
+import { createSpendGuard } from '@omniop/spend';
 import Fastify from 'fastify';
 import {
   jsonSchemaTransform,
@@ -16,6 +18,7 @@ import { registerAccessRoutes } from './modules/access/routes';
 import { createAuth } from './modules/auth/auth';
 import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
+import { registerChatRoutes } from './modules/chat/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerMeRoutes } from './modules/me/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
@@ -34,6 +37,8 @@ export type AppDeps = {
   mailer: Mailer;
   /** Clock for invite expiry and session freshness; tests may fix it. */
   now?: () => Date;
+  /** The model provider for chat; without one, AI features say they are unavailable. */
+  provider?: ModelProvider | null;
 };
 
 function createInstance(logger: Logger | undefined) {
@@ -89,6 +94,22 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
   registerRegistryRoutes(app, { db: deps.db, now });
+  const guard = createSpendGuard({
+    db: deps.db,
+    limits: {
+      monthlyUsd: deps.env.aiMonthlyHardLimitUsd,
+      userDailyUsd: deps.env.aiUserDailyLimitUsd,
+      dailyCalls: { chat: deps.env.aiChatDailyMessages },
+    },
+    now,
+  });
+  registerChatRoutes(app, {
+    db: deps.db,
+    provider: deps.provider ?? null,
+    guard,
+    model: deps.env.aiChatModel,
+    now,
+  });
 
   return app;
 }

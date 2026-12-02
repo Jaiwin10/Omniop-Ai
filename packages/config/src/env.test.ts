@@ -214,6 +214,21 @@ describe('AI configuration', () => {
     expect(inProduction.issues.map((issue) => issue.variable)).toEqual(['AI_PROVIDER']);
   });
 
+  it('names the chat model as provider/model, defaulting to Gemini 3.5 Flash-Lite', () => {
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test' }).aiChatModel).toEqual({
+      provider: 'google',
+      model: 'gemini-3.5-flash-lite',
+    });
+    expect(
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', AI_CHAT_MODEL: 'google/gemini-2.5-flash' })
+        .aiChatModel,
+    ).toEqual({ provider: 'google', model: 'gemini-2.5-flash' });
+    const bad = captureError(() =>
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', AI_CHAT_MODEL: 'just-a-model' }),
+    );
+    expect(bad.issues.map((issue) => issue.variable)).toEqual(['AI_CHAT_MODEL']);
+  });
+
   it('rejects a malformed daily limit without echoing it', () => {
     const error = captureError(() =>
       loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', AI_USER_DAILY_LIMIT_USD: 'lots' }),
