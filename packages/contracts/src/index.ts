@@ -9,6 +9,7 @@ export {
   WaitlistList,
   WaitlistRequest,
 } from './access';
+export { PauseRequest, SpendSummary } from './ai';
 export { ERROR_CODES, type ErrorCode, SignInMethods } from './auth';
 export {
   ChatMessage,

@@ -15,6 +15,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { registerAccessRoutes } from './modules/access/routes';
+import { registerAiRoutes } from './modules/ai/routes';
 import { createAuth } from './modules/auth/auth';
 import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
@@ -103,6 +104,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     },
     now,
   });
+  registerAiRoutes(app, { guard });
   registerChatRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,
