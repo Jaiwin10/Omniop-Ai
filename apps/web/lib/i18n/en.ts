@@ -38,8 +38,8 @@ export const en = {
     suggestionsLabel: 'Try an example',
     suggestions: {
       plan: [
-        'A recruitment platform that ranks candidates for a small team',
-        'A support assistant that answers from my help articles',
+        'A hiring tool that ranks candidates for a small team',
+        'A support bot that answers from our help docs',
         'Can I build a resume screener for free?',
       ],
       chat: [
