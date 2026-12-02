@@ -1,23 +1,62 @@
+@import "tailwindcss";
+@import "@omniop/ui/tokens.css";
+
+/* Tailwind utilities on Omniop tokens: bg-canvas, text-fg, text-muted, border-line, … */
+@theme inline {
+  --color-canvas: var(--o-bg);
+  --color-surface: var(--o-surface);
+  --color-raised: var(--o-surface-raised);
+  --color-line: var(--o-line);
+  --color-line-strong: var(--o-line-strong);
+  --color-fg: var(--o-text);
+  --color-muted: var(--o-text-muted);
+  --color-faint: var(--o-text-faint);
+  --color-accent: var(--o-accent);
+  --color-accent-fg: var(--o-accent-text);
+  --color-on-accent: var(--o-on-accent);
+  --color-focus: var(--o-focus);
+  --font-sans: var(--o-font-sans);
+  --font-mono: var(--o-font-mono);
+  --ease-out-expo: var(--o-ease-out);
+  --ease-spring: var(--o-ease-spring);
+}
+
 html,
 body {
-  background: #0a0a0a;
-  color: #f2f2f2;
+  background: var(--o-bg);
+  color: var(--o-text);
 }
 
-/* Foundation shell only: the design system arrives in Slice 1. */
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--o-font-sans);
+  letter-spacing: var(--o-tracking-body);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
-.shell {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 4rem 1.5rem;
+::selection {
+  background: color-mix(in srgb, var(--o-accent) 32%, transparent);
 }
 
-.tagline,
-.status-label {
-  color: #9a9a9a;
+:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: var(--o-radius-pill);
+  background: var(--o-text);
+  color: var(--o-bg);
+  font-weight: 500;
+}
+
+.skip-link:focus {
+  top: 16px;
 }
