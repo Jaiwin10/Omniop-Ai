@@ -1,0 +1,19 @@
+{
+  "name": "@omniop/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "generate": "tsx scripts/generate.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/fontkit": "2.0.9",
+    "fontkit": "3.0.0",
+    "tsx": "4.23.15"
+  }
+}
