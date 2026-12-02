@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseLiteLlm } from './litellm';
+import { parseModelsDev, SourceFormatError } from './models-dev';
+
+const fixture = (name: string) =>
+  JSON.parse(readFileSync(new URL(`../../fixtures/${name}`, import.meta.url), 'utf8')) as unknown;
+const find = <T extends { providerId: string; modelKey: string }>(
+  records: T[],
+  provider: string,
+  key: string,
+) => records.find((record) => record.providerId === provider && record.modelKey === key);
+
+describe('parseModelsDev', () => {
+  const { records, skipped } = parseModelsDev(fixture('models-dev.json'));
+
+  it('reads prices per million tokens, limits and status', () => {
+    expect(skipped).toBe(0);
+    expect(find(records, 'google', 'gemini-2.5-flash')).toMatchObject({
+      providerName: 'Google',
+      values: {
+        input_price: '0.3',
+        output_price: '2.5',
+        cache_read_price: '0.03',
+        context_window: '1048576',
+        max_output_tokens: '65536',
+        status: 'deprecated',
+      },
+    });
+  });
+
+  it('skips and counts malformed models without failing the run', () => {
+    const broken = {
+      google: {
+        id: 'google',
+        name: 'Google',
+        models: { good: { name: 'Good', cost: { input: 1 } }, bad: { cost: { input: 'abc' } } },
+      },
+    };
+    const result = parseModelsDev(broken);
+    expect(result.records.map((record) => record.modelKey)).toEqual(['good']);
+    expect(result.skipped).toBe(1);
+  });
+
+  it('refuses data that is not a catalog at all', () => {
+    expect(() => parseModelsDev(['not', 'an', 'object'])).toThrow(SourceFormatError);
+  });
+});
+
+describe('parseLiteLlm', () => {
+  const { records, skipped, ignored } = parseLiteLlm(fixture('litellm.json'));
+
+  it('maps providers, strips the provider prefix and converts per-token prices', () => {
+    expect(find(records, 'google', 'gemini-2.5-flash')).toMatchObject({
+      values: {
+        input_price: '0.3',
+        output_price: '2.5',
+        cache_read_price: '0.03',
+        context_window: '1048576',
+        max_output_tokens: '65536',
+      },
+    });
+    expect(find(records, 'openai', 'gpt-4o-mini')?.values.input_price).toBe('0.15');
+  });
+
+  it('ignores the sample entry and providers it cannot map', () => {
+    expect(skipped).toBe(0);
+    expect(ignored).toBeGreaterThanOrEqual(1);
+    expect(records.some((record) => record.modelKey.includes('bria'))).toBe(false);
+    expect(records.some((record) => record.modelKey === 'sample_spec')).toBe(false);
+  });
+
+  it('skips and counts entries with invalid prices', () => {
+    const result = parseLiteLlm({
+      'gpt-x': { litellm_provider: 'openai', input_cost_per_token: 'abc' },
+      'gpt-y': { litellm_provider: 'openai', input_cost_per_token: 1e-6 },
+    });
+    expect(result.records.map((record) => record.modelKey)).toEqual(['gpt-y']);
+    expect(result.skipped).toBe(1);
+  });
+});
