@@ -18,6 +18,7 @@
     "@omniop/db": "workspace:*",
     "@omniop/mail": "workspace:*",
     "@omniop/observability": "workspace:*",
+    "@omniop/registry": "workspace:*",
     "better-auth": "1.7.25",
     "drizzle-orm": "catalog:",
     "fastify": "5.12.8",

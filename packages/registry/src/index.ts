@@ -15,6 +15,14 @@ export {
 export { type IngestOutcome, ingestAll, type Loader } from './ingest';
 export { LITELLM_PROVIDER_ALIASES } from './providers';
 export {
+  canonicalValue,
+  InvalidValueError,
+  listOpenDisputes,
+  listRuns,
+  resolveDispute,
+  searchOfferings,
+} from './read';
+export {
   type ObservationView,
   type ResolvedValue,
   resolveValue,

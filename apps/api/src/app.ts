@@ -18,6 +18,7 @@ import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerMeRoutes } from './modules/me/routes';
+import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
 import type { ReadinessCheck } from './readiness';
@@ -87,6 +88,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
+  registerRegistryRoutes(app, { db: deps.db, now });
 
   return app;
 }
