@@ -188,3 +188,37 @@ Decisions made during execution (each was a ledgered ruling):
   - the plan's missing rate-limit test was added;
   - the deletion scan was mutation-checked (it fails when sign-in codes are left behind);
   - layout and accessibility checks assert that they ran on the requested page.
+
+### All rulings, in order (from the execution ledger)
+- auth endpoints keep Better Auth's error body; the web lower-cases codes before mapping copy, so 'EMAIL_UNAVAILABLE' and 'email_unavailable' read the same — the alternat
+- WEB_ORIGIN is normalized to URL.origin (a trailing slash is accepted; any path, query or fragment is rejected) — the auth base URL and the /api rewrite are built from i
+- cross-variable rules (production secret, no dev mailbox in production, OAuth pairs) run in plain code beside the Zod schema so every problem is reported at once (Zod skip
+- drafts.text also has a DB check (≤ 20,000 characters) besides the API limit — defence in depth — cost if wrong: none
+- the invite email does not state how long the invite lasts — the template's interface has no lifetime and repeating Task 4's 30 days would duplicate the constant; the si
+- Better Auth's rate-limit counters are process-wide (module-level map) and fall back to 127.0.0.1 in test; each test app sends its own X-Forwarded-For, as production traff
+- the 503 EMAIL_UNAVAILABLE answer and email normalization live in a Better Auth before-hook — Better Auth does not await sendVerificationOTP, so the plan's throw inside 
+- requireSameOrigin guards every non-GET /v1/auth/* request — Better Auth answered a cross-site code request with 200 — cost if wrong: none (all auth POSTs come from ou
+- request logs keep method and path only (pino req serializer in @omniop/observability) — the logs test showed ?to=<email> in request logs; OAuth callbacks would also log
+- sign-in emails are sent without awaiting so invited and uninvited addresses answer in the same time; failures are logged by error name only — cost if wrong: a failed se
+- requireViewer recreates a missing personal workspace (personalWorkspaceId) instead of failing — a sign-up interrupted after the user row would otherwise lock the person
+- cookies are prefixed "omniop" (omniop.session_token); ERROR_CODES documents our codes while ApiErrorBody.code stays a string — cost if wrong: none
+- added the test "a fourth code request within a minute is refused" — the plan named the limit but no test for it — cost if wrong: none
+- the invite response adds emailSent (InviteCreated) — with no email provider yet, an admin must know to pass the invite on by hand — cost if wrong: none
+- POST /v1/waitlist requires our web origin — the form is ours; bots posting straight to the API are refused — cost if wrong: a future site on another domain needs an a
+- an open but lapsed invite is renewed instead of duplicated (the unique index counts it as open), and a unique-violation race is retried once — cost if wrong: none
+- integration helpers moved to apps/api/src/testing/harness.ts and Task 3's tests now use them (same assertions, still green) — cost if wrong: none
+- the export is sent pretty-printed with Cache-Control: no-store and no response schema (the serializer would compact it); ExportDocument still validates it in the unit tes
+- the cleared session cookie takes Better Auth's real cookie name and attributes from auth.$context (secure prefix in production) — cost if wrong: none
+- new public GET /v1/viewer (200, viewer or null) for the header — calling the protected /v1/me logged a 401 console error on every signed-out page view; /v1/me stays pro
+- signOut() clears the device's welcome draft here (Task 8's interface) because signOut is created in this task; the draft key moved to lib/draft.ts as WELCOME_DRAFT_KEY �
+- the "Private beta" pill is hidden below the sm breakpoint so the account control fits a 390px header — cost if wrong: phones lose the pill (sign-in and waitlist pages s
+- e2e tests send their own X-Forwarded-For per test (code requests are limited per address) and wait for the /status pathname, because the sign-in URL itself ends in next=/
+- both admin tables live in components/admin/tables.tsx with an admin-console.tsx container, and export is a plain download link on the account page — fewer files, same b
+- a ViewerProvider in the layout asks /v1/viewer once for the header and the prompt (default without a provider: signed out) — cost if wrong: none
+- the workspace draft key equals the device key (omniop-draft) so useDraft keeps the plan's single key — cost if wrong: none
+- a pending edit is sent with fetch keepalive on pagehide — a quick reload would otherwise lose the last 600 ms of typing — cost if wrong: none
+- /sign-in?reauth=1 shows the form even when signed in, so a person can refresh their session before deleting their account — cost if wrong: none
+- the account page lists only promises that hold today (no training, download/delete anytime, no paid placements); conversations, uploads and log retention do not exist yet
+- a signed-in submit says "Saved to your workspace" (the device wording would be false) — cost if wrong: none
+- minor (deferred): apiRequest reports a non-JSON error body as a network error and loses its status (Better Auth's 429 is JSON, so rate-limit messages are right)
+- merging without a CI run on the final review-fix commits — Actions started no runs after the session pause (cause not visible here); CI was green on c699108 (everything
