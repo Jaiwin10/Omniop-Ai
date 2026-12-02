@@ -21,6 +21,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@biomejs/biome": "2.6.9",
     "@playwright/test": "1.63.0",
     "@types/node": "24.19.4",

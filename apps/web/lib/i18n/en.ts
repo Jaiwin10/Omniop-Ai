@@ -14,12 +14,14 @@ export const en = {
     home: 'Omniop home',
     logo: 'Omniop',
   },
+  site: {
+    stage: 'Private beta',
+  },
   theme: {
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',
   },
   welcome: {
-    badge: 'Private beta',
     headlineLead: 'Know how to build it',
     headlineTail: 'before you build it.',
     lede: 'Describe your idea in plain words. Omniop works out what to build, which AI and services fit, and what it will cost to run.',

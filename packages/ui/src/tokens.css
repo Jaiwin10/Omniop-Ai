@@ -8,6 +8,7 @@
   --o-bg: #0a0a0b;
   --o-surface: #141416;
   --o-surface-raised: #1c1c1f;
+  --o-selected: #2a2a2e;
   --o-line: #26262a;
   --o-line-strong: #646469;
   --o-text: #ededeb;
@@ -33,6 +34,7 @@
   --o-bg: #f7f7f4;
   --o-surface: #ffffff;
   --o-surface-raised: #efefea;
+  --o-selected: #ffffff;
   --o-line: #e3e3de;
   --o-line-strong: #838389;
   --o-text: #121214;
@@ -65,7 +67,7 @@
   --o-text-lede: 1.0625rem;
   --o-text-lg: 1.25rem;
   --o-text-xl: 1.625rem;
-  --o-text-display: clamp(2.5rem, 6.2vw, 4.75rem);
+  --o-text-display: clamp(2.5rem, min(6.2vw, 8.4svh), 4.75rem);
   --o-tracking-display: -0.045em;
   --o-tracking-heading: -0.03em;
   --o-tracking-body: -0.01em;

@@ -104,7 +104,7 @@ export function Composer() {
               <label
                 key={value}
                 className={`flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus has-[:focus-visible]:outline-offset-2 ${
-                  mode === value ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg'
+                  mode === value ? 'bg-selected text-fg shadow-sm' : 'text-muted hover:text-fg'
                 }`}
               >
                 <input
@@ -141,18 +141,23 @@ export function Composer() {
         </div>
       </form>
 
-      <p role="status" className="mt-3 min-h-6 px-1 text-center text-muted text-sm">
+      <p
+        role="status"
+        className="mt-3 min-h-6 px-1 text-center text-muted text-sm short:mt-2 short:min-h-5"
+      >
         {status}
       </p>
 
-      <h2 className="sr-only">{t.suggestionsLabel}</h2>
-      <ul className="mt-1 flex flex-wrap justify-center gap-2">
+      <h2 id={`${id}-examples`} className="sr-only">
+        {t.suggestionsLabel}
+      </h2>
+      <ul aria-labelledby={`${id}-examples`} className="mt-1 flex flex-wrap justify-center gap-2">
         {t.suggestions[mode].map((example) => (
           <li key={example}>
             <button
               type="button"
               onClick={() => fillExample(example)}
-              className="min-h-11 rounded-full border border-line px-4 py-2 text-muted text-sm transition-colors duration-150 hover:border-line-strong hover:text-fg"
+              className="min-h-11 rounded-full border border-line px-4 py-2 text-muted text-sm pointer-fine:min-h-9 pointer-fine:py-1.5 transition-colors duration-150 hover:border-line-strong hover:text-fg"
             >
               {example}
             </button>

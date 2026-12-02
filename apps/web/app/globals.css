@@ -6,6 +6,7 @@
   --color-canvas: var(--o-bg);
   --color-surface: var(--o-surface);
   --color-raised: var(--o-surface-raised);
+  --color-selected: var(--o-selected);
   --color-line: var(--o-line);
   --color-line-strong: var(--o-line-strong);
   --color-fg: var(--o-text);
@@ -20,6 +21,9 @@
   --ease-out-expo: var(--o-ease-out);
   --ease-spring: var(--o-ease-spring);
 }
+
+/* Short windows (most laptops once browser toolbars are counted) get a tighter vertical rhythm. */
+@custom-variant short (@media (max-height: 820px));
 
 /* Base and component rules live in layers so utilities (e.g. focus:outline-none) can override them. */
 @layer base {

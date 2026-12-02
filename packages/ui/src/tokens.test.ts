@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { BRAND } from '@omniop/brand';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio } from './contrast';
+import { contrastRatio, relativeLuminance } from './contrast';
 import { type ThemeName, tokens } from './tokens';
 
 const AA_TEXT = 4.5;
@@ -29,6 +29,11 @@ describe.each(['dark', 'light'] as ThemeName[])('%s theme contrast', (theme) => 
 
   it('text on the accent fill is AA', () => {
     expect(contrastRatio(t.onAccent, t.accent)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it('a selected control sits lighter than its track, with AA text', () => {
+    expect(relativeLuminance(t.selected)).toBeGreaterThan(relativeLuminance(t.surfaceRaised));
+    expect(contrastRatio(t.text, t.selected)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
   it('focus ring, control borders and faint text reach 3:1', () => {
