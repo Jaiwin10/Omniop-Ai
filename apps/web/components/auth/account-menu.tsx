@@ -1,34 +1,19 @@
 'use client';
 
-import { type MeResponse, ViewerResponse } from '@omniop/contracts';
 import { useEffect, useRef, useState } from 'react';
-import { apiRequest } from '../../lib/api';
 import { signOut } from '../../lib/auth-client';
 import { en } from '../../lib/i18n/en';
-
-type State = { kind: 'loading' } | { kind: 'signed-out' } | { kind: 'signed-in'; me: MeResponse };
+import { useViewer } from '../viewer-provider';
 
 const item =
   'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-fg text-sm hover:bg-raised';
 
-/** Sign in, or the signed-in person's menu. Checked in the browser so pages can stay static. */
+/** Sign in, or the signed-in person's menu. Known in the browser, so pages can stay static. */
 export function AccountMenu() {
   const t = en.accountMenu;
-  const [state, setState] = useState<State>({ kind: 'loading' });
+  const viewer = useViewer();
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    void apiRequest('/v1/viewer', {}, ViewerResponse).then((result) => {
-      if (!active) return;
-      const viewer = result.ok ? result.data.viewer : null;
-      setState(viewer ? { kind: 'signed-in', me: viewer } : { kind: 'signed-out' });
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -47,9 +32,9 @@ export function AccountMenu() {
   }, [open]);
 
   // A fixed slot, so the header does not shift once the session is known.
-  if (state.kind === 'loading') return <span aria-hidden="true" className="block h-11 w-18" />;
+  if (viewer.status === 'loading') return <span aria-hidden="true" className="block h-11 w-18" />;
 
-  if (state.kind === 'signed-out') {
+  if (!viewer.viewer) {
     return (
       <a
         href="/sign-in"
@@ -60,7 +45,7 @@ export function AccountMenu() {
     );
   }
 
-  const { me } = state;
+  const me = viewer.viewer;
   return (
     <div ref={container} className="relative">
       <button
