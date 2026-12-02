@@ -174,6 +174,7 @@ const ACCOUNT_PAGES = [
   { path: '/waitlist', signedIn: false },
   { path: '/account', signedIn: true },
   { path: '/admin', signedIn: true },
+  { path: '/admin/registry', signedIn: true },
 ];
 
 test.describe('account pages: accessibility', () => {
