@@ -1,0 +1,30 @@
+{
+  "name": "omniop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Omniop AI: the intelligence behind your AI stack.",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome ci .",
+    "format": "biome format --write .",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:migrate": "pnpm --filter @omniop/db migrate",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "24.19.4",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
