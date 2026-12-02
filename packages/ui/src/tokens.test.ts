@@ -10,10 +10,11 @@ const AA_NON_TEXT = 3;
 describe.each(['dark', 'light'] as ThemeName[])('%s theme contrast', (theme) => {
   const t = tokens[theme];
   for (const background of ['bg', 'surface'] as const) {
-    it(`text, muted text and coloured text are AA on ${background}`, () => {
+    it(`every text colour is AA on ${background} (placeholders included)`, () => {
       for (const foreground of [
         'text',
         'textMuted',
+        'textFaint',
         'accentText',
         'successText',
         'warningText',
@@ -36,11 +37,10 @@ describe.each(['dark', 'light'] as ThemeName[])('%s theme contrast', (theme) => 
     expect(contrastRatio(t.text, t.selected)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it('focus ring, control borders and faint text reach 3:1', () => {
+  it('focus ring and control borders reach 3:1', () => {
     expect(contrastRatio(t.focus, t.bg)).toBeGreaterThanOrEqual(AA_NON_TEXT);
     expect(contrastRatio(t.focus, t.surface)).toBeGreaterThanOrEqual(AA_NON_TEXT);
     expect(contrastRatio(t.lineStrong, t.bg)).toBeGreaterThanOrEqual(AA_NON_TEXT);
-    expect(contrastRatio(t.textFaint, t.bg)).toBeGreaterThanOrEqual(AA_NON_TEXT);
   });
 
   it('agrees with the brand palette', () => {
