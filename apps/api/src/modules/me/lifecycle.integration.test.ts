@@ -2,6 +2,7 @@ import { createDatabase } from '@omniop/db';
 import { resetTestDatabase } from '@omniop/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, createHarness, uniqueEmail } from '../../testing/harness';
+import { appendMessage, createConversation, setFeedback } from '../chat/store';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -39,10 +40,38 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       [userId],
     );
 
-  it('exports drafts, consent history and sign-in methods, and no tokens', async () => {
+  /** A conversation with a rated reply, written through the chat store. */
+  async function chatAs(cookie: string, h: Harness, text: string) {
+    const me = (await h.get('/v1/me', cookie)).json();
+    const { rows } = await database.pool.query(
+      'select workspace_id from workspace_members where user_id = $1',
+      [me.user.id],
+    );
+    const workspaceId: string = rows[0].workspace_id;
+    const conversation = await createConversation(database.db, workspaceId, me.user.id, text);
+    await appendMessage(database.db, workspaceId, {
+      conversationId: conversation.id,
+      role: 'user',
+      content: text,
+      status: 'complete',
+    });
+    const reply = await appendMessage(database.db, workspaceId, {
+      conversationId: conversation.id,
+      role: 'assistant',
+      content: `Reply to ${text}`,
+      status: 'complete',
+    });
+    await setFeedback(database.db, workspaceId, me.user.id, reply.id, {
+      rating: 'up',
+      comment: null,
+    });
+  }
+
+  it('exports drafts, conversations, consent history and sign-in methods, and no tokens', async () => {
     const h = await createHarness(database);
     const ana = await invitedMember(h, await h.signInAs(ADMIN), 'exporter');
     await h.send('PUT', '/v1/drafts/welcome', { text: 'A tutoring marketplace' }, ana.cookie);
+    await chatAs(ana.cookie, h, 'Tutoring costs');
     await h.send('PATCH', '/v1/me/privacy', { usageLearning: true }, ana.cookie);
     await addGoogleAccount(ana.id);
 
@@ -55,6 +84,11 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
     const document = response.json();
     expect(document.account.email).toBe(ana.email);
     expect(document.workspaces[0].drafts[0].text).toBe('A tutoring marketplace');
+    expect(document.workspaces[0].conversations[0].messages[1]).toMatchObject({
+      content: 'Reply to Tutoring costs',
+      feedback: { rating: 'up' },
+    });
+    expect(document.aiUsage).toEqual([]);
     expect(document.privacy.history).toHaveLength(1);
     expect(document.waitlist.note).toBe("exporter's idea");
     expect(document.signInMethods.map((method: { provider: string }) => method.provider)).toContain(
@@ -93,6 +127,8 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
     const ben = await invitedMember(h, admin, 'stayer');
     await h.send('PUT', '/v1/drafts/welcome', { text: "Ana's idea" }, ana.cookie);
     await h.send('PUT', '/v1/drafts/welcome', { text: "Ben's idea" }, ben.cookie);
+    await chatAs(ana.cookie, h, "Ana's private chat");
+    await chatAs(ben.cookie, h, "Ben's chat");
     await h.send('PATCH', '/v1/me/privacy', { usageLearning: true }, ana.cookie);
     await addGoogleAccount(ana.id);
     // An unused sign-in code keyed by the address, requested from another client address.
@@ -127,6 +163,14 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       if (rows[0].n > 0) traces.push(`${table_name}.${column_name}`);
     }
     expect(traces).toEqual([]);
+    const { rows: anaChats } = await database.pool.query(
+      `select count(*)::int as n from messages where content like '%Ana''s private chat%'`,
+    );
+    expect(anaChats[0].n).toBe(0);
+    const { rows: benChats } = await database.pool.query(
+      `select count(*)::int as n from messages where content like '%Ben''s chat%'`,
+    );
+    expect(benChats[0].n).toBe(2);
     expect((await h.get('/v1/drafts/welcome', ben.cookie)).json().text).toBe("Ben's idea");
     await h.app.close();
   });
