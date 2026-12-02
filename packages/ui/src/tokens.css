@@ -1,0 +1,88 @@
+/*
+ * Omniop design tokens. Colours mirror src/tokens.ts exactly (enforced by a test that also checks
+ * WCAG contrast). Dark is the default theme; set data-theme="light" on <html> for light.
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --o-bg: #0a0a0b;
+  --o-surface: #141416;
+  --o-surface-raised: #1c1c1f;
+  --o-line: #26262a;
+  --o-line-strong: #646469;
+  --o-text: #ededeb;
+  --o-text-muted: #a1a1a6;
+  --o-text-faint: #727278;
+  --o-accent: #3df2a9;
+  --o-accent-text: #3df2a9;
+  --o-on-accent: #0a0a0b;
+  --o-focus: #3df2a9;
+  --o-success: #3df2a9;
+  --o-success-text: #3df2a9;
+  --o-warning: #f5c04a;
+  --o-warning-text: #f5c04a;
+  --o-danger: #ff7a70;
+  --o-danger-text: #ff7a70;
+  --o-info: #8ab8ff;
+  --o-info-text: #8ab8ff;
+  --o-shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --o-bg: #f7f7f4;
+  --o-surface: #ffffff;
+  --o-surface-raised: #efefea;
+  --o-line: #e3e3de;
+  --o-line-strong: #838389;
+  --o-text: #121214;
+  --o-text-muted: #55555b;
+  --o-text-faint: #808086;
+  --o-accent: #00a66b;
+  --o-accent-text: #00764c;
+  --o-on-accent: #0a0a0b;
+  --o-focus: #00764c;
+  --o-success: #00a66b;
+  --o-success-text: #00764c;
+  --o-warning: #e5a11a;
+  --o-warning-text: #7a5000;
+  --o-danger: #d92d20;
+  --o-danger-text: #b42318;
+  --o-info: #2456d9;
+  --o-info-text: #2456d9;
+  --o-shadow-pop: 0 12px 32px rgb(18 18 20 / 0.12);
+}
+
+:root {
+  /* Type: Host Grotesk for everything, Fragment Mono for labels and data. */
+  --o-font-sans:
+    var(--font-host-grotesk, "Host Grotesk"), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --o-font-mono:
+    var(--font-fragment-mono, "Fragment Mono"), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --o-text-label: 0.6875rem;
+  --o-text-sm: 0.84375rem;
+  --o-text-base: 0.96875rem;
+  --o-text-lede: 1.0625rem;
+  --o-text-lg: 1.25rem;
+  --o-text-xl: 1.625rem;
+  --o-text-display: clamp(2.5rem, 6.2vw, 4.75rem);
+  --o-tracking-display: -0.045em;
+  --o-tracking-heading: -0.03em;
+  --o-tracking-body: -0.01em;
+  --o-tracking-label: 0.16em;
+
+  /* Shape */
+  --o-radius-sm: 8px;
+  --o-radius-md: 12px;
+  --o-radius-lg: 16px;
+  --o-radius-xl: 24px;
+  --o-radius-pill: 999px;
+
+  /* Motion */
+  --o-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --o-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --o-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --o-duration-fast: 150ms;
+  --o-duration-base: 240ms;
+  --o-duration-slow: 400ms;
+}
