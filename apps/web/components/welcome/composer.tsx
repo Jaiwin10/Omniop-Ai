@@ -2,21 +2,24 @@
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { flyToCaret } from '../../lib/caret-flight';
-import { useDraft } from '../../lib/draft';
+import { useDraft, WELCOME_DRAFT_KEY } from '../../lib/draft';
 import { CARET_FLIGHT_DELAY_MS, currentEntranceMode, shouldAutofocus } from '../../lib/entrance';
 import { en } from '../../lib/i18n/en';
+import { useViewer } from '../viewer-provider';
 
 type Mode = 'plan' | 'chat';
 const MODES: Mode[] = ['plan', 'chat'];
-const DRAFT_KEY = 'omniop-draft';
 
 export function Composer() {
   const t = en.welcome;
   const id = useId();
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const [mode, setMode] = useState<Mode>('plan');
-  const [draft, setDraft] = useDraft(DRAFT_KEY);
+  const viewer = useViewer();
+  const signedIn = viewer.status === 'ready' && viewer.viewer !== null;
+  const [draft, setDraft] = useDraft(WELCOME_DRAFT_KEY, { signedIn });
   const [status, setStatus] = useState('');
+  const [offerWaitlist, setOfferWaitlist] = useState(false);
 
   // Grow with the text up to the CSS max height, then scroll inside.
   useEffect(() => {
@@ -52,7 +55,8 @@ export function Composer() {
       return;
     }
     // Planning and chat arrive in later builds; the draft stays saved on this device until then.
-    setStatus(t.pending[mode]);
+    setStatus(signedIn ? t.pendingSaved[mode] : t.pending[mode]);
+    setOfferWaitlist(!signedIn);
   }
 
   function onPromptKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -92,6 +96,7 @@ export function Composer() {
           onChange={(event) => {
             setDraft(event.target.value);
             if (status) setStatus('');
+            setOfferWaitlist(false);
           }}
           onKeyDown={onPromptKeyDown}
           className="block max-h-56 min-h-[3.5rem] w-full resize-none overflow-y-auto bg-transparent px-5 pt-4 pb-2 text-[1.0625rem] text-fg leading-relaxed caret-accent placeholder:text-faint focus:outline-none"
@@ -146,6 +151,14 @@ export function Composer() {
       >
         {status}
       </p>
+      {offerWaitlist && status ? (
+        <p className="-mt-1 mb-2 text-center text-muted text-sm">
+          {t.inviteOnly}{' '}
+          <a href="/waitlist" className="text-accent-fg underline underline-offset-4">
+            {t.joinWaitlist}
+          </a>
+        </p>
+      ) : null}
 
       <h2 id={`${id}-examples`} className="sr-only">
         {t.suggestionsLabel}

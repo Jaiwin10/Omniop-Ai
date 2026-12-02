@@ -1,7 +1,38 @@
+import { EmailSchema } from '@omniop/contracts';
 import { z } from 'zod';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 const positiveInt = z.coerce.number().int().positive();
+
+/**
+ * Used only when NODE_ENV is explicitly development or test, so local sessions survive restarts.
+ * Anywhere else (including a deployment that forgot NODE_ENV) a real secret is required.
+ */
+const DEVELOPMENT_AUTH_SECRET = 'omniop-development-auth-secret-never-use-in-production';
+
+/** An http(s) origin: scheme, host and optional port, nothing after it except one trailing slash. */
+const WebOrigin = z
+  .url({ protocol: /^https?$/ })
+  .refine((value) => {
+    const url = new URL(value);
+    return (url.pathname === '/' || url.pathname === '') && !url.search && !url.hash;
+  })
+  .transform((value) => new URL(value).origin);
+
+/** Comma-separated email addresses, normalized. */
+const EmailList = z.string().transform((value, ctx) => {
+  const emails: string[] = [];
+  for (const part of value.split(',')) {
+    if (part.trim() === '') continue;
+    const parsed = EmailSchema.safeParse(part);
+    if (!parsed.success) {
+      ctx.addIssue({ code: 'custom', message: 'invalid email' });
+      return z.NEVER;
+    }
+    emails.push(parsed.data);
+  }
+  return emails;
+});
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -9,7 +40,7 @@ const schema = z.object({
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\/.+/),
   API_HOST: z.string().min(1).default('0.0.0.0'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  WEB_ORIGIN: z.url().default('http://localhost:3000'),
+  WEB_ORIGIN: WebOrigin.default('http://localhost:3000'),
   AI_MONTHLY_HARD_LIMIT_USD: z
     .string()
     .regex(/^\d+(\.\d{1,2})?$/)
@@ -18,6 +49,13 @@ const schema = z.object({
   RATE_LIMIT_WINDOW_MS: positiveInt.default(60_000),
   READINESS_TIMEOUT_MS: positiveInt.default(2_000),
   WORKER_HEARTBEAT_CRON: z.string().min(1).default('*/5 * * * *'),
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  ADMIN_EMAILS: EmailList.optional(),
+  MAIL_TRANSPORT: z.enum(['dev', 'disabled']).optional(),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  GITHUB_CLIENT_ID: z.string().min(1).optional(),
+  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
 });
 
 type Variable = keyof typeof schema.shape;
@@ -29,16 +67,51 @@ const EXPECTATIONS: Record<Variable, string> = {
   DATABASE_URL: 'must be a postgres:// or postgresql:// connection string',
   API_HOST: 'must be a non-empty host name or address',
   API_PORT: 'must be an integer between 1 and 65535',
-  WEB_ORIGIN: 'must be an absolute URL',
+  WEB_ORIGIN: 'must be an http(s) origin without a path, for example https://omniop.example',
   AI_MONTHLY_HARD_LIMIT_USD:
     'must be a non-negative amount with at most two decimals (for example 10 or 12.50)',
   RATE_LIMIT_MAX: 'must be a positive integer',
   RATE_LIMIT_WINDOW_MS: 'must be a positive integer number of milliseconds',
   READINESS_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
   WORKER_HEARTBEAT_CRON: 'must be a non-empty cron expression',
+  BETTER_AUTH_SECRET: 'must be at least 32 characters (for example: openssl rand -base64 32)',
+  ADMIN_EMAILS: 'must be a comma-separated list of email addresses',
+  MAIL_TRANSPORT:
+    'must be dev or disabled; dev needs NODE_ENV set explicitly to development or test',
+  GOOGLE_CLIENT_ID: 'must be set together with GOOGLE_CLIENT_SECRET',
+  GOOGLE_CLIENT_SECRET: 'must be set together with GOOGLE_CLIENT_ID',
+  GITHUB_CLIENT_ID: 'must be set together with GITHUB_CLIENT_SECRET',
+  GITHUB_CLIENT_SECRET: 'must be set together with GITHUB_CLIENT_ID',
 };
 
+const OAUTH_PAIRS = [
+  ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+  ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET'],
+] as const;
+
+/**
+ * Development conveniences that weaken security (a public auth secret, a readable mailbox) apply
+ * only when NODE_ENV is explicitly development or test: forgetting NODE_ENV must fail safe.
+ */
+const isExplicitlyLocal = (input: Record<string, string>) =>
+  input.NODE_ENV === 'development' || input.NODE_ENV === 'test';
+
+/** Rules that span variables, checked on the raw input so every problem is reported at once. */
+function crossVariableProblems(input: Record<string, string>): Variable[] {
+  const problems: Variable[] = [];
+  const local = isExplicitlyLocal(input);
+  if (!local && input.BETTER_AUTH_SECRET === undefined) problems.push('BETTER_AUTH_SECRET');
+  if (!local && input.MAIL_TRANSPORT === 'dev') problems.push('MAIL_TRANSPORT');
+  for (const [id, secret] of OAUTH_PAIRS) {
+    if (input[id] !== undefined && input[secret] === undefined) problems.push(secret);
+    if (input[secret] !== undefined && input[id] === undefined) problems.push(id);
+  }
+  return problems;
+}
+
 export type LogLevel = (typeof LOG_LEVELS)[number];
+export type OAuthClient = { clientId: string; clientSecret: string };
+export type MailTransport = 'dev' | 'disabled';
 
 export type ServerEnv = {
   nodeEnv: 'development' | 'test' | 'production';
@@ -53,6 +126,14 @@ export type ServerEnv = {
   rateLimitWindowMs: number;
   readinessTimeoutMs: number;
   workerHeartbeatCron: string;
+  /** Signs sessions. A fixed development value outside production; required in production. */
+  betterAuthSecret: string;
+  /** Normalized addresses that may sign in without an invite and use the admin pages. */
+  adminEmails: string[];
+  /** `dev` keeps mail in an in-memory mailbox; `disabled` until a provider is approved. */
+  mailTransport: MailTransport;
+  /** Sign-in providers that are fully configured; absent means the button is not shown. */
+  oauth: { google?: OAuthClient; github?: OAuthClient };
 };
 
 export type EnvIssue = { variable: string; problem: string };
@@ -84,22 +165,28 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
   }
 
   const result = schema.safeParse(input);
+  const issues: EnvIssue[] = [];
+  const seen = new Set<Variable>();
+  const report = (variable: Variable) => {
+    if (seen.has(variable)) return;
+    seen.add(variable);
+    issues.push({
+      variable,
+      problem: input[variable] === undefined ? 'is required' : EXPECTATIONS[variable],
+    });
+  };
   if (!result.success) {
-    const seen = new Set<string>();
-    const issues: EnvIssue[] = [];
-    for (const issue of result.error.issues) {
-      const variable = String(issue.path[0]) as Variable;
-      if (seen.has(variable)) continue;
-      seen.add(variable);
-      issues.push({
-        variable,
-        problem: input[variable] === undefined ? 'is required' : EXPECTATIONS[variable],
-      });
-    }
-    throw new EnvValidationError(issues);
+    for (const issue of result.error.issues) report(String(issue.path[0]) as Variable);
   }
+  for (const variable of crossVariableProblems(input)) report(variable);
+  if (!result.success || issues.length > 0) throw new EnvValidationError(issues);
 
   const env = result.data;
+  const local = isExplicitlyLocal(input);
+  const oauthClient = (clientId?: string, clientSecret?: string): OAuthClient | undefined =>
+    clientId && clientSecret ? { clientId, clientSecret } : undefined;
+  const google = oauthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET);
+  const github = oauthClient(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET);
   return {
     nodeEnv: env.NODE_ENV,
     logLevel: env.LOG_LEVEL,
@@ -112,5 +199,38 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
     readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
     workerHeartbeatCron: env.WORKER_HEARTBEAT_CRON,
+    betterAuthSecret: env.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET,
+    adminEmails: env.ADMIN_EMAILS ?? [],
+    mailTransport: env.MAIL_TRANSPORT ?? (local ? 'dev' : 'disabled'),
+    oauth: { ...(google ? { google } : {}), ...(github ? { github } : {}) },
   };
+}
+
+export type DatabaseEnv = { databaseUrl: string; logLevel: LogLevel };
+
+const databaseSchema = schema.pick({ DATABASE_URL: true, LOG_LEVEL: true });
+
+/**
+ * Only what database tooling (migrations) needs. Unlike loadServerEnv it requires no app secrets,
+ * so a migration can run anywhere the database URL is known.
+ */
+export function loadDatabaseEnv(
+  source: Record<string, string | undefined> = process.env,
+): DatabaseEnv {
+  const input: Record<string, string> = {};
+  for (const variable of ['DATABASE_URL', 'LOG_LEVEL'] as const) {
+    const value = source[variable];
+    if (value !== undefined && value !== '') input[variable] = value;
+  }
+  const result = databaseSchema.safeParse(input);
+  if (!result.success) {
+    const variables = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
+    throw new EnvValidationError(
+      variables.map((variable) => ({
+        variable,
+        problem: input[variable] === undefined ? 'is required' : EXPECTATIONS[variable as Variable],
+      })),
+    );
+  }
+  return { databaseUrl: result.data.DATABASE_URL, logLevel: result.data.LOG_LEVEL };
 }

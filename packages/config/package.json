@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@omniop/contracts": "workspace:*",
     "zod": "catalog:"
   }
 }

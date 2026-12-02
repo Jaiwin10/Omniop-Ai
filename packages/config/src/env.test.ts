@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvValidationError, loadServerEnv } from './env';
+import { EnvValidationError, loadDatabaseEnv, loadServerEnv } from './env';
 
 const DATABASE_URL = 'postgres://u:p@localhost:5432/db';
 
@@ -15,7 +15,7 @@ function captureError(fn: () => unknown): EnvValidationError {
 
 describe('loadServerEnv', () => {
   it('applies defaults', () => {
-    const env = loadServerEnv({ DATABASE_URL });
+    const env = loadServerEnv({ DATABASE_URL, NODE_ENV: 'development' });
     expect(env.apiPort).toBe(4000);
     expect(env.aiMonthlyHardLimitUsd).toBe('10');
     expect(env.readinessTimeoutMs).toBe(2000);
@@ -47,10 +47,137 @@ describe('loadServerEnv', () => {
 
   it('accepts a decimal spending cap', () => {
     expect(
-      loadServerEnv({ DATABASE_URL, AI_MONTHLY_HARD_LIMIT_USD: '12.50' }).aiMonthlyHardLimitUsd,
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', AI_MONTHLY_HARD_LIMIT_USD: '12.50' })
+        .aiMonthlyHardLimitUsd,
     ).toBe('12.50');
-    expect(() => loadServerEnv({ DATABASE_URL, AI_MONTHLY_HARD_LIMIT_USD: 'abc' })).toThrow(
-      EnvValidationError,
+    expect(() =>
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', AI_MONTHLY_HARD_LIMIT_USD: 'abc' }),
+    ).toThrow(EnvValidationError);
+  });
+});
+
+describe('accounts and mail configuration', () => {
+  const PRODUCTION = {
+    DATABASE_URL,
+    NODE_ENV: 'production',
+    BETTER_AUTH_SECRET: 's'.repeat(32),
+  };
+
+  it('requires a strong auth secret in production', () => {
+    const missing = captureError(() => loadServerEnv({ DATABASE_URL, NODE_ENV: 'production' }));
+    expect(missing.issues).toContainEqual({
+      variable: 'BETTER_AUTH_SECRET',
+      problem: 'is required',
+    });
+    const short = captureError(() =>
+      loadServerEnv({ ...PRODUCTION, BETTER_AUTH_SECRET: 'x'.repeat(31) }),
     );
+    expect(short.issues.map((issue) => issue.variable)).toEqual(['BETTER_AUTH_SECRET']);
+    expect(short.message).not.toContain('x'.repeat(31));
+  });
+
+  it('uses one fixed development secret outside production', () => {
+    const development = loadServerEnv({ DATABASE_URL, NODE_ENV: 'development' });
+    expect(development.betterAuthSecret.length).toBeGreaterThanOrEqual(32);
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test' }).betterAuthSecret).toBe(
+      development.betterAuthSecret,
+    );
+    expect(loadServerEnv(PRODUCTION).betterAuthSecret).toBe('s'.repeat(32));
+  });
+
+  it('normalizes admin emails and rejects invalid ones without echoing them', () => {
+    expect(
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', ADMIN_EMAILS: ' Ana@X.com, b@y.io ' })
+        .adminEmails,
+    ).toEqual(['ana@x.com', 'b@y.io']);
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'development' }).adminEmails).toEqual([]);
+    const invalid = captureError(() =>
+      loadServerEnv({
+        DATABASE_URL,
+        NODE_ENV: 'development',
+        ADMIN_EMAILS: 'ana@x.com, not-an-email',
+      }),
+    );
+    expect(invalid.issues.map((issue) => issue.variable)).toEqual(['ADMIN_EMAILS']);
+    expect(invalid.message).not.toContain('not-an-email');
+  });
+
+  it('sends mail to the development mailbox, never in production', () => {
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'development' }).mailTransport).toBe('dev');
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test' }).mailTransport).toBe('dev');
+    expect(loadServerEnv(PRODUCTION).mailTransport).toBe('disabled');
+    const devInProduction = captureError(() =>
+      loadServerEnv({ ...PRODUCTION, MAIL_TRANSPORT: 'dev' }),
+    );
+    expect(devInProduction.issues.map((issue) => issue.variable)).toEqual(['MAIL_TRANSPORT']);
+  });
+
+  it('needs both halves of an OAuth client', () => {
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'development' }).oauth).toEqual({});
+    expect(
+      loadServerEnv({
+        DATABASE_URL,
+        NODE_ENV: 'development',
+        GITHUB_CLIENT_ID: 'id',
+        GITHUB_CLIENT_SECRET: 'secret',
+      }).oauth,
+    ).toEqual({ github: { clientId: 'id', clientSecret: 'secret' } });
+    const googleIdOnly = captureError(() =>
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', GOOGLE_CLIENT_ID: 'id' }),
+    );
+    expect(googleIdOnly.issues).toEqual([
+      { variable: 'GOOGLE_CLIENT_SECRET', problem: 'is required' },
+    ]);
+    const githubSecretOnly = captureError(() =>
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', GITHUB_CLIENT_SECRET: 'secret-only' }),
+    );
+    expect(githubSecretOnly.issues).toEqual([
+      { variable: 'GITHUB_CLIENT_ID', problem: 'is required' },
+    ]);
+    expect(githubSecretOnly.message).not.toContain('secret-only');
+  });
+
+  it('accepts only an http(s) origin as the web origin', () => {
+    expect(
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', WEB_ORIGIN: 'https://omniop.test/' })
+        .webOrigin,
+    ).toBe('https://omniop.test');
+    for (const value of ['ftp://x.test', 'https://omniop.test/app', 'javascript:alert(1)']) {
+      const error = captureError(() =>
+        loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', WEB_ORIGIN: value }),
+      );
+      expect(error.issues.map((issue) => issue.variable)).toEqual(['WEB_ORIGIN']);
+    }
+  });
+
+  it('without an explicit NODE_ENV, nothing falls back to the development secret or mailbox', () => {
+    // A deployment that forgets NODE_ENV must not sign sessions with the public development
+    // secret or publish sign-in codes through the development mailbox.
+    const missingSecret = captureError(() => loadServerEnv({ DATABASE_URL }));
+    expect(missingSecret.issues).toContainEqual({
+      variable: 'BETTER_AUTH_SECRET',
+      problem: 'is required',
+    });
+    const configured = loadServerEnv({ DATABASE_URL, BETTER_AUTH_SECRET: 's'.repeat(32) });
+    expect(configured.mailTransport).toBe('disabled');
+    const devMail = captureError(() =>
+      loadServerEnv({ DATABASE_URL, BETTER_AUTH_SECRET: 's'.repeat(32), MAIL_TRANSPORT: 'dev' }),
+    );
+    expect(devMail.issues.map((issue) => issue.variable)).toEqual(['MAIL_TRANSPORT']);
+  });
+});
+
+describe('loadDatabaseEnv', () => {
+  it('needs only the database URL, so migrations run without app secrets', () => {
+    expect(loadDatabaseEnv({ DATABASE_URL })).toEqual({
+      databaseUrl: DATABASE_URL,
+      logLevel: 'info',
+    });
+  });
+
+  it('rejects a bad database URL without echoing it', () => {
+    const error = captureError(() => loadDatabaseEnv({ DATABASE_URL: 'mysql://secret@x/db' }));
+    expect(error.issues.map((issue) => issue.variable)).toEqual(['DATABASE_URL']);
+    expect(error.message).not.toContain('secret@x');
   });
 });
