@@ -13,27 +13,27 @@ export default function WelcomePage() {
         <FocusMark animated className="welcome-mark size-14 text-fg sm:size-16 short:size-12" />
         <h1 className="mt-8 font-medium short:mt-5 text-[length:var(--o-text-display)] leading-[1.02] tracking-[-0.045em]">
           <span className="enter-line">
-            <span className="enter-mask" style={delay(0.42)}>
+            <span className="enter-mask" style={delay(0.3)}>
               {t.headlineLead}
             </span>
           </span>
           <span className="enter-line">
-            <span className="enter-mask text-muted" style={delay(0.62)}>
+            <span className="enter-mask text-muted" style={delay(0.45)}>
               {t.headlineTail}
             </span>
           </span>
         </h1>
         <p
           className="enter mx-auto mt-3 max-w-[33rem] text-[length:var(--o-text-lede)] text-muted leading-relaxed"
-          style={delay(0.82)}
+          style={delay(0.6)}
         >
           {t.lede}
         </p>
-        <div className="enter mt-8 flex w-full justify-center short:mt-6" style={delay(0.96)}>
+        <div className="enter mt-8 flex w-full justify-center short:mt-6" style={delay(0.7)}>
           <Composer />
         </div>
       </section>
-      <footer className="enter-fade px-4 pb-6 sm:px-10" style={delay(1.2)}>
+      <footer className="enter-fade px-4 pb-6 sm:px-10" style={delay(0.9)}>
         <ul className="mx-auto flex max-w-3xl flex-col items-center gap-2 text-muted text-sm sm:flex-row sm:justify-center sm:gap-8">
           {t.facts.map((fact) => (
             <li key={fact} className="flex items-center gap-2">

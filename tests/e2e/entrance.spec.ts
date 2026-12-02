@@ -45,3 +45,17 @@ test.describe('with reduced motion', () => {
     expect(moving).toEqual([]);
   });
 });
+
+test('the full entrance is choreographed to settle within 1.6 seconds', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-entrance', 'full');
+  // Deterministic: each animation's end time is its delay plus its duration.
+  const endTimes = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => a instanceof CSSAnimation)
+      .map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0)),
+  );
+  expect(endTimes.length).toBeGreaterThan(0);
+  expect(Math.max(...endTimes)).toBeLessThanOrEqual(1600);
+});

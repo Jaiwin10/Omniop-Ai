@@ -3,13 +3,12 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { flyToCaret } from '../../lib/caret-flight';
 import { useDraft } from '../../lib/draft';
-import { currentEntranceMode, shouldAutofocus } from '../../lib/entrance';
+import { CARET_FLIGHT_DELAY_MS, currentEntranceMode, shouldAutofocus } from '../../lib/entrance';
 import { en } from '../../lib/i18n/en';
 
 type Mode = 'plan' | 'chat';
 const MODES: Mode[] = ['plan', 'chat'];
 const DRAFT_KEY = 'omniop-draft';
-const FLIGHT_DELAY_MS = 1250; // after the mint point appears in the full entrance
 
 export function Composer() {
   const t = en.welcome;
@@ -42,7 +41,7 @@ export function Composer() {
       // Never steal focus from someone who has already started interacting.
       if (!dot || document.activeElement !== document.body) return;
       void flyToCaret(dot, prompt);
-    }, FLIGHT_DELAY_MS);
+    }, CARET_FLIGHT_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, []);
 

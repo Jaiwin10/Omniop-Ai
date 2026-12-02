@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FLIGHT_MS } from './caret-flight';
 import {
+  CARET_FLIGHT_DELAY_MS,
   ENTRANCE_INIT_SCRIPT,
   ENTRANCE_STORAGE_KEY,
   entranceMode,
+  FULL_ENTRANCE_MS,
   shouldAutofocus,
 } from './entrance';
 
@@ -24,6 +27,13 @@ describe('entranceMode', () => {
     expect(entranceMode({ visitedBefore: true, reducedMotion: false })).toBe('brief');
     expect(entranceMode({ visitedBefore: false, reducedMotion: true })).toBe('none');
     expect(entranceMode({ visitedBefore: true, reducedMotion: true })).toBe('none');
+  });
+});
+
+describe('entrance budget', () => {
+  it('lands the caret flight inside the 1.6 s first-visit choreography', () => {
+    expect(FULL_ENTRANCE_MS).toBe(1600);
+    expect(CARET_FLIGHT_DELAY_MS + FLIGHT_MS).toBeLessThanOrEqual(FULL_ENTRANCE_MS);
   });
 });
 
