@@ -6,8 +6,17 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['{apps,packages}/*/src/**/*.test.{ts,tsx}', 'apps/web/lib/**/*.test.ts'],
+          include: ['{apps,packages}/*/src/**/*.test.{ts,tsx}'],
           exclude: [...configDefaults.exclude, '**/*.integration.test.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'ui',
+          environment: 'jsdom',
+          include: ['apps/web/**/*.test.{ts,tsx}'],
+          exclude: [...configDefaults.exclude, '**/.next/**'],
+          setupFiles: ['./apps/web/test/setup.ts'],
         },
       },
       {

@@ -1,16 +1,50 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { Fragment_Mono, Host_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { SiteHeader } from '../components/site-header';
+import { en } from '../lib/i18n/en';
+import { THEME_INIT_SCRIPT } from '../lib/theme';
 import './globals.css';
 
+const sans = Host_Grotesk({ subsets: ['latin'], variable: '--font-host-grotesk', display: 'swap' });
+const mono = Fragment_Mono({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-fragment-mono',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'Omniop AI',
-  description: 'The intelligence behind your AI stack.',
+  title: { default: en.meta.title, template: en.meta.titleTemplate },
+  description: en.meta.description,
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0A0A0B' },
+    { media: '(prefers-color-scheme: light)', color: '#F7F7F4' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html
+      lang="en"
+      data-theme="dark"
+      className={`${sans.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static, first-party script that prevents a theme flash */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body>
+        <a className="skip-link" href="#main">
+          {en.a11y.skipToContent}
+        </a>
+        <SiteHeader />
+        <main id="main">{children}</main>
+      </body>
     </html>
   );
 }
