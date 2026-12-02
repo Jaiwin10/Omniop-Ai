@@ -232,6 +232,15 @@ importers:
         specifier: 4.23.15
         version: 4.23.15
 
+  packages/mail:
+    dependencies:
+      '@omniop/brand':
+        specifier: workspace:*
+        version: link:../brand
+      '@omniop/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+
   packages/observability:
     dependencies:
       pino:
