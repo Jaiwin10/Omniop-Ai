@@ -82,7 +82,11 @@ export function useDraft(
       if (pending.current) window.clearTimeout(pending.current.timer);
       const timer = window.setTimeout(() => {
         pending.current = null;
-        void apiRequest(path, { method: 'PUT', json: { text: next } });
+        // If the workspace cannot be reached, keep the text on this device rather than lose it;
+        // the next load moves it into the workspace.
+        void apiRequest(path, { method: 'PUT', json: { text: next } }).then((result) => {
+          if (!result.ok) writeStorage(key, next);
+        });
       }, SAVE_DELAY_MS);
       pending.current = { timer, text: next };
     },

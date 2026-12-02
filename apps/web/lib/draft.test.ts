@@ -81,4 +81,17 @@ describe('useDraft when signed in', () => {
     ]);
     expect(window.localStorage.getItem('omniop-draft')).toBeNull();
   });
+
+  it('keeps an edit on this device when the workspace cannot be reached', async () => {
+    const { calls } = stubFetch({
+      [`GET ${PATH}`]: { status: 200, body: saved('') },
+      [`PUT ${PATH}`]: { status: 503, body: {} },
+    });
+    const { result } = renderHook(() => useDraft('omniop-draft', { signedIn: true }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => result.current[1]('Written while offline'));
+    await waitFor(() =>
+      expect(window.localStorage.getItem('omniop-draft')).toBe('Written while offline'),
+    );
+  });
 });

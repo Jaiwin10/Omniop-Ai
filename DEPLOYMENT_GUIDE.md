@@ -6,7 +6,7 @@ Every command below was run and verified on 2026-12-02 (Ubuntu 24.04, Node 22.23
 **Prerequisites:** Node.js ≥ 22.12 (24 recommended, see `.nvmrc`), pnpm 10.28 (`npm install -g pnpm@10.28.0`), and PostgreSQL 16+ with pgvector.
 
 1. **Database.** On Debian/Ubuntu, run `./scripts/dev-db.sh`. It's idempotent: it installs PostgreSQL 16 + pgvector if missing, starts the cluster, creates role `omniop` and databases `omniop_dev` / `omniop_test`, and prints the connection strings. Elsewhere, install PostgreSQL with pgvector, create the same role and databases, and run `CREATE EXTENSION vector;` in each as a superuser.
-2. **Environment.** Create `.env` in the repository root (git-ignored) with at least `DATABASE_URL=<the omniop_dev URL printed by dev-db.sh>`. All variables are documented in `.env.example`; everything except `DATABASE_URL` has a safe default.
+2. **Environment.** Create `.env` in the repository root (git-ignored) with at least `NODE_ENV=development` and `DATABASE_URL=<the omniop_dev URL printed by dev-db.sh>`. Development conveniences (a fixed auth secret, the development mailbox) apply only when `NODE_ENV` is explicitly `development` or `test`; anywhere else `BETTER_AUTH_SECRET` is required and email is off until a provider is configured. All variables are documented in `.env.example`; everything except `DATABASE_URL` has a safe default.
 3. **Install:** `pnpm install`
 4. **Migrate:** `DATABASE_URL=<omniop_dev URL> pnpm db:migrate`
 5. **Run everything:** `pnpm dev` starts the web app (http://localhost:3000), the API (http://localhost:4000) and the worker, each reloading on change. The web app proxies `/api/*` to the API.
