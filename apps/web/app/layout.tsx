@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import { Fragment_Mono, Host_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { SiteHeader } from '../components/site-header';
+import { ENTRANCE_INIT_SCRIPT } from '../lib/entrance';
 import { en } from '../lib/i18n/en';
 import { THEME_INIT_SCRIPT } from '../lib/theme';
 import './globals.css';
+import './entrance.css';
 
 const sans = Host_Grotesk({ subsets: ['latin'], variable: '--font-host-grotesk', display: 'swap' });
 const mono = Fragment_Mono({
@@ -35,8 +37,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static, first-party script that prevents a theme flash */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static first-party script: theme and entrance mode applied before first paint */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + ENTRANCE_INIT_SCRIPT }} />
       </head>
       <body>
         <a className="skip-link" href="#main">
