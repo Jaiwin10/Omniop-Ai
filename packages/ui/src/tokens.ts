@@ -6,6 +6,8 @@ export type ThemeTokens = {
   bg: string;
   surface: string;
   surfaceRaised: string;
+  /** A selected option in a segmented control: sits above its surfaceRaised track. */
+  selected: string;
   line: string;
   lineStrong: string;
   text: string;
@@ -32,6 +34,7 @@ export const tokens: Record<ThemeName, ThemeTokens> = {
     bg: '#0A0A0B',
     surface: '#141416',
     surfaceRaised: '#1C1C1F',
+    selected: '#2A2A2E',
     line: '#26262A',
     lineStrong: '#646469',
     text: '#EDEDEB',
@@ -54,6 +57,7 @@ export const tokens: Record<ThemeName, ThemeTokens> = {
     bg: '#F7F7F4',
     surface: '#FFFFFF',
     surfaceRaised: '#EFEFEA',
+    selected: '#FFFFFF',
     line: '#E3E3DE',
     lineStrong: '#838389',
     text: '#121214',
