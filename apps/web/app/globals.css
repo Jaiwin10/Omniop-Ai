@@ -1,0 +1,23 @@
+html,
+body {
+  background: #0a0a0a;
+  color: #f2f2f2;
+}
+
+/* Foundation shell only: the design system arrives in Slice 1. */
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+.tagline,
+.status-label {
+  color: #9a9a9a;
+}
