@@ -7,12 +7,13 @@ import { getViewer } from '../../lib/server-session';
 
 export const metadata: Metadata = { title: en.auth.title };
 
-type SearchParams = Promise<{ next?: string; email?: string; error?: string }>;
+type SearchParams = Promise<{ next?: string; email?: string; error?: string; reauth?: string }>;
 
 export default async function SignInPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const next = safeNext(params.next);
-  if (await getViewer()) redirect(next);
+  // reauth: a signed-in person proving it's them again (e.g. before deleting their account).
+  if (!params.reauth && (await getViewer())) redirect(next);
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-12">
       <section aria-labelledby="sign-in-title" className="w-full max-w-sm">

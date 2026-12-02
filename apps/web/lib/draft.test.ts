@@ -1,5 +1,6 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubFetch } from '../test/fetch-stub';
 import { useDraft } from './draft';
 
 afterEach(() => vi.restoreAllMocks());
@@ -23,5 +24,61 @@ describe('useDraft', () => {
     const { result } = renderHook(() => useDraft('omniop-draft'));
     act(() => result.current[1]('Still here'));
     expect(result.current[0]).toBe('Still here');
+  });
+});
+
+describe('useDraft when signed in', () => {
+  const PATH = '/api/v1/drafts/omniop-draft';
+  const saved = (text: string) => ({ key: 'omniop-draft', text, updatedAt: null });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('moves a draft from this device into the workspace once, then forgets the device copy', async () => {
+    window.localStorage.setItem('omniop-draft', 'My device idea');
+    const { calls } = stubFetch({
+      [`GET ${PATH}`]: { status: 200, body: saved('') },
+      [`PUT ${PATH}`]: { status: 200, body: saved('My device idea') },
+    });
+    const { result } = renderHook(() => useDraft('omniop-draft', { signedIn: true }));
+    await waitFor(() => expect(result.current[0]).toBe('My device idea'));
+    await waitFor(() =>
+      expect(calls.filter((call) => call.method === 'PUT')).toEqual([
+        { method: 'PUT', path: PATH, body: { text: 'My device idea' } },
+      ]),
+    );
+    expect(window.localStorage.getItem('omniop-draft')).toBe('');
+  });
+
+  it('shows the workspace draft and keeps nothing on this device', async () => {
+    window.localStorage.setItem('omniop-draft', 'Old device text');
+    stubFetch({ [`GET ${PATH}`]: { status: 200, body: saved('From my workspace') } });
+    const { result } = renderHook(() => useDraft('omniop-draft', { signedIn: true }));
+    await waitFor(() => expect(result.current[0]).toBe('From my workspace'));
+    expect(window.localStorage.getItem('omniop-draft')).toBe('');
+  });
+
+  it('saves edits to the workspace after a quiet pause, not on every keystroke', async () => {
+    const { calls } = stubFetch({
+      [`GET ${PATH}`]: { status: 200, body: saved('') },
+      [`PUT ${PATH}`]: { status: 200, body: saved('ab') },
+    });
+    const { result } = renderHook(() => useDraft('omniop-draft', { signedIn: true }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    vi.useFakeTimers();
+    act(() => {
+      result.current[1]('a');
+      result.current[1]('ab');
+    });
+    expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(0);
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([
+      { text: 'ab' },
+    ]);
+    expect(window.localStorage.getItem('omniop-draft')).toBeNull();
   });
 });
