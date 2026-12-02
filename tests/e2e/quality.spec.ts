@@ -17,6 +17,14 @@ const useStoredTheme = (page: Page, theme: (typeof THEMES)[number]) =>
     }
   }, theme);
 
+/** Opens a page and waits for the brand fonts, so layout is measured with the real text metrics. */
+async function openSettled(page: Page, path = '/') {
+  await page.goto(path);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
 test.describe('accessibility', () => {
   // People read the resting page; reduced motion shows it at once, so contrast is measured settled.
   test.use({ reducedMotion: 'reduce' });
@@ -71,10 +79,16 @@ for (const theme of THEMES) {
 
 for (const size of SIZES) {
   test.describe(`${size.name} ${size.viewport.width}×${size.viewport.height}`, () => {
-    test.use({ viewport: size.viewport, hasTouch: size.touch, isMobile: size.touch });
+    // Layout is measured at rest: reduced motion means no entrance transforms are in flight.
+    test.use({
+      viewport: size.viewport,
+      hasTouch: size.touch,
+      isMobile: size.touch,
+      reducedMotion: 'reduce',
+    });
 
     test('nothing scrolls sideways, even with a very long prompt', async ({ page }) => {
-      await page.goto('/');
+      await openSettled(page);
       await page
         .getByRole('textbox')
         .fill(`${'https://example.com/a-long-link-without-any-spaces'.repeat(12)} `.repeat(4));
@@ -86,7 +100,7 @@ for (const size of SIZES) {
 
     if (size.touch) {
       test('every control is at least 44px in both directions', async ({ page }) => {
-        await page.goto('/');
+        await openSettled(page);
         const small = await page.evaluate(() =>
           [...document.querySelectorAll('a, button, textarea, label:has(> input)')]
             .filter((el) => el.checkVisibility())
@@ -103,7 +117,7 @@ for (const size of SIZES) {
 
     if (size.name !== 'phone') {
       test('the welcome screen fits the viewport without a stray scrollbar', async ({ page }) => {
-        await page.goto('/');
+        await openSettled(page);
         const extra = await page.evaluate(
           () => document.documentElement.scrollHeight - window.innerHeight,
         );
@@ -119,10 +133,10 @@ for (const viewport of [
   { width: 1440, height: 789 },
 ]) {
   test.describe(`laptop ${viewport.width}×${viewport.height}`, () => {
-    test.use({ viewport });
+    test.use({ viewport, reducedMotion: 'reduce' });
 
     test('the prompt and its examples are above the fold', async ({ page }) => {
-      await page.goto('/');
+      await openSettled(page);
       const examples = await page.getByRole('list', { name: 'Try an example' }).boundingBox();
       expect(examples).not.toBeNull();
       expect((examples?.y ?? 0) + (examples?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
