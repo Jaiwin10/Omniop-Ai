@@ -71,6 +71,9 @@ importers:
       '@omniop/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@omniop/intelligence':
+        specifier: workspace:*
+        version: link:../../packages/intelligence
       '@omniop/mail':
         specifier: workspace:*
         version: link:../../packages/mail

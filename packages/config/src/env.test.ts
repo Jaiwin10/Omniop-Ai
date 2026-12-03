@@ -191,6 +191,7 @@ describe('AI configuration', () => {
     expect(env.geminiApiKey).toBeUndefined();
     expect(env.aiUserDailyLimitUsd).toBe('0.50');
     expect(env.aiChatDailyMessages).toBe(200);
+    expect(env.aiExtractionDaily).toBe(30);
   });
 
   it('reads the Gemini key and the limits', () => {

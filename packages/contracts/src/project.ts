@@ -110,3 +110,34 @@ export const Answer = z.object({
   skip: z.literal(true).optional(),
 });
 export type Answer = z.infer<typeof Answer>;
+
+export const CreateProjectRequest = z.object({ description: z.string().trim().min(1).max(20_000) });
+export const UpdateBriefRequest = z.object({ brief: ProjectBrief });
+export const AnswersRequest = z.object({ answers: z.array(Answer).max(5) });
+
+export const ProjectSummary = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  status: z.enum(['draft', 'confirmed']),
+  updatedAt: z.iso.datetime(),
+});
+export const ProjectList = z.object({ projects: z.array(ProjectSummary) });
+
+/** A project as the intake screen shows it: the latest brief, open questions and components. */
+export const ProjectView = z.object({
+  project: z.object({
+    id: z.uuid(),
+    title: z.string(),
+    description: z.string(),
+    status: z.enum(['draft', 'confirmed']),
+    version: z.number().int(),
+    source: z.enum(['extracted', 'answered', 'edited']),
+    conversationId: z.uuid().nullable(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  }),
+  brief: ProjectBrief,
+  questions: z.array(Question),
+  components: z.array(Component),
+});
+export type ProjectView = z.infer<typeof ProjectView>;
