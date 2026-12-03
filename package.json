@@ -19,7 +19,8 @@
     "test:e2e": "playwright test",
     "db:migrate": "pnpm --filter @omniop/db migrate",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "registry:ingest": "pnpm --filter @omniop/worker registry:ingest"
+    "registry:ingest": "pnpm --filter @omniop/worker registry:ingest",
+    "registry:refresh": "pnpm --filter @omniop/worker registry:refresh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

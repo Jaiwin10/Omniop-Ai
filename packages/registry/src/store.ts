@@ -9,6 +9,7 @@ import {
 } from '@omniop/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { SourceInfo } from './catalog';
+import { refreshCurrent } from './current';
 import { diffObservations, type IncomingValue, valueKey } from './diff';
 import { type SourceValue, valuesDisagree } from './disputes';
 import type { Field, SourceRecord } from './fields';
@@ -115,7 +116,9 @@ export async function applyRun(
           .set({ lastConfirmedAt: now })
           .where(inArray(registryObservations.id, batch));
       }
-      const disputes = await refreshDisputes(tx, [...new Set(offeringIds.values())], now);
+      const touched = [...new Set(offeringIds.values())];
+      const disputes = await refreshDisputes(tx, touched, now);
+      await refreshCurrent(tx, touched, now);
       return {
         offerings: offeringIds.size,
         inserted: inserts.length,

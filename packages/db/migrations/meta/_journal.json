@@ -36,6 +36,13 @@
       "when": 1796241748010,
       "tag": "0004_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796257352062,
+      "tag": "0005_registry_current",
+      "breakpoints": true
     }
   ]
 }

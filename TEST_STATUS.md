@@ -2,6 +2,32 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 5 · Model Explorer (2026-12-03): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 320 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages) |
+| Unit and component tests | `pnpm test` | **300/300 pass**, 1 skipped (opt-in live test), 62 files |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **109/109 pass** (20 files) |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **58/58 pass** in Chromium against production builds (adds models 2 and quality for `/models`, a model page and comparison) |
+| Production builds | `pnpm build` | Pass: API 142.5 KB, worker 67.2 KB, web with `/models`, `/models/[provider]/[...model]`, `/models/compare` |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the one moderate advisory is unchanged (KI-26) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `df56cfc`, the whole slice (run 47005931360, both jobs) |
+
+### Live data (omniop_dev, 2026-12-03)
+- New fields from a live ingestion: modalities, tool use, reasoning and open weights for 9,813 offerings; release date 9,774; knowledge cut-off 5,281; retirement date 310 (LiteLLM). Overnight source changes opened 3 new price disagreements.
+- Current values: full rebuild of 116,019 values in 5.2 s (single-source 114,984, agreed 860, disputed 175); a live models.dev run including the refresh takes 8.5 s.
+- Explorer queries over 10,788 offerings: 32–115 ms. A "max input price USD 1" filter hides and counts 505 models whose price is disputed or not listed.
+
+### What the tests prove
+- **Honesty:** every value shows Verified, Agreed, One source, Sources disagree or Not listed (never zero), staleness in days, and each source's value with first-seen and confirmed dates; disputed values show both sources without a click; no ranking words appear on comparison.
+- **Filters:** numeric filters admit only usable values and count what they hid; retired models (deprecated or past retirement date) are hidden unless included; search is case-insensitive; sorting puts missing values last; filters live in the URL.
+- **Data:** a malformed source value drops that field only; admin-checked values must use stored forms; current values refresh with every run and dispute resolution in the same transaction and a full rebuild reproduces them; model keys containing slashes round-trip through URLs and the API.
+- **Web:** `/models`, a model page and comparison have no serious axe violations in either theme, no sideways scroll at 390/768/1440 and 44 px targets on touch.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: duplicate table-plus-card markup that repeated every link for screen readers; 20 px checkboxes and name links (now 44 px targets); "1 models"; filters filling a phone's first screen; disputed values hidden behind a click. The e2e run exposed KI-39 (one shared per-address API limit behind the web proxy), escalated to before the first invited users.
+
 ## Slice 4 · Provider layer, spend guard & chat (2026-12-03): passing
 | Check | Command | Result |
 |---|---|---|

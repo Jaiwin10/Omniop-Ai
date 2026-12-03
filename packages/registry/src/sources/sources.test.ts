@@ -98,3 +98,51 @@ describe('parseLiteLlm', () => {
     expect(result.skipped).toBe(1);
   });
 });
+
+describe('capability and lifecycle fields', () => {
+  it('models.dev gives release, knowledge, modalities and capabilities', () => {
+    const { records } = parseModelsDev(fixture('models-dev.json'));
+    expect(find(records, 'google', 'gemini-2.5-flash')?.values).toMatchObject({
+      release_date: '2025-06-17',
+      knowledge_cutoff: '2025-01',
+      input_modalities: 'audio,image,pdf,text,video',
+      output_modalities: 'text',
+      tool_call: 'true',
+      reasoning: 'true',
+      open_weights: 'false',
+    });
+  });
+
+  it('a malformed value is left out for that field only, and modalities are normalized', () => {
+    const { records, skipped } = parseModelsDev({
+      acme: {
+        name: 'Acme',
+        models: {
+          'acme-1': {
+            name: 'Acme 1',
+            release_date: 'June 2025',
+            knowledge: '2024-13',
+            tool_call: 'yes',
+            modalities: { input: ['Text', 'IMAGE', 'hologram', 'text'], output: ['text'] },
+            cost: { input: 1, output: 2 },
+          },
+        },
+      },
+    });
+    expect(skipped).toBe(0);
+    const values = find(records, 'acme', 'acme-1')?.values ?? {};
+    expect(values.release_date).toBeUndefined();
+    expect(values.knowledge_cutoff).toBeUndefined();
+    expect(values.tool_call).toBeUndefined();
+    expect(values.input_modalities).toBe('hologram,image,text');
+    expect(values.input_price).toBe('1');
+  });
+
+  it('LiteLLM gives retirement dates and no capabilities', () => {
+    const { records } = parseLiteLlm(fixture('litellm.json'));
+    const flash = find(records, 'google', 'gemini-2.5-flash')?.values ?? {};
+    expect(flash.retirement_date).toBe('2026-12-01');
+    expect(flash.tool_call).toBeUndefined();
+    expect(flash.input_modalities).toBeUndefined();
+  });
+});

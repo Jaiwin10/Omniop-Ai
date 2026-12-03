@@ -51,7 +51,7 @@ export async function resetRegistryTables(databaseUrl: string): Promise<void> {
   const { pool, close } = createDatabase(databaseUrl, { max: 1 });
   try {
     await pool.query(
-      'truncate registry_disputes, registry_observations, registry_runs, registry_offerings, registry_providers, registry_sources',
+      'truncate registry_current, registry_disputes, registry_observations, registry_runs, registry_offerings, registry_providers, registry_sources',
     );
   } finally {
     await close();
