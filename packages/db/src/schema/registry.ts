@@ -2,8 +2,11 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  integer,
   jsonb,
+  numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -126,5 +129,32 @@ export const registryDisputes = pgTable(
       .on(table.offeringId, table.field)
       .where(sql`${table.status} = 'open'`),
     check('registry_disputes_status_check', sql`${table.status} in ('open', 'resolved')`),
+  ],
+);
+
+/**
+ * Derived, rebuildable: each offering's resolved value per field (from its latest observations),
+ * so the explorer can filter and sort in SQL. `number` is set for prices and token counts only
+ * when the value is usable (verified, agreed or single-source); disputed and unknown stay null.
+ */
+export const registryCurrent = pgTable(
+  'registry_current',
+  {
+    offeringId: uuid('offering_id')
+      .notNull()
+      .references(() => registryOfferings.id, { onDelete: 'cascade' }),
+    field: text('field').notNull(),
+    value: text('value'),
+    number: numeric('number'),
+    status: text('status', {
+      enum: ['verified', 'agreed', 'single-source', 'disputed', 'unknown'],
+    }).notNull(),
+    lastConfirmedAt: at('last_confirmed_at').notNull(),
+    sources: integer('sources').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.offeringId, table.field] }),
+    index('registry_current_field_number_idx').on(table.field, table.number),
+    index('registry_current_field_value_idx').on(table.field, table.value),
   ],
 );

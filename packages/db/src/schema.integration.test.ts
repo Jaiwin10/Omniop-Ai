@@ -23,6 +23,7 @@ const GLOBAL_TABLES = [
   'registry_runs',
   'registry_observations',
   'registry_disputes',
+  'registry_current',
   // AI spend (Slice 4): the budget ledger must outlive accounts (deleting one never refunds the cap).
   'ai_spend_ledger',
   'app_settings',
@@ -63,7 +64,9 @@ describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test databas
       scoped.some((c) => c.table_name === name && c.is_nullable === 'NO' && c.data_type === 'uuid');
     const names = tables.map((t) => t.table_name);
     expect(names).toContain('drafts');
-    expect(names).toEqual(expect.arrayContaining(['ai_spend_ledger', 'app_settings']));
+    expect(names).toEqual(
+      expect.arrayContaining(['ai_spend_ledger', 'app_settings', 'registry_current']),
+    );
     for (const chat of ['conversations', 'messages', 'message_feedback']) {
       expect(isScoped(chat), chat).toBe(true);
     }
