@@ -5,6 +5,8 @@ import { flyToCaret } from '../../lib/caret-flight';
 import { useDraft, WELCOME_DRAFT_KEY } from '../../lib/draft';
 import { CARET_FLIGHT_DELAY_MS, currentEntranceMode, shouldAutofocus } from '../../lib/entrance';
 import { en } from '../../lib/i18n/en';
+import { goTo } from '../../lib/navigate';
+import { PENDING_CHAT_KEY } from '../chat/chat-view';
 import { useViewer } from '../viewer-provider';
 
 type Mode = 'plan' | 'chat';
@@ -54,7 +56,18 @@ export function Composer() {
       promptRef.current?.focus();
       return;
     }
-    // Planning and chat arrive in later builds; the draft stays saved on this device until then.
+    if (mode === 'chat' && signedIn) {
+      // The question moves into a new conversation (via session storage, never the URL).
+      try {
+        window.sessionStorage.setItem(PENDING_CHAT_KEY, draft.trim());
+        setDraft('');
+        goTo('/chat');
+        return;
+      } catch {
+        // Without session storage, fall through to the honest status below.
+      }
+    }
+    // Planning arrives in a later build; the draft stays saved until then.
     setStatus(signedIn ? t.pendingSaved[mode] : t.pending[mode]);
     setOfferWaitlist(!signedIn);
   }

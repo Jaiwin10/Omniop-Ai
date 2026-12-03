@@ -26,7 +26,16 @@ const database = createDatabase(env.databaseUrl, {
 });
 /** Configuration only accepts the fake provider in development and tests. */
 function chatProvider(): ModelProvider | null {
-  if (env.aiProvider === 'fake') return createFakeProvider();
+  if (env.aiProvider === 'fake') {
+    // Word by word with a visible pause, so streaming, Stop and the proxy can be seen working.
+    return createFakeProvider({
+      delayMs: 250,
+      script: (request) => {
+        const last = request.turns.filter((turn) => turn.role === 'user').at(-1)?.text ?? '';
+        return { deltas: `You said: ${last}`.split(/(?<= )/) };
+      },
+    });
+  }
   return env.geminiApiKey ? createGeminiProvider({ apiKey: env.geminiApiKey }) : null;
 }
 

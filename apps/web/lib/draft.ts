@@ -20,6 +20,8 @@ export function useDraft(
   const path = `/v1/drafts/${key}`;
   const [value, setValue] = useState('');
   const pending = useRef<{ timer: number; text: string } | null>(null);
+  /** Set once the person types: a draft that arrives later must not overwrite their words. */
+  const edited = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -28,7 +30,7 @@ export function useDraft(
       if (local) setValue(local);
     } else {
       void apiRequest(path, {}, DraftResponse).then(async (result) => {
-        if (!active) return;
+        if (!active || edited.current) return;
         if (!result.ok) {
           // The workspace is unreachable: keep showing the device copy rather than nothing.
           if (local) setValue(local);
@@ -74,6 +76,7 @@ export function useDraft(
 
   const update = useCallback(
     (next: string) => {
+      edited.current = true;
       setValue(next);
       if (!signedIn) {
         writeStorage(key, next);
