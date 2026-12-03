@@ -51,4 +51,6 @@
 | KI-47 | Open-weight (privacy-first) options price the model through a hosted provider and exclude self-hosting cost | The estimate for running it yourself is incomplete | Add hosting cost from sourced GPU or serverless prices in Unit Economics (Slice 8) |
 | KI-48 | Embedding, OCR and speech services are not yet in the registry as separate offerings | Semantic search and similar needs appear as gaps ("No priced option yet", "Not estimated"); the option total excludes them | Ingest a sourced catalog for these services, then price them like models |
 | KI-49 | Blueprint graphs use four node kinds and three edge kinds (app, component, model, provider; depends on, calls, costs through) | Data stores, external APIs and "replaces" links from the original plan are not drawn yet | Add them when Unit Economics and Build Handoff need them |
+| KI-50 | Unit economics has no development-spend range and no calibration against actual bills | Costs of building with AI, and how close estimates are to real invoices, are not shown | Add opt-in actuals (people enter their real monthly bill) and a development range with its low-confidence assumptions named |
+| KI-51 | Business figures and results are in USD only | People pricing in other currencies must convert themselves | Add currency with a sourced, dated exchange rate |
 
