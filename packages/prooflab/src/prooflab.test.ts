@@ -137,6 +137,8 @@ describe('summarize', () => {
           status: 'failed',
           errorKind: 'rate_limited',
           costUsd: '0.000000000',
+          inputTokens: 0,
+          outputTokens: 0,
           attempts: 2,
           latencyMs: null,
           output: null,
