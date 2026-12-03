@@ -59,6 +59,29 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await page.reload();
   await expect(page.getByText('Confirmed · v3')).toBeVisible();
 
+  // Architecture options from the registry: a rule per option, estimates and evidence links.
+  const options = page.getByRole('region', { name: 'Architecture options' });
+  await options.getByRole('button', { name: 'Design architecture options' }).click();
+  await expect(options.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.getByText('estimate').first()).toBeVisible();
+  await expect(options.getByRole('list', { name: 'Connections' })).toBeVisible();
+  const model = options.locator('a[href^="/models/"]').first();
+  await expect(model).toBeVisible();
+  const designed = await new AxeBuilder({ page })
+    .include('#project-blueprint ~ *')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(
+    designed.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+  // On a phone the page never scrolls sideways; the diagram scrolls inside its own box.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await options.screenshot({ path: 'test-results/blueprint-phone.png' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await expect(options.getByText('Design 1, from requirements v3.')).toBeVisible();
+
   // The linked conversation carries the description and what Omniop understood.
   await page.getByRole('link', { name: 'Discuss in chat' }).click();
   await expect(page.getByText(/Here's what I understood/)).toBeVisible();

@@ -114,6 +114,10 @@ describe('buildBlueprint', () => {
     });
     expect(bp.options).toHaveLength(1);
     expect(bp.options[0]?.profiles).toEqual(['cheapest', 'balanced', 'capable']);
+    // The merged option still says, in words, every rule it satisfies.
+    expect(bp.options[0]?.criterion).toMatch(
+      /^The same models win under every rule here: Lowest estimated.*reasoning mode.*Largest context window/s,
+    );
   });
 
   it('lists every assumption with its origin', () => {
