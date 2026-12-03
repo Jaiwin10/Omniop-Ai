@@ -7,7 +7,7 @@ import { apiRequest } from '../lib/api';
 export type ViewerState = { status: 'loading' } | { status: 'ready'; viewer: MeResponse | null };
 
 // Without a provider (e.g. a component rendered on its own), nobody is signed in.
-const ViewerContext = createContext<ViewerState>({ status: 'ready', viewer: null });
+export const ViewerContext = createContext<ViewerState>({ status: 'ready', viewer: null });
 
 /** Asks once per page who is viewing and shares the answer (header menu, welcome prompt). */
 export function ViewerProvider({ children }: { children: ReactNode }) {

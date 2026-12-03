@@ -108,7 +108,7 @@ function AssistantMessage({ message, isLast, streaming, onCopy, onRegenerate, on
   return (
     <div className="max-w-full">
       <h3 className="sr-only">{t.omniop}</h3>
-      <div className="break-words text-fg leading-relaxed">
+      <div className={`break-words text-fg leading-relaxed ${live ? 'chat-live' : ''}`}>
         {message.content ? <Markdown text={message.content} /> : null}
         {live ? (
           <span

@@ -191,17 +191,17 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
         <ConversationList activeId={conversation?.id ?? null} refreshKey={refreshKey} />
       </aside>
       <div className={`${listOpen ? 'hidden' : 'flex'} min-w-0 flex-1 flex-col md:flex`}>
-        <div className="flex items-center justify-between gap-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
           <button
             type="button"
             aria-expanded={listOpen}
             aria-controls="chat-conversations"
             onClick={() => setListOpen((open) => !open)}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm md:hidden"
+            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-line-strong px-4 text-sm md:hidden"
           >
             {listOpen ? t.hideList : t.showList}
           </button>
-          <h1 className="min-w-0 truncate font-medium text-xl tracking-[-0.02em]">
+          <h1 className="order-last w-full min-w-0 truncate font-medium text-xl tracking-[-0.02em] md:order-none md:w-auto md:flex-1">
             {conversation?.title ?? t.title}
           </h1>
           {conversation ? (
@@ -216,7 +216,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
                 if (result.ok) window.location.assign('/chat');
                 else setError(t.errors.generic);
               }}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-muted text-sm hover:bg-raised hover:text-fg disabled:opacity-50"
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-muted text-sm hover:bg-raised hover:text-fg disabled:opacity-50"
             >
               {t.delete}
             </button>

@@ -33,11 +33,11 @@ export const en = {
     emptyPrompt: 'Write a sentence or two first. Plain words are perfect.',
     pending: {
       plan: 'Saved on this device. Project planning opens in an upcoming preview build, and your description will be waiting here.',
-      chat: 'Saved on this device. Chat opens in an upcoming preview build, and your question will be waiting here.',
+      chat: 'Saved on this device. Chat is open to invited members: sign in to ask, or join the waitlist.',
     },
     pendingSaved: {
       plan: 'Saved to your workspace. Project planning opens in an upcoming preview build, and your description will be waiting here.',
-      chat: 'Saved to your workspace. Chat opens in an upcoming preview build, and your question will be waiting here.',
+      chat: 'Saved to your workspace. Open Chat from the account menu to ask it.',
     },
     inviteOnly: 'Omniop is invite-only for now.',
     joinWaitlist: 'Join the waitlist',
@@ -210,7 +210,7 @@ export const en = {
     emptyLede:
       'Plain-language answers about building with AI. Omniop never makes up prices or benchmarks.',
     promptLabel: 'Message Omniop',
-    placeholder: 'Ask anything about building with AI…',
+    placeholder: 'Ask about building with AI…',
     send: 'Send',
     stop: 'Stop',
     you: 'You',
