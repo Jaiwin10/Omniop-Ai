@@ -132,9 +132,15 @@ importers:
       '@omniop/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@omniop/economics':
+        specifier: workspace:*
+        version: link:../../packages/economics
       '@omniop/intelligence':
         specifier: workspace:*
         version: link:../../packages/intelligence
+      '@omniop/spend':
+        specifier: workspace:*
+        version: link:../../packages/spend
       '@omniop/ui':
         specifier: workspace:*
         version: link:../../packages/ui

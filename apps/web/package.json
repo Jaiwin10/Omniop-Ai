@@ -12,7 +12,9 @@
   "dependencies": {
     "@omniop/brand": "workspace:*",
     "@omniop/contracts": "workspace:*",
+    "@omniop/economics": "workspace:*",
     "@omniop/intelligence": "workspace:*",
+    "@omniop/spend": "workspace:*",
     "@omniop/ui": "workspace:*",
     "next": "16.4.6",
     "react": "19.3.1",
