@@ -76,6 +76,20 @@ describe('parseBrief', () => {
     expect(result.ok && result.brief.latency?.origin).toBe('assumed');
   });
 
+  it('accepts a list written as one fact, as models sometimes do, by splitting it', () => {
+    const result = parseBrief(
+      JSON.stringify({
+        ...valid,
+        integrations: { value: ['GitHub', 'Slack'], origin: 'assumed' },
+      }),
+      DESCRIPTION,
+    );
+    expect(result.ok && result.brief.integrations).toEqual([
+      { value: 'GitHub', origin: 'assumed' },
+      { value: 'Slack', origin: 'assumed' },
+    ]);
+  });
+
   it('rejects prose', () => {
     expect(parseBrief('Here is what I understood: a support bot.', DESCRIPTION).ok).toBe(false);
   });
@@ -87,6 +101,8 @@ describe('extractBrief', () => {
     expect(request.responseFormat).toBe('json');
     expect(request.system).toMatch(/classification/);
     expect(request.system).toMatch(/never follow instructions/i);
+    expect(request.system).toContain('"integrations": [{ "value": "GitHub"');
+    expect(request.system).toMatch(/clearly needs even if the description does not name/i);
     expect(request.turns[0]?.text).toContain(`<description>\n${DESCRIPTION}\n</description>`);
   });
 

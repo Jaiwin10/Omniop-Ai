@@ -61,3 +61,15 @@
 
 ### Task 6: Baseline, documents, merge
 - [ ] Run the live evaluation once (12 descriptions through the guard's priced model; expected spend under USD 0.05) and record precision/recall and cost; ADR (brief schema with origins, rule-based verdicts and questions, JSON-mode extraction with one repair); KNOWN_ISSUES (vocabulary limits; English-first extraction; evaluation set small); PROJECT_STATE; TEST_STATUS; CI green (verify pushes with `git ls-remote`); self-review; merge.
+
+---
+
+## Execution record (2026-12-03)
+All six tasks done inline (executing-plans), test-first, on `slice/6-project-intelligence`. Rulings:
+- **T1:** the brief records `skippedQuestions`, so a skip with no value to record (budget) is not asked again.
+- **T2:** `extractBrief` takes a caller-supplied `generate()` so the API guards every call; the live evaluation is paced and writes a report file.
+- **T4:** `markEdits` marks changed or new facts as edited; guard refusal messages shared with chat; provider errors map to `provider_busy` / `provider_failed` with nothing saved.
+- **T5:** a development-only extraction stand-in for e2e; capability names imported from `@omniop/intelligence`; welcome Plan mode creates a project.
+- **T6:** the first live baseline had 2/12 unusable replies (a list written as one fact); fixed by a prompt example and a structural split, plus implied capabilities: 0/12 unusable, recall 91 %.
+Results: see `TEST_STATUS.md` (Slice 6).
+

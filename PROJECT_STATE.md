@@ -12,7 +12,8 @@ _Last updated: 2026-12-03_
 - **Slice 4 (Provider layer, spend guard & chat) complete:** signed-in people chat with Omniop (Gemini 3.5 Flash-Lite through a provider-independent layer) with streaming, stop, regenerate, edit, copy, search and feedback; every AI call reserves its worst-case cost first, so the USD 10 monthly cap cannot be passed; admins see spend and can pause AI. Verified with real Gemini calls (see `TEST_STATUS.md`).
 - **Product evolution (2026-12-03):** Omniop is sharpened into an evidence-backed AI Architecture Intelligence Platform (Blueprint, ProofLab, Unit Economics, Stack Watch, Build Handoff) on top of what is built; nothing is rebuilt (ADR-034, spec §12, re-cut roadmap in `IMPLEMENTATION_PLAN.md`).
 - **Slice 5 (Model Explorer) complete:** signed-in people search, filter (price, context, modality, tool use, reasoning, open weights, retired) and compare ~10,800 models at `/models`; every value shows its status, sources and dates, disputes are shown rather than guessed, and filters say what they hid. Capability and lifecycle fields and a current-values table were added to the registry for Blueprint to reuse.
-- **Next: Slice 6 (Project intelligence)**, the first step of the Architecture Intelligence direction.
+- **Slice 6 (Project intelligence) complete:** a description (from `/projects` or the welcome prompt's Plan mode) becomes a validated, versioned brief through one guarded model call; facts show whether you said them, Omniop assumed them, or you answered or edited them; at most five skippable questions; every part of the project gets a reasoned "Do I even need AI?" verdict. Live baseline: 0 unusable replies, 91 % capability recall on 12 labelled descriptions.
+- **Next: Slice 7 (Architecture Blueprint):** a versioned architecture graph and 2–4 evidence-linked options built from confirmed briefs and the registry.
 - **Before inviting beta users:** fix KI-39 (behind the web proxy everyone shares one per-address API limit).
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
@@ -27,7 +28,7 @@ _Last updated: 2026-12-03_
 | 3 | Registry & ingestion | **Done** (2026-12-02) |
 | 4 | Provider layer, spend guard & chat | **Done** (2026-12-03) |
 | 5 | Model Explorer | **Done** (2026-12-03) |
-| 6 | Project intelligence | Not started |
+| 6 | Project intelligence | **Done** (2026-12-03) |
 | 7 | Architecture Blueprint | Not started |
 | 8 | Unit Economics | Not started |
 | 9 | ProofLab | Not started |
@@ -45,10 +46,11 @@ _Last updated: 2026-12-03_
 - Registry (Slice 3): `@omniop/registry` (exact price maths, source parsers, observation diff, disputes, value resolution, read queries); daily `registry.ingest` worker job and CLI; `GET /v1/registry/offerings`; admin runs and dispute queue at `/admin/registry`.
 - AI (Slice 4): `@omniop/providers` (one `ModelProvider` interface; Gemini adapter on the official SDK; a scripted fake for tests), `@omniop/spend` (exact money maths, registry pricing, the spend guard and `ai_spend_ledger`); chat API with server-sent events; `/chat`; admin spend panel with a pause switch.
 - Explorer (Slice 5): registry capability and lifecycle fields, `registry_current` (derived current values), explorer queries and API (`/v1/models`, model detail, compare), `/models`, model pages and comparison.
+- Project intelligence (Slice 6): `@omniop/intelligence` (capability vocabulary, verdict rules, questions, validated extraction, edit marking, evaluation set); projects and versioned briefs per workspace; `/v1/projects`; `/projects` pages; welcome Plan mode opens a project.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments
-- AI API spend to date: about **USD 0.0058** of the USD 10/month cap, at list price: USD 0.0056227 in the spend ledger (two live chat replies on 2026-12-03, one stopped and charged at its worst case) plus under USD 0.0002 for five adapter-level test calls. Gemini's free tier may mean the real bill is lower (KI-35).
+- AI API spend to date: about **USD 0.06** of the USD 10/month cap at list price: USD 0.0056227 in the spend ledger (two live chat replies) plus about USD 0.05 for adapter-level tests and extraction evaluations outside the guard (KI-45). Gemini's free tier may make the real bill lower (KI-35).
 - Paid services: none. Domains/trademarks: none.
 
 ## Environment notes
