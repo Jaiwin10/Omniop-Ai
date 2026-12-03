@@ -207,6 +207,23 @@ describe('AI configuration', () => {
     expect(env.aiChatDailyMessages).toBe(50);
   });
 
+  it('reads the key-encryption key only when it is 32 bytes of base64', () => {
+    const key = Buffer.alloc(32, 7).toString('base64');
+    expect(
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', KEY_ENCRYPTION_KEY: key }).keyEncryptionKey,
+    ).toBe(key);
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test' }).keyEncryptionKey).toBeUndefined();
+    const short = captureError(() =>
+      loadServerEnv({
+        DATABASE_URL,
+        NODE_ENV: 'test',
+        KEY_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64'),
+      }),
+    );
+    expect(short.issues.map((issue) => issue.variable)).toEqual(['KEY_ENCRYPTION_KEY']);
+    expect(short.message).not.toContain(Buffer.alloc(16).toString('base64'));
+  });
+
   it('allows the scripted fake provider only in development and tests', () => {
     expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', AI_PROVIDER: 'fake' }).aiProvider).toBe(
       'fake',
