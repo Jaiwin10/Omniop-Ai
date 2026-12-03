@@ -142,3 +142,8 @@ Each entry: context → decision → alternatives → consequences. Never edit a
 **Not changed:** brand, welcome experience, stack and versions, authentication, workspaces, privacy defaults, chat, provider abstraction, registry, spend guard, tests and documents.
 **Consequences:** Slice 5 (Model Explorer) is finished because its current-values table and model pages are the candidate pool and evidence links Blueprint needs.
 
+## ADR-035 · Current values in a derived table; capabilities from one source (2026-12-03, accepted)
+**Decision:** `registry_current` holds each offering's resolved value per field (status, numeric value when usable, newest confirmation, number of sources). It is refreshed in the same transaction as every run and every dispute resolution, and rebuilt in about 5 s by `pnpm registry:refresh`; staleness is computed at read time. The explorer filters and sorts on it in SQL (32–115 ms on 10,788 offerings). Numeric filters admit only verified, agreed or single-source values and count what they hid. Capability fields come from models.dev only and retirement dates from LiteLLM only, so different vocabularies do not create false disputes (KI-40).
+**Alternatives:** Resolving every offering in memory per request (seconds per query); a materialized view (cannot run the TypeScript resolution rules).
+**Consequences:** Blueprint (Slice 7) filters candidate models with the same table and links to the same model pages for evidence.
+
