@@ -5,7 +5,7 @@ import type { ServerEnv } from '@omniop/config';
 import type { Database } from '@omniop/db';
 import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
-import type { ModelProvider } from '@omniop/providers';
+import { type ModelProvider, providerFor } from '@omniop/providers';
 import { createSpendGuard } from '@omniop/spend';
 import Fastify from 'fastify';
 import {
@@ -26,6 +26,8 @@ import { registerEconomicsRoutes } from './modules/economics/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerMeRoutes } from './modules/me/routes';
 import { registerProjectRoutes } from './modules/projects/routes';
+import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
+import { registerSetRoutes } from './modules/prooflab/sets';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { rateLimitKey } from './plugins/rate-key';
@@ -45,6 +47,8 @@ export type AppDeps = {
   now?: () => Date;
   /** The model provider for chat; without one, AI features say they are unavailable. */
   provider?: ModelProvider | null;
+  /** Adapters for people's own keys (ProofLab); defaults to the real provider SDKs. */
+  byokProvider?: ByokFactory;
 };
 
 function createInstance(logger: Logger | undefined, trustProxy: false | string[] = false) {
@@ -118,6 +122,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAiRoutes(app, { guard });
   registerBlueprintRoutes(app, { db: deps.db, now });
   registerEconomicsRoutes(app, { db: deps.db });
+  const vault = vaultFrom(deps.env.keyEncryptionKey);
+  const byok = deps.byokProvider ?? providerFor;
+  registerKeyRoutes(app, { db: deps.db, vault, byok, now });
+  registerSetRoutes(app, { db: deps.db });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,

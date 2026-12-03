@@ -27,6 +27,7 @@ const records: ExportRecords = {
       drafts: [
         { key: 'welcome', text: 'A tutoring marketplace', updatedAt: at('2026-12-01T11:00:00Z') },
       ],
+      providerKeys: [],
       conversations: [
         {
           id: '6f1c2d1e-0000-4000-8000-000000000003',
@@ -68,6 +69,7 @@ const records: ExportRecords = {
             },
           ],
           economics: null,
+          proofSet: null,
           architectures: [],
         },
       ],

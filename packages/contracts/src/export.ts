@@ -22,6 +22,10 @@ export const ExportDocument = z.object({
       name: z.string(),
       role: z.string(),
       drafts: z.array(z.object({ key: z.string(), text: z.string(), updatedAt: timestamp })),
+      /** Which providers have a key, never the key itself. */
+      providerKeys: z.array(
+        z.object({ providerId: z.string(), label: z.string(), createdAt: timestamp }),
+      ),
       conversations: z.array(
         z.object({
           id: z.uuid(),
@@ -58,6 +62,7 @@ export const ExportDocument = z.object({
           ),
           /** The project's own business figures, when entered. */
           economics: z.unknown().nullable(),
+          proofSet: z.unknown().nullable(),
           architectures: z.array(
             z.object({
               generation: z.number().int(),
