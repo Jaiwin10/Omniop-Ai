@@ -2,6 +2,7 @@ import type { ExportDocument } from '@omniop/contracts';
 import {
   accounts,
   aiSpendLedger,
+  architectures,
   consentEvents,
   conversations,
   type Database,
@@ -55,6 +56,12 @@ export type ExportRecords = {
       status: string;
       createdAt: Date;
       briefs: { version: number; source: string; brief: unknown; createdAt: Date }[];
+      architectures: {
+        generation: number;
+        briefVersion: number;
+        option: unknown;
+        createdAt: Date;
+      }[];
     }[];
   }[];
   aiUsage: {
@@ -103,6 +110,7 @@ export function buildExport(records: ExportRecords, now: Date): ExportDocument {
         ...project,
         createdAt: iso(project.createdAt),
         briefs: project.briefs.map((b) => ({ ...b, createdAt: iso(b.createdAt) })),
+        architectures: project.architectures.map((a) => ({ ...a, createdAt: iso(a.createdAt) })),
       })),
     })),
     aiUsage: records.aiUsage.map(({ createdAt, ...usage }) => ({ at: iso(createdAt), ...usage })),
@@ -184,6 +192,13 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .where(inArray(projectBriefs.workspaceId, workspaceIds))
         .orderBy(asc(projectBriefs.version))
     : [];
+  const architectureRows = projectRows.length
+    ? await db
+        .select()
+        .from(architectures)
+        .where(inArray(architectures.workspaceId, workspaceIds))
+        .orderBy(asc(architectures.generation), asc(architectures.position))
+    : [];
   const usage = await db
     .select({
       createdAt: aiSpendLedger.createdAt,
@@ -255,6 +270,14 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
               source: b.source,
               brief: b.brief,
               createdAt: b.createdAt,
+            })),
+          architectures: architectureRows
+            .filter((a) => a.projectId === project.id)
+            .map((a) => ({
+              generation: a.generation,
+              briefVersion: a.briefVersion,
+              option: a.option,
+              createdAt: a.createdAt,
             })),
         })),
     })),
