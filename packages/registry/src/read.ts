@@ -11,7 +11,15 @@ import {
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { ADMIN_SOURCE } from './catalog';
 import { normalizeDecimal } from './decimal';
-import { FIELDS, type Field, INTEGER_FIELDS, PRICE_FIELDS } from './fields';
+import {
+  asDate,
+  asModalities,
+  asMonthOrDate,
+  FIELDS,
+  type Field,
+  INTEGER_FIELDS,
+  PRICE_FIELDS,
+} from './fields';
 import { type ObservationView, resolveValue } from './resolve';
 import { ensureSource } from './store';
 
@@ -218,9 +226,26 @@ export function canonicalValue(field: string, value: string): string {
     if (!/^\d{1,12}$/.test(value)) throw new InvalidValueError();
     return String(Number(value));
   }
-  if (value.length > 40) throw new InvalidValueError();
+  const checked = TEXT_CHECKS[field]?.(value.trim());
+  if (checked !== undefined) return checked;
+  if (field in TEXT_CHECKS || value.length > 40) throw new InvalidValueError();
   return value;
 }
+
+const flag = (value: string) => (value === 'true' || value === 'false' ? value : undefined);
+const modalities = (value: string) => asModalities(value.split(','));
+
+/** Stored forms of the text fields; anything else is refused. */
+const TEXT_CHECKS: Partial<Record<string, (value: string) => string | undefined>> = {
+  release_date: asDate,
+  retirement_date: asDate,
+  knowledge_cutoff: asMonthOrDate,
+  tool_call: flag,
+  reasoning: flag,
+  open_weights: flag,
+  input_modalities: modalities,
+  output_modalities: modalities,
+};
 
 /**
  * Settles an open dispute with a value an admin checked on an official page. The value is stored
