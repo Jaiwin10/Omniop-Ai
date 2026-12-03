@@ -1,0 +1,115 @@
+import { z } from 'zod';
+
+/** How a case's answer is checked. Deterministic checks first; `review` waits for a person. */
+export const Expectation = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('exact'), value: z.string().min(1).max(2000) }),
+  z
+    .object({
+      kind: z.literal('contains'),
+      all: z.array(z.string().trim().min(1).max(200)).max(10),
+      none: z.array(z.string().trim().min(1).max(200)).max(10),
+    })
+    .refine((e) => e.all.length + e.none.length > 0, 'add at least one phrase'),
+  z.object({
+    kind: z.literal('json'),
+    required: z.array(z.string().trim().min(1).max(100)).max(20),
+  }),
+  z.object({ kind: z.literal('review') }),
+]);
+export type Expectation = z.infer<typeof Expectation>;
+
+export const ProofCase = z.object({
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  input: z.string().min(1).max(8000),
+  expected: Expectation,
+});
+export type ProofCase = z.infer<typeof ProofCase>;
+
+/** A project's private examples. Inputs are the person's data: sent only to the models they pick. */
+export const TaskSet = z.object({
+  instructions: z.string().max(4000),
+  cases: z.array(ProofCase).min(1).max(20),
+  maxOutputTokens: z.number().int().min(16).max(4096),
+});
+export type TaskSet = z.infer<typeof TaskSet>;
+
+/** A model as it was priced when the run started (catalog prices, kept with the run). */
+export const ProofModel = z.object({
+  providerId: z.string(),
+  modelKey: z.string(),
+  displayName: z.string(),
+  inputPerM: z.string(),
+  outputPerM: z.string(),
+  cachedInputPerM: z.string().optional(),
+});
+export type ProofModel = z.infer<typeof ProofModel>;
+
+const Usd = z.string().regex(/^\d+\.\d{9}$/);
+
+export const ProofResult = z.object({
+  id: z.uuid(),
+  caseId: z.string(),
+  providerId: z.string(),
+  modelKey: z.string(),
+  status: z.enum(['pending', 'done', 'failed', 'skipped']),
+  /** The model's reply: untrusted data, shown as plain text only. */
+  output: z.string().nullable(),
+  autoPass: z.boolean().nullable(),
+  reason: z.string(),
+  humanPass: z.boolean().nullable(),
+  latencyMs: z.number().int().nullable(),
+  inputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  costUsd: Usd,
+  attempts: z.number().int(),
+  errorKind: z.string().nullable(),
+});
+export type ProofResult = z.infer<typeof ProofResult>;
+
+export const ProofModelSummary = z.object({
+  providerId: z.string(),
+  modelKey: z.string(),
+  displayName: z.string(),
+  cases: z.number().int(),
+  passed: z.number().int(),
+  failed: z.number().int(),
+  needsReview: z.number().int(),
+  errors: z.number().int(),
+  retries: z.number().int(),
+  medianLatencyMs: z.number().int().nullable(),
+  inputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  costUsd: Usd,
+  /** Everything this model cost in the run divided by its passed cases; null when none passed. */
+  costPerSuccessUsd: Usd.nullable(),
+});
+export type ProofModelSummary = z.infer<typeof ProofModelSummary>;
+
+export const RunStatus = z.enum(['running', 'done', 'cancelled', 'stopped', 'interrupted']);
+
+export const ProofRun = z.object({
+  id: z.uuid(),
+  status: RunStatus,
+  /** Why a run ended early, in plain words (spend limit, time limit, call limit), or null. */
+  stopReason: z.string().nullable(),
+  spendLimitUsd: z.string(),
+  worstCaseUsd: Usd,
+  spentUsd: Usd,
+  models: z.array(ProofModel),
+  cases: z.array(ProofCase),
+  createdAt: z.iso.datetime(),
+  finishedAt: z.iso.datetime().nullable(),
+  results: z.array(ProofResult),
+  summary: z.array(ProofModelSummary),
+});
+export type ProofRun = z.infer<typeof ProofRun>;
+
+export const StartRun = z.object({
+  models: z
+    .array(z.object({ providerId: z.string().min(1), modelKey: z.string().min(1) }))
+    .min(1)
+    .max(10),
+  spendLimitUsd: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/),
+  confirm: z.boolean().default(false),
+});
+export type StartRun = z.infer<typeof StartRun>;
