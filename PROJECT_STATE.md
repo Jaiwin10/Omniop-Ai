@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-03_
 
 ## Where we are
 - Discovery complete; product direction, architecture and private-beta strategy **approved by the founder on 2026-12-02**.
@@ -9,7 +9,8 @@ _Last updated: 2026-12-02_
 - **Slice 1 (Brand & design system) complete**: the founder chose **A · Focus**. Brand assets, design tokens, the welcome screen with its entrance and a working prompt are built, reviewed against the MotionSites rubric and verified (see `TEST_STATUS.md`). Brand guidelines: [`docs/brand/README.md`](docs/brand/README.md).
 - **Slice 2 (Accounts & privacy foundation) complete:** invite-only sign-in with emailed codes (Google/GitHub ready once configured), waitlist and admin invites, personal workspaces with drafts that follow you, privacy consent, data export and account deletion. Verified locally and in CI (see `TEST_STATUS.md`); threat model in [`docs/security/threat-model.md`](docs/security/threat-model.md).
 - **Slice 3 (Registry & ingestion) complete:** ~10k real model offerings from models.dev and LiteLLM (both MIT), ingested daily by the worker or on demand (`pnpm registry:ingest`). Every value keeps its source, first-seen and last-confirmed dates; history is never overwritten; sources that disagree open disputes that an admin settles on `/admin/registry` with an official link. Verified locally and in CI (see `TEST_STATUS.md`).
-- **Next: Slice 4 (Provider layer, spend guard & chat)** with Gemini, under the USD 10/month cap.
+- **Slice 4 (Provider layer, spend guard & chat) complete:** signed-in people chat with Omniop (Gemini 3.5 Flash-Lite through a provider-independent layer) with streaming, stop, regenerate, edit, copy, search and feedback; every AI call reserves its worst-case cost first, so the USD 10 monthly cap cannot be passed; admins see spend and can pause AI. Verified with real Gemini calls (see `TEST_STATUS.md`).
+- **Next: Slice 5 (Model Explorer):** search, filter and compare over the real registry data.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
 - **Admin work waiting:** 172 registry disputes from the first live run need checking against official provider pages (KI-31); prices first.
 
@@ -20,7 +21,7 @@ _Last updated: 2026-12-02_
 | 1 | Brand & design system | **Done** (2026-12-02) |
 | 2 | Accounts & privacy foundation | **Done** (2026-12-02) |
 | 3 | Registry & ingestion | **Done** (2026-12-02) |
-| 4 | Provider layer, spend guard & chat | Not started |
+| 4 | Provider layer, spend guard & chat | **Done** (2026-12-03) |
 | 5 | Model Explorer | Not started |
 | 6 | Cost engine & simulator | Not started |
 | 7 | Project understanding | Not started |
@@ -39,10 +40,11 @@ _Last updated: 2026-12-02_
 - `apps/web`: the welcome screen (Focus entrance, plain-language prompt with two modes, examples, honest status; the draft is kept on the device), dark/light theme without a flash, brand header, and the system status page at `/status`. Planning and chat themselves arrive in Slices 4 and 7.
 - Accounts (Slice 2): Better Auth inside the API with emailed codes and an invite gate; waitlist and admin invites (`/admin`); personal workspaces; `/account` with the privacy switch, data download and deletion; a mail package whose only transport so far is a development mailbox.
 - Registry (Slice 3): `@omniop/registry` (exact price maths, source parsers, observation diff, disputes, value resolution, read queries); daily `registry.ingest` worker job and CLI; `GET /v1/registry/offerings`; admin runs and dispute queue at `/admin/registry`.
+- AI (Slice 4): `@omniop/providers` (one `ModelProvider` interface; Gemini adapter on the official SDK; a scripted fake for tests), `@omniop/spend` (exact money maths, registry pricing, the spend guard and `ai_spend_ledger`); chat API with server-sent events; `/chat`; admin spend panel with a pause switch.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments
-- AI API spend to date: **USD 0.00** of the USD 10/month cap (no AI calls made yet).
+- AI API spend to date: about **USD 0.0058** of the USD 10/month cap, at list price: USD 0.0056227 in the spend ledger (two live chat replies on 2026-12-03, one stopped and charged at its worst case) plus under USD 0.0002 for five adapter-level test calls. Gemini's free tier may mean the real bill is lower (KI-35).
 - Paid services: none. Domains/trademarks: none.
 
 ## Environment notes

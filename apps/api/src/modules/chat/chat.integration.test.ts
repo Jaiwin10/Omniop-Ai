@@ -307,6 +307,27 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
     await h.app.close();
   });
 
+  it('the per-minute reply limit is per person, not per network address', async () => {
+    const { h, cookie, create, say } = await chat();
+    const conversation = await create('x');
+    for (let i = 0; i < 20; i++) expect((await say(conversation.id, `m${i}`)).statusCode).toBe(200);
+    const limited = await say(conversation.id, 'one too many');
+    expect(limited.statusCode).toBe(429);
+    // Someone else behind the same address (e.g. the web proxy) is not affected.
+    const email = `neighbour-${Date.now()}@example.test`;
+    await h.send('POST', '/v1/admin/invites', { email }, cookie);
+    const other = await h.signInAs(email);
+    const theirs = (await h.send('POST', '/v1/chat/conversations', { text: 'y' }, other)).json();
+    const reply = await h.send(
+      'POST',
+      `/v1/chat/conversations/${theirs.id}/messages`,
+      { text: 'y' },
+      other,
+    );
+    expect(reply.statusCode).toBe(200);
+    await h.app.close();
+  });
+
   it('logs never contain what people wrote or what the model replied', async () => {
     const lines: string[] = [];
     const logger = createLogger({
