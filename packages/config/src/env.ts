@@ -64,6 +64,7 @@ const schema = z.object({
     .regex(/^\d+(\.\d{1,2})?$/)
     .default('0.50'),
   AI_CHAT_DAILY_MESSAGES: positiveInt.default(200),
+  AI_EXTRACTION_DAILY: positiveInt.default(30),
   AI_CHAT_MODEL: z
     .string()
     .regex(/^[a-z0-9-]+\/[A-Za-z0-9._:-]+$/)
@@ -100,6 +101,7 @@ const EXPECTATIONS: Record<Variable, string> = {
   AI_USER_DAILY_LIMIT_USD:
     'must be a non-negative amount with at most two decimals (for example 0.50)',
   AI_CHAT_DAILY_MESSAGES: 'must be a positive integer',
+  AI_EXTRACTION_DAILY: 'must be a positive integer',
   AI_CHAT_MODEL:
     'must be provider/model as the registry names it, e.g. google/gemini-3.5-flash-lite',
 };
@@ -149,6 +151,8 @@ export type ServerEnv = {
   aiProvider: 'gemini' | 'fake';
   aiUserDailyLimitUsd: string;
   aiChatDailyMessages: number;
+  /** Project descriptions a person can have analysed per UTC day. */
+  aiExtractionDaily: number;
   /** The model chat uses, as the registry names it; it must have registry prices. */
   aiChatModel: { provider: string; model: string };
   rateLimitMax: number;
@@ -230,6 +234,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     aiProvider: env.AI_PROVIDER,
     aiUserDailyLimitUsd: env.AI_USER_DAILY_LIMIT_USD,
     aiChatDailyMessages: env.AI_CHAT_DAILY_MESSAGES,
+    aiExtractionDaily: env.AI_EXTRACTION_DAILY,
     aiChatModel: {
       provider: env.AI_CHAT_MODEL.split('/')[0] ?? '',
       model: env.AI_CHAT_MODEL.split('/').slice(1).join('/'),
