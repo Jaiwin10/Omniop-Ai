@@ -129,6 +129,9 @@ importers:
       '@omniop/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@omniop/intelligence':
+        specifier: workspace:*
+        version: link:../../packages/intelligence
       '@omniop/ui':
         specifier: workspace:*
         version: link:../../packages/ui

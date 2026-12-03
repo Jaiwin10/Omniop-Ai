@@ -32,15 +32,57 @@ describe('Composer in chat mode', () => {
     expect(goTo).toHaveBeenCalledWith('/chat');
   });
 
-  it('planning mode still keeps the description for later', async () => {
+  it('planning mode opens a new project when signed in', async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ project: { id: '6f1c2d1e-0000-4000-8000-0000000000aa' } }), {
+          status: 201,
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
     render(
       <ViewerContext.Provider value={signedIn}>
         <Composer />
       </ViewerContext.Provider>,
     );
     await userEvent.type(screen.getByRole('textbox'), 'A booking app{Enter}');
+    await vi.waitFor(() =>
+      expect(goTo).toHaveBeenCalledWith('/projects/6f1c2d1e-0000-4000-8000-0000000000aa'),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/projects',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ description: 'A booking app' }),
+      }),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it('planning mode explains a refusal in plain words', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ error: { code: 'not_understood', message: 'x', requestId: 'r' } }),
+            {
+              status: 422,
+            },
+          ),
+      ),
+    );
+    render(
+      <ViewerContext.Provider value={signedIn}>
+        <Composer />
+      </ViewerContext.Provider>,
+    );
+    await userEvent.type(screen.getByRole('textbox'), 'hmm{Enter}');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      en.projects.errors.not_understood ?? '',
+    );
     expect(goTo).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent(en.welcome.pendingSaved.plan);
+    vi.unstubAllGlobals();
   });
 
   it('signed out, chat mode explains instead of opening chat', async () => {
