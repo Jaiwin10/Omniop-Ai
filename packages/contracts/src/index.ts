@@ -37,6 +37,13 @@ export {
   RenameConversationRequest,
   SendMessageRequest,
 } from './chat';
+export {
+  BASE_SCENARIO,
+  DEFAULT_ECONOMICS,
+  EconomicsInputs,
+  EconomicsView,
+  Scenario,
+} from './economics';
 export { EmailSchema, normalizeEmail } from './email';
 export { ApiErrorBody } from './errors';
 export {
