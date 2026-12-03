@@ -9,6 +9,8 @@ import {
   invites,
   messageFeedback,
   messages,
+  projectBriefs,
+  projects,
   sessions,
   users,
   waitlistEntries,
@@ -45,6 +47,14 @@ export type ExportRecords = {
         createdAt: Date;
         feedback: { rating: 'up' | 'down'; comment: string | null } | null;
       }[];
+    }[];
+    projects: {
+      id: string;
+      title: string;
+      description: string;
+      status: string;
+      createdAt: Date;
+      briefs: { version: number; source: string; brief: unknown; createdAt: Date }[];
     }[];
   }[];
   aiUsage: {
@@ -88,6 +98,11 @@ export function buildExport(records: ExportRecords, now: Date): ExportDocument {
           ...message,
           createdAt: iso(message.createdAt),
         })),
+      })),
+      projects: workspace.projects.map((project) => ({
+        ...project,
+        createdAt: iso(project.createdAt),
+        briefs: project.briefs.map((b) => ({ ...b, createdAt: iso(b.createdAt) })),
       })),
     })),
     aiUsage: records.aiUsage.map(({ createdAt, ...usage }) => ({ at: iso(createdAt), ...usage })),
@@ -155,6 +170,20 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .where(inArray(messages.workspaceId, workspaceIds))
         .orderBy(asc(messages.seq))
     : [];
+  const projectRows = workspaceIds.length
+    ? await db
+        .select()
+        .from(projects)
+        .where(inArray(projects.workspaceId, workspaceIds))
+        .orderBy(asc(projects.createdAt))
+    : [];
+  const briefRows = projectRows.length
+    ? await db
+        .select()
+        .from(projectBriefs)
+        .where(inArray(projectBriefs.workspaceId, workspaceIds))
+        .orderBy(asc(projectBriefs.version))
+    : [];
   const usage = await db
     .select({
       createdAt: aiSpendLedger.createdAt,
@@ -209,6 +238,23 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
                   : null,
               createdAt: message.createdAt,
               feedback: rating ? { rating, comment } : null,
+            })),
+        })),
+      projects: projectRows
+        .filter((project) => project.workspaceId === workspace.id)
+        .map((project) => ({
+          id: project.id,
+          title: project.title,
+          description: project.description,
+          status: project.status,
+          createdAt: project.createdAt,
+          briefs: briefRows
+            .filter((b) => b.projectId === project.id)
+            .map((b) => ({
+              version: b.version,
+              source: b.source,
+              brief: b.brief,
+              createdAt: b.createdAt,
             })),
         })),
     })),

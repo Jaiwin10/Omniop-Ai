@@ -5,5 +5,6 @@ export * from './ai';
 export * from './auth';
 export * from './chat';
 export * from './privacy';
+export * from './projects';
 export * from './registry';
 export * from './workspaces';
