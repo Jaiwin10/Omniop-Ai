@@ -348,6 +348,9 @@ importers:
       '@omniop/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@omniop/providers':
+        specifier: workspace:*
+        version: link:../providers
       '@omniop/spend':
         specifier: workspace:*
         version: link:../spend
