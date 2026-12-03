@@ -1,17 +1,21 @@
 import type { ExportDocument } from '@omniop/contracts';
 import {
   accounts,
+  aiSpendLedger,
   consentEvents,
+  conversations,
   type Database,
   drafts,
   invites,
+  messageFeedback,
+  messages,
   sessions,
   users,
   waitlistEntries,
   workspaceMembers,
   workspaces,
 } from '@omniop/db';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { getPrivacy } from './privacy';
 
 /** Only the fields a person may take with them: no tokens, password hashes or codes. */
@@ -29,6 +33,27 @@ export type ExportRecords = {
     name: string;
     role: string;
     drafts: { key: string; text: string; updatedAt: Date }[];
+    conversations: {
+      id: string;
+      title: string;
+      createdAt: Date;
+      messages: {
+        role: 'user' | 'assistant';
+        content: string;
+        status: string;
+        model: string | null;
+        createdAt: Date;
+        feedback: { rating: 'up' | 'down'; comment: string | null } | null;
+      }[];
+    }[];
+  }[];
+  aiUsage: {
+    createdAt: Date;
+    workflow: string;
+    model: string;
+    usd: string;
+    inputTokens: number | null;
+    outputTokens: number | null;
   }[];
   privacy: { usageLearning: boolean };
   consentEvents: { granted: boolean; createdAt: Date }[];
@@ -56,7 +81,16 @@ export function buildExport(records: ExportRecords, now: Date): ExportDocument {
     workspaces: records.workspaces.map((workspace) => ({
       ...workspace,
       drafts: workspace.drafts.map((draft) => ({ ...draft, updatedAt: iso(draft.updatedAt) })),
+      conversations: workspace.conversations.map((conversation) => ({
+        ...conversation,
+        createdAt: iso(conversation.createdAt),
+        messages: conversation.messages.map((message) => ({
+          ...message,
+          createdAt: iso(message.createdAt),
+        })),
+      })),
     })),
+    aiUsage: records.aiUsage.map(({ createdAt, ...usage }) => ({ at: iso(createdAt), ...usage })),
     privacy: {
       usageLearning: records.privacy.usageLearning,
       history: records.consentEvents.map((event) => ({
@@ -101,6 +135,38 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
           ),
         )
     : [];
+  const workspaceIds = memberships.map((workspace) => workspace.id);
+  const chats = workspaceIds.length
+    ? await db
+        .select()
+        .from(conversations)
+        .where(inArray(conversations.workspaceId, workspaceIds))
+        .orderBy(asc(conversations.createdAt))
+    : [];
+  const chatMessages = chats.length
+    ? await db
+        .select({
+          message: messages,
+          rating: messageFeedback.rating,
+          comment: messageFeedback.comment,
+        })
+        .from(messages)
+        .leftJoin(messageFeedback, eq(messageFeedback.messageId, messages.id))
+        .where(inArray(messages.workspaceId, workspaceIds))
+        .orderBy(asc(messages.seq))
+    : [];
+  const usage = await db
+    .select({
+      createdAt: aiSpendLedger.createdAt,
+      workflow: aiSpendLedger.workflow,
+      model: sql<string>`${aiSpendLedger.providerId} || '/' || ${aiSpendLedger.modelKey}`,
+      usd: sql<string>`coalesce(${aiSpendLedger.actualUsd}, ${aiSpendLedger.reservedUsd})::text`,
+      inputTokens: aiSpendLedger.inputTokens,
+      outputTokens: aiSpendLedger.outputTokens,
+    })
+    .from(aiSpendLedger)
+    .where(eq(aiSpendLedger.userId, userId))
+    .orderBy(asc(aiSpendLedger.createdAt));
   const [waitlist] = await db
     .select({ createdAt: waitlistEntries.createdAt, note: waitlistEntries.note })
     .from(waitlistEntries)
@@ -125,7 +191,28 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
       drafts: workspaceDrafts
         .filter((draft) => draft.workspaceId === workspace.id)
         .map(({ key, text, updatedAt }) => ({ key, text, updatedAt })),
+      conversations: chats
+        .filter((chat) => chat.workspaceId === workspace.id)
+        .map((chat) => ({
+          id: chat.id,
+          title: chat.title,
+          createdAt: chat.createdAt,
+          messages: chatMessages
+            .filter(({ message }) => message.conversationId === chat.id)
+            .map(({ message, rating, comment }) => ({
+              role: message.role,
+              content: message.content,
+              status: message.status,
+              model:
+                message.providerId && message.modelKey
+                  ? `${message.providerId}/${message.modelKey}`
+                  : null,
+              createdAt: message.createdAt,
+              feedback: rating ? { rating, comment } : null,
+            })),
+        })),
     })),
+    aiUsage: usage,
     privacy: await getPrivacy(db, userId),
     consentEvents: await db
       .select({ granted: consentEvents.granted, createdAt: consentEvents.createdAt })

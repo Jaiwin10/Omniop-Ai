@@ -9,7 +9,23 @@ export {
   WaitlistList,
   WaitlistRequest,
 } from './access';
+export { PauseRequest, SpendSummary } from './ai';
 export { ERROR_CODES, type ErrorCode, SignInMethods } from './auth';
+export {
+  ChatMessage,
+  ConversationDetail,
+  ConversationList,
+  ConversationQuery,
+  ConversationSummary,
+  CreateConversationRequest,
+  EditMessageRequest,
+  Feedback,
+  FeedbackRequest,
+  MESSAGE_MAX_LENGTH,
+  MessageStatus,
+  RenameConversationRequest,
+  SendMessageRequest,
+} from './chat';
 export { EmailSchema, normalizeEmail } from './email';
 export { ApiErrorBody } from './errors';
 export { DeleteAccountRequest, ExportDocument } from './export';

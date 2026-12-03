@@ -2,6 +2,40 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 4 · Provider layer, spend guard & chat (2026-12-03): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 293 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including `@omniop/providers` and `@omniop/spend`) |
+| Unit and component tests | `pnpm test` | **276/276 pass**, 1 skipped (the opt-in live test), 57 files |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **96/96 pass** (17 files) on PostgreSQL 16 + pgvector locally; 80/80 three runs in a row after the cursor fix |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **50/50 pass**, three full runs in a row, in Chromium against production builds, using the scripted fake provider (smoke 1, theme 5, entrance 3, welcome 5, quality 30, auth 2, journey 1, registry 1, chat 2) |
+| Production builds | `pnpm build` | Pass: API 127.7 KB (Gemini SDK external), worker 57.7 KB, web with `/chat` and `/chat/[id]` |
+| Built API | `node apps/api/dist/server.js` | Starts with the new dependencies; `/v1/health` 200 |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the one moderate advisory is unchanged (KI-26) |
+| Live Gemini (opt-in) | `LIVE_PROVIDER_TESTS=1 … gemini.live.test.ts` | **Pass** against `gemini-3.5-flash-lite` (2026-12-02) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `0da6134`, the whole slice (run 47001515137, both jobs) |
+
+### Live run through the whole stack (real Gemini, 2026-12-03)
+Built API and web against `omniop_dev` (registry ingested live), the browser driven by Playwright: one full reply and one stopped after its first words.
+| Reply | Input tokens | Output tokens | Reserved (worst case) | Recorded cost | Note |
+|---|---|---|---|---|---|
+| "In two sentences: what is a context window, in plain words?" | 135 | 53 | USD 0.0053375 | **USD 0.000173** | Complete in about 1.9 s |
+| A 300-word request, stopped mid-reply | (1,099 bound) | (2,048 bound) | USD 0.0054497 | **USD 0.0054497** (estimate) | No usage after a client-side abort, so charged at the worst case, as designed |
+- The API log for the run (28 lines) contains no message text and no warnings or errors.
+- Before this, five adapter-level calls (probes and the live test) used about 35 input and 50 output tokens, under USD 0.0002 at list price; they did not go through the guard.
+- `gemini-2.5-flash-lite` returned "no longer available to new users", although both catalogs list it; the default moved to `gemini-3.5-flash-lite` (ADR-031). Gemini 3.x rejects `thinkingBudget: 0`; the adapter uses `thinkingLevel: MINIMAL` there.
+
+### What the tests prove
+- **The cap holds:** a call that could pass the monthly cap is refused before anything is saved or sent; 20 concurrent calls with room for 5 admit exactly 5 (13 got through when the lock was removed as a check); per-person daily USD and message limits reset at UTC midnight; last month's spend does not count; the pause switch refuses everything at once; a model the registry cannot price is never called.
+- **Money is exact:** nano-dollar BigInt arithmetic rounded up (`3 tokens × USD 0.0001/1M` is `USD 0.000000001`, not zero); cached tokens at the cached price; disputed prices at the highest source value.
+- **Replies:** streamed events arrive in order and the reply is saved with its cost; closing the connection keeps the partial reply as stopped, charged at the worst case; a provider failure ends as failed with a plain reason and Try again completes it; refusals are kept and explained; Edit replaces what followed; titles come from the first message.
+- **Isolation and privacy:** another workspace's conversations and messages are invisible and 404 everywhere, enforced also by composite foreign keys; logs never contain what people wrote or what the model replied; the export includes conversations, feedback and AI usage; account deletion leaves no trace; the ledger keeps spend with the person removed.
+- **Web:** Markdown replies drop raw HTML and script links; Enter sends, Shift+Enter adds a line, Send becomes Stop while streaming; e2e shows a partial reply before the end (the web proxy does not buffer), then reload, copy, feedback, stop, try again, edit, search and delete; `/chat` has no serious axe violations in either theme, no sideways scroll and 44 px controls on touch; screenshots at 390/768/1440 reviewed by eye.
+
+### Review
+Whole-branch self-review (no independent reviewer; the founder's instructions do not ask for subagents). Found and fixed during the slice, each with a test that failed first: the conversation-list cursor dropped PostgreSQL's microseconds and could skip conversations (seen as a flaky test); a signed-in welcome draft overwrote text typed before it loaded (a Slice 2 bug the new e2e exposed); the e2e sign-in helper raced the asynchronously delivered code email. The final review found one Important issue, fixed with a test that failed first: the per-minute chat limit was keyed by network address, which behind the web proxy every person shares; it is now per person (`the per-minute reply limit is per person, not per network address`). Visual review fixed a cramped phone header, the streaming caret dropping below the text and a clipped placeholder.
+
 ## Slice 3 · Registry & ingestion (2026-12-02): passing
 | Check | Command | Result |
 |---|---|---|

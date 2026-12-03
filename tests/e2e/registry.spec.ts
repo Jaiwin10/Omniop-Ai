@@ -1,33 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
-
-const ADMIN = 'admin@omniop.test';
-let address = 0;
-
-/** Signs the admin in through the API; the browser context keeps the session cookie. */
-async function signInAsAdmin(page: Page) {
-  const headers = {
-    origin: 'http://127.0.0.1:3000',
-    'x-forwarded-for': `203.0.113.${(++address % 200) + 20}`,
-  };
-  await page.request.post('/api/v1/auth/email-otp/send-verification-otp', {
-    headers,
-    data: { email: ADMIN, type: 'sign-in' },
-  });
-  const mailbox = await page.request.get(`/api/v1/dev/mailbox?to=${encodeURIComponent(ADMIN)}`);
-  const { messages } = (await mailbox.json()) as { messages: { tag: string; text: string }[] };
-  const otp = messages.find((m) => m.tag === 'sign-in-code')?.text.match(/\b(\d{6})\b/)?.[1];
-  const signedIn = await page.request.post('/api/v1/auth/sign-in/email-otp', {
-    headers,
-    data: { email: ADMIN, otp },
-  });
-  expect(signedIn.ok()).toBe(true);
-}
+import { expect, test } from '@playwright/test';
+import { signInAsAdmin } from './helpers';
 
 test('an admin finds a disagreement between sources and settles it with an official link', async ({
   page,
 }) => {
-  await signInAsAdmin(page);
+  await signInAsAdmin(page, '203.0.113');
   await page.goto('/admin');
   await page.getByRole('link', { name: 'Model registry' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Model registry' })).toBeVisible();

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { signInAsAdmin } from './helpers';
 
 const THEMES = ['dark', 'light'] as const;
 const SIZES = [
@@ -146,35 +147,13 @@ for (const viewport of [
 
 // --- Account pages (Slice 2) --------------------------------------------------------------------
 
-const ADMIN = 'admin@omniop.test';
-let address = 0;
-
-/** Signs the admin in through the API; the browser context keeps the session cookie. */
-async function signInAsAdmin(page: Page) {
-  const headers = {
-    origin: 'http://127.0.0.1:3000',
-    'x-forwarded-for': `192.0.2.${(++address % 200) + 20}`,
-  };
-  await page.request.post('/api/v1/auth/email-otp/send-verification-otp', {
-    headers,
-    data: { email: ADMIN, type: 'sign-in' },
-  });
-  const mailbox = await page.request.get(`/api/v1/dev/mailbox?to=${encodeURIComponent(ADMIN)}`);
-  const { messages } = (await mailbox.json()) as { messages: { tag: string; text: string }[] };
-  const otp = messages.find((m) => m.tag === 'sign-in-code')?.text.match(/\b(\d{6})\b/)?.[1];
-  const signedIn = await page.request.post('/api/v1/auth/sign-in/email-otp', {
-    headers,
-    data: { email: ADMIN, otp },
-  });
-  expect(signedIn.ok()).toBe(true);
-}
-
 const ACCOUNT_PAGES = [
   { path: '/sign-in', signedIn: false },
   { path: '/waitlist', signedIn: false },
   { path: '/account', signedIn: true },
   { path: '/admin', signedIn: true },
   { path: '/admin/registry', signedIn: true },
+  { path: '/chat', signedIn: true },
 ];
 
 test.describe('account pages: accessibility', () => {
@@ -185,7 +164,7 @@ test.describe('account pages: accessibility', () => {
       test(`${path} in the ${theme} theme has no serious or critical axe violations`, async ({
         page,
       }) => {
-        if (signedIn) await signInAsAdmin(page);
+        if (signedIn) await signInAsAdmin(page, '192.0.2');
         await useStoredTheme(page, theme);
         await page.goto(path);
         // A missing session would redirect to /sign-in, which would pass for the wrong page.
@@ -213,7 +192,7 @@ for (const size of SIZES) {
     });
 
     test('nothing scrolls sideways and every control is big enough to tap', async ({ page }) => {
-      await signInAsAdmin(page);
+      await signInAsAdmin(page, '192.0.2');
       for (const { path } of ACCOUNT_PAGES) {
         await page.goto(path === '/sign-in' ? '/sign-in?reauth=1' : path);
         expect(new URL(page.url()).pathname, path).toBe(path);

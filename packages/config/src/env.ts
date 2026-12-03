@@ -57,6 +57,17 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GITHUB_CLIENT_ID: z.string().min(1).optional(),
   GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
+  AI_USER_DAILY_LIMIT_USD: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/)
+    .default('0.50'),
+  AI_CHAT_DAILY_MESSAGES: positiveInt.default(200),
+  AI_CHAT_MODEL: z
+    .string()
+    .regex(/^[a-z0-9-]+\/[A-Za-z0-9._:-]+$/)
+    .default('google/gemini-3.5-flash-lite'),
 });
 
 type Variable = keyof typeof schema.shape;
@@ -84,6 +95,13 @@ const EXPECTATIONS: Record<Variable, string> = {
   GOOGLE_CLIENT_SECRET: 'must be set together with GOOGLE_CLIENT_ID',
   GITHUB_CLIENT_ID: 'must be set together with GITHUB_CLIENT_SECRET',
   GITHUB_CLIENT_SECRET: 'must be set together with GITHUB_CLIENT_ID',
+  GEMINI_API_KEY: 'must be a non-empty API key',
+  AI_PROVIDER: 'must be gemini or fake; fake needs NODE_ENV set explicitly to development or test',
+  AI_USER_DAILY_LIMIT_USD:
+    'must be a non-negative amount with at most two decimals (for example 0.50)',
+  AI_CHAT_DAILY_MESSAGES: 'must be a positive integer',
+  AI_CHAT_MODEL:
+    'must be provider/model as the registry names it, e.g. google/gemini-3.5-flash-lite',
 };
 
 const OAUTH_PAIRS = [
@@ -104,6 +122,7 @@ function crossVariableProblems(input: Record<string, string>): Variable[] {
   const local = isExplicitlyLocal(input);
   if (!local && input.BETTER_AUTH_SECRET === undefined) problems.push('BETTER_AUTH_SECRET');
   if (!local && input.MAIL_TRANSPORT === 'dev') problems.push('MAIL_TRANSPORT');
+  if (!local && input.AI_PROVIDER === 'fake') problems.push('AI_PROVIDER');
   for (const [id, secret] of OAUTH_PAIRS) {
     if (input[id] !== undefined && input[secret] === undefined) problems.push(secret);
     if (input[secret] !== undefined && input[id] === undefined) problems.push(id);
@@ -124,6 +143,14 @@ export type ServerEnv = {
   webOrigin: string;
   /** Decimal string, e.g. "10" or "12.50"; kept as a string to avoid floating-point money. */
   aiMonthlyHardLimitUsd: string;
+  /** Gemini API key; without it, Omniop's AI features say they are unavailable. */
+  geminiApiKey?: string;
+  /** `fake` is a scripted provider for development and tests only. */
+  aiProvider: 'gemini' | 'fake';
+  aiUserDailyLimitUsd: string;
+  aiChatDailyMessages: number;
+  /** The model chat uses, as the registry names it; it must have registry prices. */
+  aiChatModel: { provider: string; model: string };
   rateLimitMax: number;
   rateLimitWindowMs: number;
   readinessTimeoutMs: number;
@@ -199,6 +226,14 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     apiPort: env.API_PORT,
     webOrigin: env.WEB_ORIGIN,
     aiMonthlyHardLimitUsd: env.AI_MONTHLY_HARD_LIMIT_USD,
+    ...(env.GEMINI_API_KEY ? { geminiApiKey: env.GEMINI_API_KEY } : {}),
+    aiProvider: env.AI_PROVIDER,
+    aiUserDailyLimitUsd: env.AI_USER_DAILY_LIMIT_USD,
+    aiChatDailyMessages: env.AI_CHAT_DAILY_MESSAGES,
+    aiChatModel: {
+      provider: env.AI_CHAT_MODEL.split('/')[0] ?? '',
+      model: env.AI_CHAT_MODEL.split('/').slice(1).join('/'),
+    },
     rateLimitMax: env.RATE_LIMIT_MAX,
     rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
     readinessTimeoutMs: env.READINESS_TIMEOUT_MS,

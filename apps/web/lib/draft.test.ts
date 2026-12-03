@@ -52,6 +52,27 @@ describe('useDraft when signed in', () => {
     expect(window.localStorage.getItem('omniop-draft')).toBe('');
   });
 
+  it('never overwrites what the person typed while the workspace draft was loading', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+        (init?.method ?? 'GET') === 'GET'
+          ? new Promise<Response>((resolve) => {
+              answer = resolve;
+            })
+          : new Response(JSON.stringify(saved('typed')), { status: 200 }),
+      ),
+    );
+    const { result } = renderHook(() => useDraft('omniop-draft', { signedIn: true }));
+    act(() => result.current[1]('Typed before it loaded'));
+    await act(async () => {
+      answer(new Response(JSON.stringify(saved('An older draft')), { status: 200 }));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(result.current[0]).toBe('Typed before it loaded');
+  });
+
   it('shows the workspace draft and keeps nothing on this device', async () => {
     window.localStorage.setItem('omniop-draft', 'Old device text');
     stubFetch({ [`GET ${PATH}`]: { status: 200, body: saved('From my workspace') } });

@@ -3,6 +3,7 @@ import { loadServerEnv, type ServerEnv } from '@omniop/config';
 import type { DatabaseHandle } from '@omniop/db';
 import { createDevMailbox, type Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
+import { createFakeProvider, type ModelProvider } from '@omniop/providers';
 import { buildApp } from '../app';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
@@ -31,7 +32,14 @@ type InjectOptions = {
 /** An app with a development mailbox and its own client address (rate limits are per address). */
 export async function createHarness(
   database: DatabaseHandle,
-  options: { env?: Partial<ServerEnv>; mailer?: Mailer; logger?: Logger; now?: () => Date } = {},
+  options: {
+    env?: Partial<ServerEnv>;
+    mailer?: Mailer;
+    logger?: Logger;
+    now?: () => Date;
+    /** Defaults to an instant fake provider; `null` means no provider is configured. */
+    provider?: ModelProvider | null;
+  } = {},
 ) {
   const mailbox = createDevMailbox();
   const env = testEnv(process.env.DATABASE_URL ?? '', options.env);
@@ -43,6 +51,8 @@ export async function createHarness(
     mailer: options.mailer ?? mailbox,
     ...(options.logger ? { logger: options.logger } : {}),
     ...(options.now ? { now: options.now } : {}),
+    provider:
+      options.provider === undefined ? createFakeProvider({ delayMs: 0 }) : options.provider,
   });
   app.get('/test/viewer', { preHandler: app.guards.requireViewer }, async (request) => ({
     ...request.viewer,
