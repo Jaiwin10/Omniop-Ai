@@ -49,6 +49,10 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 - **Development without spending:** `AI_PROVIDER=fake` answers "You said: …" word by word (development and tests only; refused in production). The end-to-end tests use it.
 - **Live provider test (opt-in, tiny spend):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/providers/src/gemini.live.test.ts`.
 
+### Rate limits behind the web proxy
+- Limits count per signed-in person; anonymous requests count per client address.
+- Set `TRUST_PROXY` on the API to the addresses of the web proxy (for example `loopback` when both run on one machine, or the private network range of the hosting provider) so the API reads the visitor's address from `X-Forwarded-For`. Leave it unset if the API is reachable directly: then forwarded addresses are ignored and cannot be spoofed.
+
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request: lint, typecheck, unit tests, migrations, integration tests (PostgreSQL 17 + pgvector service), production builds, Playwright end-to-end tests, and a production dependency audit (high severity and above).
 

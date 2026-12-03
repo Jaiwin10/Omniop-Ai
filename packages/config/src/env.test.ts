@@ -238,3 +238,13 @@ describe('AI configuration', () => {
     expect(error.message).not.toContain('lots');
   });
 });
+
+describe('proxy trust', () => {
+  it('trusts no proxy unless told which addresses are proxies', () => {
+    expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test' }).trustProxy).toBe(false);
+    expect(
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', TRUST_PROXY: 'loopback, 10.0.0.0/8' })
+        .trustProxy,
+    ).toEqual(['loopback', '10.0.0.0/8']);
+  });
+});

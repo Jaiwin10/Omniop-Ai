@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   ConversationDetail,
   ConversationList,
@@ -17,6 +16,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
+import { rateLimitKey } from '../../plugins/rate-key';
 import { REFUSALS } from '../ai/refusals';
 import { type Viewer, viewerOf } from '../auth/viewer';
 import { historyFor, MAX_OUTPUT_TOKENS, NEW_CHAT_TITLE, SYSTEM_PROMPT, titleFrom } from './prompt';
@@ -44,20 +44,11 @@ export type ChatDeps = {
 };
 
 const Id = z.object({ id: z.uuid() });
-const SESSION_COOKIE = /(?:^|;\s*)(?:__Secure-)?omniop\.session_token=([^;]+)/;
-
-/**
- * Replies are limited per person, not per address: behind the web proxy everyone shares one
- * address. The key is a hash of the session cookie, so no token is kept in memory as-is.
- */
 const STREAM_LIMIT = {
   rateLimit: {
     max: 20,
     timeWindow: 60_000,
-    keyGenerator: (request: FastifyRequest) => {
-      const token = SESSION_COOKIE.exec(request.headers.cookie ?? '')?.[1];
-      return token ? `chat:${createHash('sha256').update(token).digest('hex')}` : request.ip;
-    },
+    keyGenerator: rateLimitKey,
   },
 };
 
