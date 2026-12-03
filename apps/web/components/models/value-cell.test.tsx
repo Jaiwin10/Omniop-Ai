@@ -1,6 +1,5 @@
 import type { ResolvedField } from '@omniop/contracts';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { en } from '../../lib/i18n/en';
 import { ValueCell } from './value-cell';
@@ -51,11 +50,28 @@ describe('ValueCell', () => {
       />,
     );
     expect(screen.getByText(t.status.disputed)).toBeInTheDocument();
-    await userEvent.click(screen.getByText(t.sources));
+    // A disagreement is never hidden: each source's value shows without opening anything.
+    expect(screen.getByText('models.dev')).toBeVisible();
+    expect(screen.getByText('USD 1.25')).toBeVisible();
     expect(screen.getByText('models.dev')).toBeInTheDocument();
     expect(screen.getByText('USD 0.75')).toBeInTheDocument();
     expect(screen.getByText('USD 1.25')).toBeInTheDocument();
     expect(screen.getAllByText(/Confirmed 11 Dec 2026/)).toHaveLength(2);
+  });
+
+  it('a catalog status reads as a word', () => {
+    render(
+      <ValueCell
+        field="status"
+        resolved={field({
+          value: 'deprecated',
+          status: 'single-source',
+          sources: [source('models-dev', 'deprecated')],
+        })}
+        now={now}
+      />,
+    );
+    expect(screen.getAllByText('Deprecated')[0]).toBeVisible();
   });
 
   it('a stale value says for how long it has not been confirmed', () => {

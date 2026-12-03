@@ -303,6 +303,23 @@ export const en = {
     hiddenNote: (count: number, field: string) =>
       `${count === 1 ? '1 model' : `${count.toLocaleString('en')} models`} hidden: ${field.toLowerCase()} disputed or not listed.`,
     perMillionShort: 'per million tokens',
+    groups: {
+      prices: 'Prices',
+      limits: 'Limits',
+      capabilities: 'Capabilities',
+      lifecycle: 'Lifecycle',
+    },
+    changes: 'What changed',
+    noChanges: 'No source has changed a value since Omniop started watching.',
+    seen: (from: string, to: string) => `Seen ${from} to ${to}`,
+    disputedFields: (fields: string) =>
+      `Sources disagree on: ${fields}. Omniop shows each source rather than guessing.`,
+    differs: 'Differs',
+    back: 'All models',
+    compareTitle: 'Compare models',
+    compareLede:
+      "Side by side, with each value's status. Rows marked Differs are where the models differ.",
+    notFound: "This model isn't in the registry.",
     showFilters: (active: number) => (active > 0 ? `Filters (${active} on)` : 'Filters'),
     clearFilters: 'Clear filters',
     empty: 'No models match these filters.',

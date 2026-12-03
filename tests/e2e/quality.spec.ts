@@ -155,6 +155,8 @@ const ACCOUNT_PAGES = [
   { path: '/admin/registry', signedIn: true },
   { path: '/chat', signedIn: true },
   { path: '/models', signedIn: true },
+  { path: '/models/google/gemini-2.5-pro', signedIn: true },
+  { path: '/models/compare', signedIn: true },
 ];
 
 test.describe('account pages: accessibility', () => {

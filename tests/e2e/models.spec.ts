@@ -41,3 +41,19 @@ test('a person explores, filters and picks models to compare', async ({ page }) 
     '/models/compare?m=google%2Fgemini-2.5-flash&m=google%2Fgemini-2.5-pro',
   );
 });
+
+test('a model page shows every fact with its sources, and two models compare side by side', async ({
+  page,
+}) => {
+  await signInAsAdmin(page, '100.72.1');
+  await page.goto('/models/google/gemini-2.5-pro');
+  await expect(page.getByRole('heading', { level: 1, name: 'Gemini 2.5 Pro' })).toBeVisible();
+  await expect(page.getByText(/Sources disagree on: .*Input price/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Capabilities' })).toBeVisible();
+
+  await page.goto('/models/compare?m=google%2Fgemini-2.5-flash&m=google%2Fgemini-2.5-pro');
+  await expect(page.getByRole('heading', { level: 1, name: 'Compare models' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gemini 2.5 Flash' })).toBeVisible();
+  const price = page.getByRole('row', { name: /Input price/ });
+  await expect(price.getByText('Differs')).toBeVisible();
+});

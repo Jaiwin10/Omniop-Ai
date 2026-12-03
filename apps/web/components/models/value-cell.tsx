@@ -43,7 +43,7 @@ export function ValueCell({
         </span>
       </div>
       {resolved.stale ? <p className="text-muted text-xs">{t.stale(days)}</p> : null}
-      <details className="text-sm">
+      <details className="text-sm" open={resolved.status === 'disputed'}>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-muted hover:text-fg">
           {t.sources}
         </summary>
