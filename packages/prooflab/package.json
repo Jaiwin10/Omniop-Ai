@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@omniop/contracts": "workspace:*",
+    "@omniop/providers": "workspace:*",
     "@omniop/spend": "workspace:*"
   }
 }

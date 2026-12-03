@@ -15,7 +15,9 @@ _Last updated: 2026-12-03_
 - **Slice 6 (Project intelligence) complete:** a description (from `/projects` or the welcome prompt's Plan mode) becomes a validated, versioned brief through one guarded model call; facts show whether you said them, Omniop assumed them, or you answered or edited them; at most five skippable questions; every part of the project gets a reasoned "Do I even need AI?" verdict. Live baseline: 0 unusable replies, 91 % capability recall on 12 labelled descriptions.
 - **Slice 7 (Architecture Blueprint) complete:** a confirmed project gets architecture options (cheapest working, balanced, most capable on paper, privacy-first when data is sensitive), each a stated rule over registry facts with no model call; every model choice links to its evidence page; monthly costs are exact estimates from listed assumptions, shown as a range; gaps are stated, never filled; each design is a stored, versioned graph with a diagram and "what depends on X" queries (ADR-038, KI-46–49).
 - **Slice 8 (Unit Economics) complete:** each option shows its monthly running cost, revenue and margin at 100, 1,000, 10,000 and 100,000 people, and where it breaks even, from the person's own price, paying share, payment fees and hosting (never guessed); what-ifs for twice the usage, AI price changes and cache reuse recalculate instantly with exact maths (ADR-039, KI-50–51).
-- **Next: Slice 9 (ProofLab):** people add their own provider key (encrypted, never shown again or logged) and a small set of their own examples; the options' models run the same tasks and are scored by rules first, with human review, giving cost per successful result.
+- **Slice 9 (ProofLab) complete:** people add their own Google, Anthropic or OpenAI key (checked, encrypted, never shown again), save up to 20 private examples with how to check each answer, and run the models from their options (or any runnable priced model) under strict caps with cost confirmation; Omniop measures what passed, how fast, tokens and **cost per correct answer**, and people can override each verdict (ADR-040, KI-52–57). Checked live on Gemini.
+- **Next: Slice 10 (Stack Watch):** watch the models and prices a saved architecture depends on, show only changes that touch it, their impact on cost, and re-evaluate options.
+- **Before real ProofLab use:** set `KEY_ENCRYPTION_KEY` in production; ideally run the opt-in live test with Anthropic and OpenAI keys you approve (KI-56).
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
 - **Admin work waiting:** 172 registry disputes from the first live run need checking against official provider pages (KI-31); prices first.
@@ -32,7 +34,7 @@ _Last updated: 2026-12-03_
 | 6 | Project intelligence | **Done** (2026-12-03) |
 | 7 | Architecture Blueprint | **Done** (2026-12-03) |
 | 8 | Unit Economics | **Done** (2026-12-03) |
-| 9 | ProofLab | Not started |
+| 9 | ProofLab | **Done** (2026-12-03) |
 | 10 | Stack Watch | Not started |
 | 11 | Build Handoff | Not started |
 | 12 | Commercial private beta | Not started |
@@ -50,10 +52,11 @@ _Last updated: 2026-12-03_
 - Project intelligence (Slice 6): `@omniop/intelligence` (capability vocabulary, verdict rules, questions, validated extraction, edit marking, evaluation set); projects and versioned briefs per workspace; `/v1/projects`; `/projects` pages; welcome Plan mode opens a project.
 - Blueprint (Slice 7): `candidateModels` in `@omniop/registry`; `@omniop/blueprint` (profiles, exact costs, graph, grounding check); `architectures` tables with graph queries; `/v1/projects/:id/blueprint`; the "Architecture options" section on project pages.
 - Unit economics (Slice 8): `@omniop/economics` (exact costs, margins, break-even, what-ifs); `project_economics` per project; `/v1/projects/:id/economics`; the "Running costs and margins" section on project pages.
+- ProofLab (Slice 9): key vault (envelope encryption), Anthropic and OpenAI adapters, `@omniop/prooflab` (checks, run planning, summaries), keys, examples and runs APIs with a bounded in-process runner, and the "Test on your own examples" section.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments
-- AI API spend to date: about **USD 0.06** of the USD 10/month cap at list price: USD 0.0056227 in the spend ledger (two live chat replies) plus about USD 0.05 for adapter-level tests and extraction evaluations outside the guard (KI-45). Gemini's free tier may make the real bill lower (KI-35).
+- AI API spend to date: about **USD 0.06** of the USD 10/month cap at list price: USD 0.0056227 in the spend ledger (two live chat replies) plus about USD 0.05 for adapter-level tests and extraction evaluations and USD 0.00015 for the ProofLab live check, outside the guard (KI-45). Gemini's free tier may make the real bill lower (KI-35).
 - Paid services: none. Domains/trademarks: none.
 
 ## Environment notes

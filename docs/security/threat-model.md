@@ -11,6 +11,7 @@ Living document: each slice that adds an entry point or stores new data updates 
 - **Admin powers:** inviting and revoking; pausing AI.
 - **Conversations:** what people ask Omniop and its replies (kept until deleted, never used for training).
 - **The AI budget:** Omniop's own AI spend, capped at USD 10 a month, and the provider key that spends it.
+- **People's own provider keys (ProofLab):** they spend the person's money; examples and replies are their private data.
 
 ## Entry points
 | Entry point | Who can reach it | Notes |
@@ -21,6 +22,7 @@ Living document: each slice that adds an entry point or stores new data updates 
 | `/v1/me`, `/v1/me/privacy`, `/v1/me/export`, `DELETE /v1/me`, `/v1/drafts/:key` | Signed-in people | Always scoped to the session's person and workspace |
 | `/v1/projects/*` | Signed-in people | Project intake (one guarded model call), briefs, answers; scoped to the session's workspace |
 | `/v1/models/*` | Signed-in people | Read-only registry facts |
+| `/v1/prooflab/*`, `/v1/projects/:id/prooflab/*` | Signed-in people | Keys (write-only), examples and runs; scoped to the session's workspace |
 | `/v1/chat/*` | Signed-in people | Conversations and streaming replies; always scoped to the session's workspace |
 | `/v1/admin/*` | Admins (from `ADMIN_EMAILS`) | Waitlist, invites, registry, AI spend and the pause switch |
 | `/v1/dev/mailbox` | Development and tests only | Not registered in production |
@@ -51,11 +53,15 @@ Living document: each slice that adds an entry point or stores new data updates 
 | A project description that tries to steer the model | The description is delimited as data and the instruction says never to follow it; output must validate against a strict schema with a fixed vocabulary, or nothing is saved; a stated fact must quote the description | `gives up after a second invalid reply, even when the description asks for something else`, `downgrades a stated fact whose quote is not in the description` |
 | A client claiming a fact was stated | Edits pass through `markEdits`: changed or new facts become `edited` | `a client cannot claim that a new fact was stated` |
 | One person's traffic exhausting everyone's rate limit behind the web proxy; spoofed `X-Forwarded-For` | Limits keyed per session (hashed cookie), else client address; forwarded addresses are honoured only from proxies listed in `TRUST_PROXY` | `signed-in people each get their own budget, even from one address`, `anonymous visitors are told apart by the forwarded address only when the proxy is trusted` |
+| A person's provider key leaking | Checked with a free call, envelope-encrypted (AES-256-GCM, bound to workspace and provider), never returned, logged or exported; SDK errors are translated without their messages | `stores a checked key encrypted and never shows, logs or exports it`, vault tests, adapter tests |
+| A run spending more than the person allowed | Worst case checked before starting; before each call, measured spend plus that call's worst case must fit the limit; confirmation above USD 0.50 or 20 calls; 80 calls, 10 minutes | `stops before a call that could pass the spend limit`, `asks before large runs…` |
+| A model reply attacking the page | Replies are untrusted data: compared by deterministic checks, shown as plain text, never as markup | `RunPanel` test renders a reply containing tags as text |
 | Test runs wiping a real database | The reset helper refuses any database whose name does not end in `_test`, before connecting | `resetTestDatabase` unit test |
 
 ## Residual risks (accepted for the private beta, with a plan)
 - **Client addresses come from `X-Forwarded-For`.** Behind the web proxy that is right, but if the API is reachable directly, a caller can choose their address and dodge per-address limits. Codes still need eligibility, expire in 5 minutes and allow 3 attempts. Plan: private networking or `trustedProxies` before staging (KI-8, KI-23).
 - **Rate-limit counters live in memory, per process.** Several API instances multiply the limits (KI-13, KI-21).
+- **ProofLab runs live in the API process:** a restart interrupts them (KI-55); the master key has no rotation yet (KI-54).
 - **Sessions last 30 days and there is no "sign out everywhere" yet** (KI-25).
 - **Google and GitHub sign-in are untested against the real providers** (KI-24).
 - **List prices are counted even when a free tier applies,** so recorded spend may overstate the bill (KI-35); the cap errs on the safe side.
