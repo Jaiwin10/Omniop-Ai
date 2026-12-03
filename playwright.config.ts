@@ -33,6 +33,9 @@ export default defineConfig({
         MAIL_TRANSPORT: 'dev',
         ADMIN_EMAILS: 'admin@omniop.test',
         WEB_ORIGIN: `http://127.0.0.1:${WEB_PORT}`,
+        // One machine plays every visitor, and behind the web proxy every request reaches the API
+        // from one address (KI-39), so the per-address limit is raised for this run only.
+        RATE_LIMIT_MAX: '5000',
         // Chat: the scripted provider (never a real model), priced as a fixture model.
         AI_PROVIDER: 'fake',
         AI_CHAT_MODEL: 'google/gemini-2.5-flash',
