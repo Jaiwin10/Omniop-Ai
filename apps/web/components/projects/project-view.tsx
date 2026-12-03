@@ -4,6 +4,7 @@ import { ProjectView } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
+import { BlueprintSection } from '../blueprint/options';
 import { BriefView } from './brief-view';
 import { ComponentsList } from './components-list';
 import { Questions } from './questions';
@@ -79,6 +80,16 @@ export function ProjectPage({ id }: { id: string }) {
         </h2>
         <p className="mb-4 text-muted text-sm">{t.componentsLede}</p>
         <ComponentsList components={view.components} />
+      </section>
+      <section aria-labelledby="project-blueprint" className={card}>
+        <h2 id="project-blueprint" className="font-medium text-lg">
+          {en.blueprint.title}
+        </h2>
+        <p className="mb-4 text-muted text-sm">{en.blueprint.lede}</p>
+        <BlueprintSection
+          projectId={view.project.id}
+          confirmed={view.project.status === 'confirmed'}
+        />
       </section>
       <div className="flex flex-wrap items-center gap-3">
         {view.project.status === 'confirmed' ? (

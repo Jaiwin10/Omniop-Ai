@@ -299,7 +299,9 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
   for (const o of options) {
     if (o.profiles.length > 1) {
       o.title = o.profiles.map((p) => PROFILES.find((x) => x.id === p)?.title).join(' · ');
-      o.criterion = 'These options choose the same models here.';
+      o.criterion = `The same models win under every rule here: ${o.profiles
+        .map((p) => PROFILES.find((x) => x.id === p)?.criterion)
+        .join(' ')}`;
     }
   }
   return { options, assumptions };
