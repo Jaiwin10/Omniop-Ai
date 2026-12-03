@@ -19,6 +19,7 @@ import { registerAiRoutes } from './modules/ai/routes';
 import { createAuth } from './modules/auth/auth';
 import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
+import { registerBlueprintRoutes } from './modules/blueprint/routes';
 import { registerChatRoutes } from './modules/chat/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
@@ -114,6 +115,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     now,
   });
   registerAiRoutes(app, { guard });
+  registerBlueprintRoutes(app, { db: deps.db, now });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,

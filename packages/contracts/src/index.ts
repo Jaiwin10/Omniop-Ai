@@ -15,6 +15,7 @@ export {
   Assumption,
   Blueprint,
   BlueprintOption,
+  BlueprintView,
   Choice,
   ChosenModel,
   GraphEdge,

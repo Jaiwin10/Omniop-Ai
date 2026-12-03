@@ -22,6 +22,8 @@ const model = (
   reasoning: false,
   openWeights: false,
   toolCall: true,
+  inputModalities: ['text'],
+  outputModalities: ['text'],
   releaseDate: '2026-06-01',
   stale: false,
   ...extra,

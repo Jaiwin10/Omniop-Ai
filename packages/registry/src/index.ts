@@ -3,6 +3,7 @@ export {
   candidateModels,
   DIRECT_PROVIDERS,
   evidenceFor,
+  meets,
   type Needs,
 } from './candidates';
 export { ADMIN_SOURCE, CATALOG_SOURCES, type CatalogSource, type SourceInfo } from './catalog';
