@@ -26,6 +26,7 @@ import { registerMeRoutes } from './modules/me/routes';
 import { registerProjectRoutes } from './modules/projects/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
+import { rateLimitKey } from './plugins/rate-key';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
 import type { ReadinessCheck } from './readiness';
 import { registerHealthRoutes } from './routes/health';
@@ -44,8 +45,9 @@ export type AppDeps = {
   provider?: ModelProvider | null;
 };
 
-function createInstance(logger: Logger | undefined) {
+function createInstance(logger: Logger | undefined, trustProxy: false | string[] = false) {
   return Fastify({
+    trustProxy,
     ...(logger ? { loggerInstance: logger } : { logger: false }),
     genReqId: generateRequestId,
     requestIdHeader: false,
@@ -56,7 +58,7 @@ export type App = ReturnType<typeof createInstance>;
 
 /** Assembles the API without listening, so tests can inject requests and add routes. */
 export async function buildApp(deps: AppDeps): Promise<App> {
-  const app = createInstance(deps.logger);
+  const app = createInstance(deps.logger, deps.env.trustProxy);
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -67,6 +69,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   await app.register(rateLimit, {
     max: deps.env.rateLimitMax,
     timeWindow: deps.env.rateLimitWindowMs,
+    keyGenerator: rateLimitKey,
     errorResponseBuilder: () => tooManyRequests(),
   });
   await app.register(swagger, {
