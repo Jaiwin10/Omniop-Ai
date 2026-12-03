@@ -1,6 +1,6 @@
 # Threat model
 
-_Last updated: 2026-12-02 (Slice 2: accounts and privacy foundation)_
+_Last updated: 2026-12-03 (Slice 4: provider layer, spend guard and chat)_
 
 Living document: each slice that adds an entry point or stores new data updates it. Every control below names the test that holds it in place.
 
@@ -8,7 +8,9 @@ Living document: each slice that adds an entry point or stores new data updates 
 - **Accounts and sessions:** who someone is, and the cookie that proves it.
 - **Personal data:** email addresses (accounts, waitlist, invites), drafts of what people want to build, privacy choices and their history, sign-in metadata (IP address, browser).
 - **The beta gate:** only invited people (and admins) can create accounts.
-- **Admin powers:** inviting and revoking.
+- **Admin powers:** inviting and revoking; pausing AI.
+- **Conversations:** what people ask Omniop and its replies (kept until deleted, never used for training).
+- **The AI budget:** Omniop's own AI spend, capped at USD 10 a month, and the provider key that spends it.
 
 ## Entry points
 | Entry point | Who can reach it | Notes |
@@ -17,7 +19,8 @@ Living document: each slice that adds an entry point or stores new data updates 
 | `POST /v1/waitlist` | Anyone | Email and an optional note |
 | `GET /v1/viewer`, `GET /v1/sign-in-methods` | Anyone | Who is viewing (or nobody); available methods |
 | `/v1/me`, `/v1/me/privacy`, `/v1/me/export`, `DELETE /v1/me`, `/v1/drafts/:key` | Signed-in people | Always scoped to the session's person and workspace |
-| `/v1/admin/*` | Admins (from `ADMIN_EMAILS`) | Waitlist and invites |
+| `/v1/chat/*` | Signed-in people | Conversations and streaming replies; always scoped to the session's workspace |
+| `/v1/admin/*` | Admins (from `ADMIN_EMAILS`) | Waitlist, invites, registry, AI spend and the pause switch |
 | `/v1/dev/mailbox` | Development and tests only | Not registered in production |
 
 ## Threats and controls
@@ -35,6 +38,14 @@ Living document: each slice that adds an entry point or stores new data updates 
 | Deletion leaving personal data behind | One transaction removes the account and everything only theirs, including unused codes keyed by the address | `deletion leaves no trace of the person and leaves others untouched` (scans every column) |
 | Account deletion by someone at an unattended screen | Deletion needs the typed email and a sign-in from the last 10 minutes | `deleting needs the right email and a recent sign-in` |
 | Mail bombing through the code or waitlist forms | Per-address limits; codes only go to invited or existing addresses; waitlist confirmation only for new entries | rate-limit test |
+| Running up the AI bill (one person, many people at once, or a stuck stream) | Every call reserves its worst case (all input bytes as tokens plus every allowed output token, at the highest current registry price) under one PostgreSQL advisory lock before it starts; monthly cap, per-person daily USD limit and daily message limit; admin pause switch; a stopped reply is charged at its worst case | `never passes the cap under concurrency: 20 parallel calls, room for 5` (13 get through without the lock), guard and chat integration tests |
+| Calling a model nobody can price | The guard refuses models without registry input and output prices | `never calls a model the registry cannot price` |
+| Reading or writing another workspace's conversation | Workspace from the session; composite foreign keys tie every message and feedback row to its conversation's workspace in the database | `another workspace's conversation is invisible to every operation, even by id`, `another person's conversation and messages are 404 everywhere` |
+| Prompt injection through a conversation | The system prompt tells the model to treat instructions inside the conversation as conversation; the model has no tools, secrets or data access in this slice | (design; tools arrive with later slices and get their own controls) |
+| A reply carrying script or a malicious link | Replies render as Markdown without raw HTML; only http(s) and mailto links survive, opened with `noopener` | `never renders raw HTML`, `keeps web and email links, drops script links` |
+| Message contents in logs | Chat routes log the request path only; provider errors carry a kind, never text | `logs never contain what people wrote or what the model replied`, `error messages never carry the prompt` |
+| The provider key leaking | The key lives only in the API's environment, is used only inside the Gemini adapter and is never sent to the browser or logged | config and adapter tests; key absent from web bundles by construction |
+| The scripted fake provider reaching production | Configuration refuses `AI_PROVIDER=fake` unless `NODE_ENV` is explicitly development or test | `allows the scripted fake provider only in development and tests` |
 | Test runs wiping a real database | The reset helper refuses any database whose name does not end in `_test`, before connecting | `resetTestDatabase` unit test |
 
 ## Residual risks (accepted for the private beta, with a plan)
@@ -42,3 +53,5 @@ Living document: each slice that adds an entry point or stores new data updates 
 - **Rate-limit counters live in memory, per process.** Several API instances multiply the limits (KI-13, KI-21).
 - **Sessions last 30 days and there is no "sign out everywhere" yet** (KI-25).
 - **Google and GitHub sign-in are untested against the real providers** (KI-24).
+- **List prices are counted even when a free tier applies,** so recorded spend may overstate the bill (KI-35); the cap errs on the safe side.
+- **A stopped reply is charged at its worst case** because the provider keeps generating after a client-side abort; the ledger marks these as estimates.

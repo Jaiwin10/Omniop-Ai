@@ -2,6 +2,7 @@ import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/confi
 import { createDatabase } from '@omniop/db';
 import { createDevMailbox, createDisabledMailer } from '@omniop/mail';
 import { createLogger } from '@omniop/observability';
+import { createFakeProvider, createGeminiProvider, type ModelProvider } from '@omniop/providers';
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app';
 import { databaseReadinessChecks } from './readiness';
@@ -23,6 +24,21 @@ const logger = createLogger({ name: 'api', level: env.logLevel });
 const database = createDatabase(env.databaseUrl, {
   onPoolError: (error) => logger.error({ err: error }, 'database pool error'),
 });
+/** Configuration only accepts the fake provider in development and tests. */
+function chatProvider(): ModelProvider | null {
+  if (env.aiProvider === 'fake') {
+    // Word by word with a visible pause, so streaming, Stop and the proxy can be seen working.
+    return createFakeProvider({
+      delayMs: 250,
+      script: (request) => {
+        const last = request.turns.filter((turn) => turn.role === 'user').at(-1)?.text ?? '';
+        return { deltas: `You said: ${last}`.split(/(?<= )/) };
+      },
+    });
+  }
+  return env.geminiApiKey ? createGeminiProvider({ apiKey: env.geminiApiKey }) : null;
+}
+
 const app = await buildApp({
   env,
   logger,
@@ -31,6 +47,7 @@ const app = await buildApp({
   db: database.db,
   // Configuration guarantees `dev` never reaches production.
   mailer: env.mailTransport === 'dev' ? createDevMailbox() : createDisabledMailer(),
+  provider: chatProvider(),
 });
 
 let shuttingDown = false;

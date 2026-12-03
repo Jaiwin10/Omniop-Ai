@@ -40,6 +40,14 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 - `GET /v1/registry/offerings?q=&provider=` (signed in) returns offerings with every value's status, sources and dates.
 - End-to-end tests empty the registry tables of the `*_test` database and seed them from the committed fixtures (`pnpm --filter @omniop/db reset-registry:test` refuses any other database).
 
+### AI chat and the spend guard
+- **`GEMINI_API_KEY`** enables chat (Google Gemini through the official SDK). Without it, chat says AI is unavailable. It lives only in the API's environment, never in the web app. In this cloud development container the key is injected by the network proxy: set `GEMINI_API_KEY` to any placeholder and run the API with `NODE_USE_ENV_PROXY=1` (KI-37).
+- **`AI_CHAT_MODEL`** (default `google/gemini-3.5-flash-lite`) is the model chat uses, named as in the registry. It must have registry input and output prices, or every call is refused as unpriced. Keep the registry ingested (see above).
+- **Limits:** `AI_MONTHLY_HARD_LIMIT_USD` (default 10, whole Omniop, UTC month), `AI_USER_DAILY_LIMIT_USD` (default 0.50 per person per UTC day), `AI_CHAT_DAILY_MESSAGES` (default 200). Every call reserves its worst case first, so the cap is never passed.
+- **Pause switch:** `/admin` shows this month's spend against the cap and a switch that stops every AI call at once, for everyone, until turned back on.
+- **Development without spending:** `AI_PROVIDER=fake` answers "You said: …" word by word (development and tests only; refused in production). The end-to-end tests use it.
+- **Live provider test (opt-in, tiny spend):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/providers/src/gemini.live.test.ts`.
+
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request: lint, typecheck, unit tests, migrations, integration tests (PostgreSQL 17 + pgvector service), production builds, Playwright end-to-end tests, and a production dependency audit (high severity and above).
 
