@@ -41,6 +41,23 @@ export const ExportDocument = z.object({
           ),
         }),
       ),
+      projects: z.array(
+        z.object({
+          id: z.uuid(),
+          title: z.string(),
+          description: z.string(),
+          status: z.string(),
+          createdAt: timestamp,
+          briefs: z.array(
+            z.object({
+              version: z.number().int(),
+              source: z.string(),
+              brief: z.unknown(),
+              createdAt: timestamp,
+            }),
+          ),
+        }),
+      ),
     }),
   ),
   /** What Omniop's AI calls for this person cost (amounts and counts, never content). */
