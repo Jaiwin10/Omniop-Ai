@@ -152,3 +152,7 @@ Each entry: context → decision → alternatives → consequences. Never edit a
 **Evidence:** On 12 labelled descriptions (synthetic, in `packages/intelligence/eval/`), `gemini-3.5-flash-lite` reached 0 unusable replies, 91 % capability recall and 70 % precision against strict labels (most extras are implied accounts and data storage, marked Assumed), about USD 0.011 per 12 analyses.
 **Alternatives:** Letting the model choose components and verdicts (unverifiable, costs a call each time); free-text extraction (cannot be validated).
 
+## ADR-037 · Rate limits per person; trust only named proxies (2026-12-03, accepted)
+**Decision:** The API's general and per-route limits count per signed-in person (SHA-256 of the session cookie) and, without a session, per client address. Fastify's `trustProxy` is set from `TRUST_PROXY` (empty by default), so `X-Forwarded-For` is honoured only from the web proxy's addresses. Resolves KI-39; the e2e suite runs with the default limit.
+**Consequences:** Counters are still in memory per instance (KI-13); a shared store is needed before running several API instances.
+

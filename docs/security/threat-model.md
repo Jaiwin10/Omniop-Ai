@@ -50,6 +50,7 @@ Living document: each slice that adds an entry point or stores new data updates 
 | The scripted fake provider reaching production | Configuration refuses `AI_PROVIDER=fake` unless `NODE_ENV` is explicitly development or test | `allows the scripted fake provider only in development and tests` |
 | A project description that tries to steer the model | The description is delimited as data and the instruction says never to follow it; output must validate against a strict schema with a fixed vocabulary, or nothing is saved; a stated fact must quote the description | `gives up after a second invalid reply, even when the description asks for something else`, `downgrades a stated fact whose quote is not in the description` |
 | A client claiming a fact was stated | Edits pass through `markEdits`: changed or new facts become `edited` | `a client cannot claim that a new fact was stated` |
+| One person's traffic exhausting everyone's rate limit behind the web proxy; spoofed `X-Forwarded-For` | Limits keyed per session (hashed cookie), else client address; forwarded addresses are honoured only from proxies listed in `TRUST_PROXY` | `signed-in people each get their own budget, even from one address`, `anonymous visitors are told apart by the forwarded address only when the proxy is trusted` |
 | Test runs wiping a real database | The reset helper refuses any database whose name does not end in `_test`, before connecting | `resetTestDatabase` unit test |
 
 ## Residual risks (accepted for the private beta, with a plan)
