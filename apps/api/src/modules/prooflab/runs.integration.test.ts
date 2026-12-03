@@ -195,6 +195,15 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
     await h.app.close();
   });
 
+  it('lists priced models Omniop can run, beyond those in the options', async () => {
+    const { h, cookie } = await setup(scripted({}));
+    const { models: runnable } = (await h.get('/v1/prooflab/models', cookie)).json();
+    expect(runnable.length).toBeGreaterThan(1);
+    expect(runnable.every((m: { providerId: string }) => isByokProvider(m.providerId))).toBe(true);
+    expect(runnable).toEqual(expect.arrayContaining([expect.objectContaining(picked[0])]));
+    await h.app.close();
+  });
+
   it('asks before large runs, refuses runs over the limits and models without a key', async () => {
     // 22 calls of up to 4,096 output tokens: more than USD 0.01 at any catalog price above
     // USD 0.12 per million output tokens, but under USD 1.

@@ -1,6 +1,9 @@
 import type { z } from 'zod';
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
+export type ApiResult<T> =
+  | { ok: true; data: T }
+  /** `body` is the whole error response, for routes that explain more (e.g. a cost estimate). */
+  | { ok: false; status: number; code: string; body?: unknown };
 
 /**
  * Calls the API through the same-site /api proxy. Never throws: failures come back with a
@@ -24,7 +27,7 @@ export async function apiRequest<T = unknown>(
     if (!response.ok) {
       const record = (body ?? {}) as { code?: unknown; error?: { code?: unknown } };
       const code = record.error?.code ?? record.code ?? `http_${response.status}`;
-      return { ok: false, status: response.status, code: String(code).toLowerCase() };
+      return { ok: false, status: response.status, code: String(code).toLowerCase(), body };
     }
     return { ok: true, data: schema ? schema.parse(body) : (body as T) };
   } catch {
