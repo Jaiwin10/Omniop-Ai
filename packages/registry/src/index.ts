@@ -4,6 +4,10 @@ export { diffObservations } from './diff';
 export { PRICE_TOLERANCE, valuesDisagree } from './disputes';
 export { type FetchFailure, fetchSourceJson, SourceFetchError } from './fetch';
 export {
+  asDate,
+  asFlag,
+  asModalities,
+  asMonthOrDate,
   FIELDS,
   type Field,
   INTEGER_FIELDS,
@@ -11,6 +15,7 @@ export {
   PRICE_FIELDS,
   SourceFormatError,
   type SourceRecord,
+  TEXT_FIELDS,
 } from './fields';
 export { type IngestOutcome, ingestAll, type Loader } from './ingest';
 export { LITELLM_PROVIDER_ALIASES } from './providers';

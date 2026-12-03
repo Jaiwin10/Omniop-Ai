@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { normalizeDecimal } from '../decimal';
 import {
+  asDate,
+  asFlag,
+  asModalities,
+  asMonthOrDate,
   type Field,
   isSafeKey,
   type ParseResult,
@@ -65,6 +69,21 @@ export function parseModelsDev(json: unknown): ParseResult {
       if (limit?.input) values.max_input_tokens = String(limit.input);
       if (limit?.output) values.max_output_tokens = String(limit.output);
       if (status) values.status = status;
+      // Capabilities and dates are read one by one: a bad value drops that field, not the model.
+      const raw = rawModel as Record<string, unknown>;
+      const modalities = (raw.modalities ?? {}) as Record<string, unknown>;
+      const optional: Partial<Record<Field, string | undefined>> = {
+        release_date: asDate(raw.release_date),
+        knowledge_cutoff: asMonthOrDate(raw.knowledge),
+        input_modalities: asModalities(modalities.input),
+        output_modalities: asModalities(modalities.output),
+        tool_call: asFlag(raw.tool_call),
+        reasoning: asFlag(raw.reasoning),
+        open_weights: asFlag(raw.open_weights),
+      };
+      for (const [field, value] of Object.entries(optional)) {
+        if (value !== undefined) values[field as Field] = value;
+      }
       records.push({
         providerId,
         providerName: provider.data.name,
