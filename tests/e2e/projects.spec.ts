@@ -74,13 +74,30 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   expect(
     designed.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
+  // Unit economics: the person's own price and hosting; break-even recalculates as they type.
+  const money = page.getByRole('region', { name: 'Running costs and margins' });
+  await money.getByLabel('Price per paying customer each month (USD)').fill('15');
+  await money.getByLabel('Hosting and database each month (USD)').fill('40');
+  await expect(money.getByText(/You break even at about [\d,]+ people a month\./)).toBeVisible();
+  await expect(money.getByRole('table', { name: /Monthly running cost/ })).toBeVisible();
+  await money.getByRole('button', { name: 'Save figures' }).click();
+  await expect(money.getByText('Saved.')).toBeVisible();
+  const economicsAxe = await new AxeBuilder({ page })
+    .include('#project-economics ~ *')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(
+    economicsAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
   // On a phone the page never scrolls sideways; the diagram scrolls inside its own box.
   await page.setViewportSize({ width: 390, height: 844 });
   await options.screenshot({ path: 'test-results/blueprint-phone.png' });
+  await money.screenshot({ path: 'test-results/economics-phone.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
   await expect(options.getByText('Design 1, from requirements v3.')).toBeVisible();
+  await expect(money.getByLabel('Price per paying customer each month (USD)')).toHaveValue('15');
 
   // The linked conversation carries the description and what Omniop understood.
   await page.getByRole('link', { name: 'Discuss in chat' }).click();

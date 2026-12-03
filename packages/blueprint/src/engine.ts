@@ -250,6 +250,7 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
           displayName: chosen.displayName,
           inputPerM: chosen.inputPerM,
           outputPerM: chosen.outputPerM,
+          ...(chosen.cachedInputPerM ? { cachedInputPerM: chosen.cachedInputPerM } : {}),
           stale: chosen.stale,
         },
         why: `${chosen.displayName} from ${chosen.providerId}: USD ${chosen.inputPerM} per million input tokens and USD ${chosen.outputPerM} per million output tokens.${simpler}`,

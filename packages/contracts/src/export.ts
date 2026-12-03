@@ -56,6 +56,8 @@ export const ExportDocument = z.object({
               createdAt: timestamp,
             }),
           ),
+          /** The project's own business figures, when entered. */
+          economics: z.unknown().nullable(),
           architectures: z.array(
             z.object({
               generation: z.number().int(),

@@ -132,9 +132,15 @@ importers:
       '@omniop/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@omniop/economics':
+        specifier: workspace:*
+        version: link:../../packages/economics
       '@omniop/intelligence':
         specifier: workspace:*
         version: link:../../packages/intelligence
+      '@omniop/spend':
+        specifier: workspace:*
+        version: link:../../packages/spend
       '@omniop/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -291,6 +297,15 @@ importers:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
+
+  packages/economics:
+    dependencies:
+      '@omniop/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@omniop/spend':
+        specifier: workspace:*
+        version: link:../spend
 
   packages/intelligence:
     dependencies:

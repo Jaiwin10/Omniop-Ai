@@ -22,6 +22,7 @@ import { createGuards } from './modules/auth/viewer';
 import { registerBlueprintRoutes } from './modules/blueprint/routes';
 import { registerChatRoutes } from './modules/chat/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
+import { registerEconomicsRoutes } from './modules/economics/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerMeRoutes } from './modules/me/routes';
 import { registerProjectRoutes } from './modules/projects/routes';
@@ -116,6 +117,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   });
   registerAiRoutes(app, { guard });
   registerBlueprintRoutes(app, { db: deps.db, now });
+  registerEconomicsRoutes(app, { db: deps.db });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,
