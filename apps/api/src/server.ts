@@ -50,6 +50,18 @@ const app = await buildApp({
   // Configuration guarantees `dev` never reaches production.
   mailer: env.mailTransport === 'dev' ? createDevMailbox() : createDisabledMailer(),
   provider: chatProvider(),
+  // People's own keys run on the real SDKs; development and tests use an echoing fake.
+  ...(env.aiProvider === 'fake'
+    ? {
+        byokProvider: () =>
+          createFakeProvider({
+            delayMs: 50,
+            script: (request) => ({
+              deltas: [`Fake reply to: ${request.turns.at(-1)?.text ?? ''}`],
+            }),
+          }),
+      }
+    : {}),
 });
 
 let shuttingDown = false;

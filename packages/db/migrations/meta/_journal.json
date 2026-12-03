@@ -64,6 +64,13 @@
       "when": 1796336719662,
       "tag": "0008_economics",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796340359840,
+      "tag": "0009_prooflab",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,8 @@ import {
   projectBriefs,
   projectEconomics,
   projects,
+  proofSets,
+  providerKeys,
   sessions,
   users,
   waitlistEntries,
@@ -37,6 +39,7 @@ export type ExportRecords = {
     name: string;
     role: string;
     drafts: { key: string; text: string; updatedAt: Date }[];
+    providerKeys: { providerId: string; label: string; createdAt: Date }[];
     conversations: {
       id: string;
       title: string;
@@ -58,6 +61,7 @@ export type ExportRecords = {
       createdAt: Date;
       briefs: { version: number; source: string; brief: unknown; createdAt: Date }[];
       economics: unknown;
+      proofSet: unknown;
       architectures: {
         generation: number;
         briefVersion: number;
@@ -100,6 +104,7 @@ export function buildExport(records: ExportRecords, now: Date): ExportDocument {
     workspaces: records.workspaces.map((workspace) => ({
       ...workspace,
       drafts: workspace.drafts.map((draft) => ({ ...draft, updatedAt: iso(draft.updatedAt) })),
+      providerKeys: workspace.providerKeys.map((k) => ({ ...k, createdAt: iso(k.createdAt) })),
       conversations: workspace.conversations.map((conversation) => ({
         ...conversation,
         createdAt: iso(conversation.createdAt),
@@ -207,6 +212,23 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .from(projectEconomics)
         .where(inArray(projectEconomics.workspaceId, workspaceIds))
     : [];
+  const proofSetRows = projectRows.length
+    ? await db
+        .select({ projectId: proofSets.projectId, taskSet: proofSets.taskSet })
+        .from(proofSets)
+        .where(inArray(proofSets.workspaceId, workspaceIds))
+    : [];
+  const keyRows = workspaceIds.length
+    ? await db
+        .select({
+          workspaceId: providerKeys.workspaceId,
+          providerId: providerKeys.providerId,
+          label: providerKeys.label,
+          createdAt: providerKeys.createdAt,
+        })
+        .from(providerKeys)
+        .where(inArray(providerKeys.workspaceId, workspaceIds))
+    : [];
   const usage = await db
     .select({
       createdAt: aiSpendLedger.createdAt,
@@ -243,6 +265,9 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
       drafts: workspaceDrafts
         .filter((draft) => draft.workspaceId === workspace.id)
         .map(({ key, text, updatedAt }) => ({ key, text, updatedAt })),
+      providerKeys: keyRows
+        .filter((k) => k.workspaceId === workspace.id)
+        .map(({ providerId, label, createdAt }) => ({ providerId, label, createdAt })),
       conversations: chats
         .filter((chat) => chat.workspaceId === workspace.id)
         .map((chat) => ({
@@ -280,6 +305,7 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
               createdAt: b.createdAt,
             })),
           economics: economicsRows.find((e) => e.projectId === project.id)?.inputs ?? null,
+          proofSet: proofSetRows.find((s) => s.projectId === project.id)?.taskSet ?? null,
           architectures: architectureRows
             .filter((a) => a.projectId === project.id)
             .map((a) => ({
