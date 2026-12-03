@@ -2,6 +2,27 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 7 · Architecture Blueprint (2026-12-03): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 371 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including `@omniop/blueprint`) |
+| Unit and component tests | `pnpm test` | **353/353 pass**, 2 skipped (opt-in live tests), with 11 blueprint engine and 5 blueprint UI tests |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **129/129 pass** (candidates, storage and graph queries, API) |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **61/61 pass**; the project journey now designs options from the fixture registry, opens a model's evidence page link, passes axe on the options and has no sideways scroll at 390 px |
+| Production builds | `pnpm build` | Pass: API 217.0 KB, worker 82.5 KB, web |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the one moderate advisory is unchanged (KI-26) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `f9a6ad4`, the whole slice (run 47208070716, both jobs) |
+
+### What the tests prove
+- **Candidates:** only direct providers, not retired, with usable (not disputed) prices; modality, tool-use and open-weight needs are respected; stale values are flagged; evidence lists each used field with sources and dates.
+- **Engine:** a payments-only project gets one option with no models and no AI spend; one model serves every language component when it can; each profile follows its stated rule; identical options merge and state every rule they satisfy; a need with no candidate is an explicit gap; costs equal hand-computed exact values; every assumption shows its origin; an explanation with a price not in the evidence is caught.
+- **Storage and API:** generations increment and old ones stay; edges cannot point outside their architecture; "what depends on X" and "what costs most" are answered from the graph; drafts get 409, another workspace 404; a later brief edit shows as "requirements changed" until designed again; architectures are in the data export and removed with the account.
+- **Web:** tabs with their rule in words, an estimate range, model links to evidence pages, gaps marked "Not estimated", a diagram with a text list of every connection, and the assumptions.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: gaps showed "No AI spend", which understated cost (now "Not estimated", test added); merged options said only "the same models" without naming their rules (now each rule is stated, test added); the selected tab used a colour token that does not exist, leaving its text invisible (seen in the phone screenshot); `meets` was not exported from the registry package. No model calls; no AI spend in this slice.
+
 ## Slice 6 · Project intelligence (2026-12-03): passing
 | Check | Command | Result |
 |---|---|---|

@@ -104,6 +104,7 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
     expect(document.workspaces[0].projects[0]).toMatchObject({
       title: 'Project: Tutoring costs',
       briefs: [{ version: 1, brief: { summary: 'Brief for Tutoring costs' } }],
+      architectures: [],
     });
     expect(document.privacy.history).toHaveLength(1);
     expect(document.waitlist.note).toBe("exporter's idea");
