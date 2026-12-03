@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { signInAsAdmin } from './helpers';
+
+// The registry is seeded from the committed fixtures (real excerpts) by the global setup.
+
+test('a person explores, filters and picks models to compare', async ({ page }) => {
+  await signInAsAdmin(page, '100.72.0');
+  await page.goto('/models');
+  await expect(page.getByRole('heading', { level: 1, name: 'Models' })).toBeVisible();
+  await expect(page.getByText(/of \d+ models/)).toBeVisible();
+
+  // Gemini 2.5 models are marked deprecated in the fixtures: hidden until retired ones are included.
+  await page.getByLabel('Search by name').fill('gemini');
+  await expect(page.getByText('No models match these filters.')).toBeVisible();
+  // People click the visible label; the native input is visually hidden behind a 44 px target.
+  const tick = (name: string) =>
+    page.locator('label', { has: page.getByRole('checkbox', { name }) }).click();
+  await tick('Include retired models');
+  await expect(page.getByRole('link', { name: 'Gemini 2.5 Flash' })).toBeVisible();
+  await expect(page).toHaveURL(/q=gemini/);
+  await expect(page).toHaveURL(/includeRetired=true/);
+
+  // A price filter keeps usable values and says what it hid.
+  await page.getByLabel('Highest input price (USD per million tokens)').fill('1');
+  await expect(page.getByRole('link', { name: 'Gemini 2.5 Flash' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gemini 2.5 Pro' })).toHaveCount(0);
+  await expect(page.getByText(/models? hidden: input price disputed or not listed/)).toBeVisible();
+  await expect(page.getByText(/^1 models/)).toHaveCount(0);
+
+  // The values carry their sources and dates.
+  await page.getByText('Sources').first().click();
+  await expect(page.getByText('models.dev').first()).toBeVisible();
+  await expect(page.getByText(/Confirmed \d+ \w+ \d{4}/).first()).toBeVisible();
+
+  // Back to an empty filter and pick two models to compare.
+  await page.getByLabel('Highest input price (USD per million tokens)').fill('');
+  await tick('Compare Gemini 2.5 Flash');
+  await tick('Compare Gemini 2.5 Pro');
+  await expect(page.getByRole('link', { name: 'Compare 2 models' })).toHaveAttribute(
+    'href',
+    '/models/compare?m=google%2Fgemini-2.5-flash&m=google%2Fgemini-2.5-pro',
+  );
+});

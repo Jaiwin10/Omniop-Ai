@@ -154,6 +154,7 @@ const ACCOUNT_PAGES = [
   { path: '/admin', signedIn: true },
   { path: '/admin/registry', signedIn: true },
   { path: '/chat', signedIn: true },
+  { path: '/models', signedIn: true },
 ];
 
 test.describe('account pages: accessibility', () => {
