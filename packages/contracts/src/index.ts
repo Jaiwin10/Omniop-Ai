@@ -12,6 +12,16 @@ export {
 export { PauseRequest, SpendSummary } from './ai';
 export { ERROR_CODES, type ErrorCode, SignInMethods } from './auth';
 export {
+  Assumption,
+  Blueprint,
+  BlueprintOption,
+  Choice,
+  ChosenModel,
+  GraphEdge,
+  GraphNode,
+  Profile,
+} from './blueprint';
+export {
   ChatMessage,
   ConversationDetail,
   ConversationList,
