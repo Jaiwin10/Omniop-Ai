@@ -11,7 +11,9 @@ _Last updated: 2026-12-03_
 - **Slice 3 (Registry & ingestion) complete:** ~10k real model offerings from models.dev and LiteLLM (both MIT), ingested daily by the worker or on demand (`pnpm registry:ingest`). Every value keeps its source, first-seen and last-confirmed dates; history is never overwritten; sources that disagree open disputes that an admin settles on `/admin/registry` with an official link. Verified locally and in CI (see `TEST_STATUS.md`).
 - **Slice 4 (Provider layer, spend guard & chat) complete:** signed-in people chat with Omniop (Gemini 3.5 Flash-Lite through a provider-independent layer) with streaming, stop, regenerate, edit, copy, search and feedback; every AI call reserves its worst-case cost first, so the USD 10 monthly cap cannot be passed; admins see spend and can pause AI. Verified with real Gemini calls (see `TEST_STATUS.md`).
 - **Product evolution (2026-12-03):** Omniop is sharpened into an evidence-backed AI Architecture Intelligence Platform (Blueprint, ProofLab, Unit Economics, Stack Watch, Build Handoff) on top of what is built; nothing is rebuilt (ADR-034, spec §12, re-cut roadmap in `IMPLEMENTATION_PLAN.md`).
-- **Slice 5 (Model Explorer) in progress** on `slice/5-explorer`: capability/lifecycle fields and the current-values table are done (Tasks 1–2 of 7); explorer API and pages next. Then Slice 6 (Project intelligence).
+- **Slice 5 (Model Explorer) complete:** signed-in people search, filter (price, context, modality, tool use, reasoning, open weights, retired) and compare ~10,800 models at `/models`; every value shows its status, sources and dates, disputes are shown rather than guessed, and filters say what they hid. Capability and lifecycle fields and a current-values table were added to the registry for Blueprint to reuse.
+- **Next: Slice 6 (Project intelligence)**, the first step of the Architecture Intelligence direction.
+- **Before inviting beta users:** fix KI-39 (behind the web proxy everyone shares one per-address API limit).
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
 - **Admin work waiting:** 172 registry disputes from the first live run need checking against official provider pages (KI-31); prices first.
@@ -24,7 +26,7 @@ _Last updated: 2026-12-03_
 | 2 | Accounts & privacy foundation | **Done** (2026-12-02) |
 | 3 | Registry & ingestion | **Done** (2026-12-02) |
 | 4 | Provider layer, spend guard & chat | **Done** (2026-12-03) |
-| 5 | Model Explorer | In progress |
+| 5 | Model Explorer | **Done** (2026-12-03) |
 | 6 | Project intelligence | Not started |
 | 7 | Architecture Blueprint | Not started |
 | 8 | Unit Economics | Not started |
@@ -42,6 +44,7 @@ _Last updated: 2026-12-03_
 - Accounts (Slice 2): Better Auth inside the API with emailed codes and an invite gate; waitlist and admin invites (`/admin`); personal workspaces; `/account` with the privacy switch, data download and deletion; a mail package whose only transport so far is a development mailbox.
 - Registry (Slice 3): `@omniop/registry` (exact price maths, source parsers, observation diff, disputes, value resolution, read queries); daily `registry.ingest` worker job and CLI; `GET /v1/registry/offerings`; admin runs and dispute queue at `/admin/registry`.
 - AI (Slice 4): `@omniop/providers` (one `ModelProvider` interface; Gemini adapter on the official SDK; a scripted fake for tests), `@omniop/spend` (exact money maths, registry pricing, the spend guard and `ai_spend_ledger`); chat API with server-sent events; `/chat`; admin spend panel with a pause switch.
+- Explorer (Slice 5): registry capability and lifecycle fields, `registry_current` (derived current values), explorer queries and API (`/v1/models`, model detail, compare), `/models`, model pages and comparison.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments

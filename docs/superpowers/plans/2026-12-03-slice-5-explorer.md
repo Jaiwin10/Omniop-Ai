@@ -76,3 +76,16 @@ Routes (signed in): `GET /v1/models` (query as above), `GET /v1/models/:provider
 
 ### Task 7: Quality, documents, merge
 - [ ] Full quality pass; ADR (current-values table; capability fields from one source); KNOWN_ISSUES (KI-29 partly resolved; LiteLLM capability flags unmapped; gateways listed as providers); DEPLOYMENT_GUIDE (`registry:refresh`); PROJECT_STATE; TEST_STATUS; CI green (verify pushes with `git ls-remote`); self-review; merge.
+
+---
+
+## Execution record (2026-12-03)
+All seven tasks done inline (executing-plans), test-first, on `slice/5-explorer`. Rulings:
+- **T1:** `canonicalValue` validates the new text fields' stored forms.
+- **T2:** `registry_current` stores the newest confirmation and computes staleness at read time.
+- **T3:** field resolution extracted from `searchOfferings` into a shared `resolvedFields()`.
+- **T5:** one responsive results structure; filters in the URL through the History API; e2e raises the API's per-address limit with KI-39 recorded.
+- **T6:** detail and compare e2e use fixture models (slash keys pinned by unit and API tests); disputed sources shown open.
+Mid-slice, the founder's product-evolution directive (ADR-034) re-cut the roadmap; Slice 5 was kept because Blueprint reuses its tables and pages.
+Results: see `TEST_STATUS.md` (Slice 5).
+
