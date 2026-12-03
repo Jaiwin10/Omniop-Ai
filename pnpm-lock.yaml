@@ -216,6 +216,21 @@ importers:
         specifier: 4.23.15
         version: 4.23.15
 
+  packages/blueprint:
+    dependencies:
+      '@omniop/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@omniop/intelligence':
+        specifier: workspace:*
+        version: link:../intelligence
+      '@omniop/registry':
+        specifier: workspace:*
+        version: link:../registry
+      '@omniop/spend':
+        specifier: workspace:*
+        version: link:../spend
+
   packages/brand:
     devDependencies:
       '@playwright/test':
