@@ -292,6 +292,15 @@ importers:
         specifier: 4.23.15
         version: 4.23.15
 
+  packages/economics:
+    dependencies:
+      '@omniop/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@omniop/spend':
+        specifier: workspace:*
+        version: link:../spend
+
   packages/intelligence:
     dependencies:
       '@omniop/contracts':
