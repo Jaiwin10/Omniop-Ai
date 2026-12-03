@@ -6,6 +6,8 @@ export type GenerateRequest = {
   turns: ChatTurn[];
   maxOutputTokens: number;
   temperature?: number;
+  /** `json` asks the provider for JSON output (callers still validate it). */
+  responseFormat?: 'text' | 'json';
   signal?: AbortSignal;
 };
 

@@ -61,6 +61,24 @@ describe('Gemini adapter', () => {
     });
   });
 
+  it('asks for JSON when the request wants structured output', async () => {
+    const { fake, calls } = client([text('{}', { finishReason: 'STOP' })]);
+    await collect(
+      createGeminiProvider({ apiKey: 'k', client: fake }).stream({
+        ...request,
+        responseFormat: 'json',
+      }),
+    );
+    expect((calls[0]?.config as Record<string, unknown> | undefined)?.responseMimeType).toBe(
+      'application/json',
+    );
+    const { fake: plain, calls: plainCalls } = client([text('hi', { finishReason: 'STOP' })]);
+    await collect(createGeminiProvider({ apiKey: 'k', client: plain }).stream(request));
+    expect(
+      (plainCalls[0]?.config as Record<string, unknown> | undefined)?.responseMimeType,
+    ).toBeUndefined();
+  });
+
   it('keeps thinking minimal on Gemini 3 models, whose API rejects a zero budget', async () => {
     const { fake, calls } = client([text('ok', { finishReason: 'STOP' })]);
     await collect(
