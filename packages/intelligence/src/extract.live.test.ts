@@ -44,7 +44,7 @@ describe.skipIf(!live)('extraction evaluation (live)', () => {
           id: c.id,
           hits: 0,
           expected: c.expected.length,
-          extra: ['(invalid output)'],
+          extra: ['error' in result ? `(provider error: ${result.error})` : '(invalid output)'],
         });
         continue;
       }
@@ -52,26 +52,26 @@ describe.skipIf(!live)('extraction evaluation (live)', () => {
       predicted += got.size;
       const hits = c.expected.filter((id) => got.has(id)).length;
       truePositive += hits;
-      console.info(
-        c.id,
-        `hits ${hits}/${c.expected.length}`,
-        'extra',
-        [...got].filter((id) => !c.expected.includes(id)).join(','),
-      );
+      perCase.push({
+        id: c.id,
+        hits,
+        expected: c.expected.length,
+        extra: [...got].filter((id) => !c.expected.includes(id)),
+      });
     }
     const precision = predicted ? truePositive / predicted : 0;
     const recall = expected ? truePositive / expected : 0;
-    console.info(
-      JSON.stringify({
-        model: MODEL,
-        cases: cases.length,
-        invalid,
-        calls,
-        precision,
-        recall,
-        usage,
-      }),
-    );
+    const report = {
+      model: MODEL,
+      cases: cases.length,
+      invalid,
+      calls,
+      precision,
+      recall,
+      usage,
+      perCase,
+    };
+    if (process.env.EVAL_OUT) writeFileSync(process.env.EVAL_OUT, JSON.stringify(report, null, 2));
     expect(invalid).toBeLessThan(cases.length);
   });
 });
