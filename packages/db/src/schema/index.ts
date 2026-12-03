@@ -5,6 +5,7 @@ export * from './ai';
 export * from './architectures';
 export * from './auth';
 export * from './chat';
+export * from './economics';
 export * from './privacy';
 export * from './projects';
 export * from './registry';

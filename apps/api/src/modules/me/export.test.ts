@@ -67,6 +67,7 @@ const records: ExportRecords = {
               createdAt: at('2026-12-01T14:00:00Z'),
             },
           ],
+          economics: null,
           architectures: [],
         },
       ],
