@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 const API_PORT = 4000;
@@ -37,6 +38,8 @@ export default defineConfig({
         TRUST_PROXY: 'loopback',
         // Chat: the scripted provider (never a real model), priced as a fixture model.
         AI_PROVIDER: 'fake',
+        // ProofLab: a throwaway master key per run; people's keys go to an echoing fake provider.
+        KEY_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
         AI_CHAT_MODEL: 'google/gemini-2.5-flash',
       },
     },

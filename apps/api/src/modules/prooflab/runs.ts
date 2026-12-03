@@ -150,6 +150,21 @@ export function registerRunRoutes(
     },
   );
 
+  // Every model Omniop can run with a person's own key and price from the catalog.
+  app.get('/v1/prooflab/models', { preHandler: requireViewer }, async () => {
+    // The same pool runs are priced from, so every listed model can start a run.
+    const priced = await candidateModels(deps.db, {}, deps.now());
+    return {
+      models: priced
+        .filter((c) => isByokProvider(c.providerId))
+        .sort(
+          (a, b) =>
+            a.providerId.localeCompare(b.providerId) || a.displayName.localeCompare(b.displayName),
+        )
+        .map(({ providerId, modelKey, displayName }) => ({ providerId, modelKey, displayName })),
+    };
+  });
+
   app.get(
     '/v1/projects/:id/prooflab/runs',
     { preHandler: requireViewer, schema: { params: Id } },
