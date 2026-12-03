@@ -10,6 +10,7 @@ import {
 } from '@omniop/db';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { ADMIN_SOURCE } from './catalog';
+import { refreshCurrent } from './current';
 import { normalizeDecimal } from './decimal';
 import {
   asDate,
@@ -296,6 +297,7 @@ export async function resolveDispute(
         resolutionNote: input.note ?? `Verified at ${input.evidenceUrl}`,
       })
       .where(eq(registryDisputes.id, input.disputeId));
+    await refreshCurrent(tx, [dispute.offeringId], input.now);
     return 'resolved';
   });
 }
