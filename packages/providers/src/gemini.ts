@@ -82,6 +82,7 @@ export function createGeminiProvider(options: {
           maxOutputTokens: request.maxOutputTokens,
           ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
           thinkingConfig: leastThinking(request.model),
+          ...(request.responseFormat === 'json' ? { responseMimeType: 'application/json' } : {}),
           ...(signal ? { abortSignal: signal } : {}),
         },
       });

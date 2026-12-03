@@ -2,6 +2,37 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 6 · Project intelligence (2026-12-03): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 352 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including `@omniop/intelligence`) |
+| Unit and component tests | `pnpm test` | **336/336 pass**, 2 skipped (opt-in live tests), with 28 intelligence tests |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **118/118 pass** (22 files) |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **61/61 pass** (adds the project intake journey and `/projects` quality checks) |
+| Production builds | `pnpm build` | Pass: API 183.7 KB, worker 74.0 KB, web with `/projects` and `/projects/[id]` |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the one moderate advisory is unchanged (KI-26) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `846fbd9`, the whole slice (run 47010585881, both jobs) |
+
+### Live extraction baseline (real Gemini, 2026-12-03, `gemini-3.5-flash-lite`, 12 labelled synthetic descriptions)
+| Run | Unusable replies | Capability recall | Capability precision | Calls | Tokens in / out | Cost at registry prices (USD 0.30 / 2.50 per 1M) |
+|---|---|---|---|---|---|---|
+| First baseline | 2 of 12 | 58 % | 96 % | 15 | 11,338 / 3,385 | about USD 0.012 |
+| After the fix (prompt example for lists, structural list repair, implied capabilities) | **0 of 12** | **91 %** | 70 % | 12 | 9,357 / 3,260 | about USD 0.011 |
+- Root cause of the unusable replies: the model wrote a list field as one fact holding an array; now prompted with an example and split structurally (nothing invented).
+- Precision is measured against strict labels (what each description asks for); most extras are implied accounts and data storage, marked Assumed and removable (KI-44).
+- Earlier attempts the same day: two runs whose console report was lost (fixed by writing a report file) and one stopped by Gemini's per-minute limit (now paced at 5 s per call). Total evaluation spend outside the guard: about USD 0.05 (KI-45).
+
+### What the tests prove
+- **Validation:** only schema-valid briefs with capabilities from the fixed vocabulary are saved; a stated fact must quote the description or becomes Assumed; the model can never mark facts answered or edited; one repair, then a plain refusal with nothing saved; an instruction hidden in the description changes nothing.
+- **Verdicts and questions:** each of the 24 capabilities has a verdict rule; payments and accounts are conventional software, summaries need AI, classification is optional with both routes; at most five questions in impact order, skipped ones remembered and never asked again, defaults recorded as Assumed, stated facts never overwritten.
+- **API:** extraction goes through the spend guard as `extraction` with its own daily limit; busy providers, the cap and unreadable output save nothing; edits are re-validated and marked edited; another workspace sees nothing; logs never contain the description.
+- **Data:** projects and every brief version are in the export and removed with the account.
+- **Web:** the intake journey works end to end (Plan mode, answer, skip, edit, confirm, reload, linked conversation); the filled project page and `/projects` pass the accessibility, layout and tap-target checks.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: a skipped question with no default value would have been asked again (now remembered); fact fieldsets inside a definition list (axe); the live evaluation's lost console output and rate limiting. Process notes: two helpers (prompt utilities in Slice 4, the development extraction stand-in here) were written in the same step as their tests.
+
 ## Slice 5 · Model Explorer (2026-12-03): passing
 | Check | Command | Result |
 |---|---|---|

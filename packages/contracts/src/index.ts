@@ -50,6 +50,24 @@ export {
   ViewerResponse,
 } from './me';
 export {
+  Answer,
+  AnswersRequest,
+  CAPABILITY_IDS,
+  CapabilityId,
+  Component,
+  CreateProjectRequest,
+  CURRENCIES,
+  Origin,
+  ProjectBrief,
+  ProjectList,
+  ProjectSummary,
+  ProjectView,
+  Question,
+  QuestionId,
+  UpdateBriefRequest,
+  Verdict,
+} from './project';
+export {
   DisputeList,
   DisputeQuery,
   DisputeView,

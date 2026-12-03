@@ -43,6 +43,13 @@
       "when": 1796257352062,
       "tag": "0005_registry_current",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796259517585,
+      "tag": "0006_projects",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,23 @@ const records: ExportRecords = {
           ],
         },
       ],
+      projects: [
+        {
+          id: '6f1c2d1e-0000-4000-8000-000000000004',
+          title: 'Tutoring marketplace',
+          description: 'A tutoring marketplace',
+          status: 'draft',
+          createdAt: at('2026-12-01T14:00:00Z'),
+          briefs: [
+            {
+              version: 1,
+              source: 'extracted',
+              brief: { summary: 'A tutoring marketplace' },
+              createdAt: at('2026-12-01T14:00:00Z'),
+            },
+          ],
+        },
+      ],
     },
   ],
   aiUsage: [

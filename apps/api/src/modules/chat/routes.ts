@@ -12,11 +12,12 @@ import {
 } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import type { ChatTurn, ModelProvider } from '@omniop/providers';
-import { inputBound, type RefusalReason, type SpendGuard } from '@omniop/spend';
+import { inputBound, type SpendGuard } from '@omniop/spend';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
+import { REFUSALS } from '../ai/refusals';
 import { type Viewer, viewerOf } from '../auth/viewer';
 import { historyFor, MAX_OUTPUT_TOKENS, NEW_CHAT_TITLE, SYSTEM_PROMPT, titleFrom } from './prompt';
 import {
@@ -58,26 +59,6 @@ const STREAM_LIMIT = {
       return token ? `chat:${createHash('sha256').update(token).digest('hex')}` : request.ip;
     },
   },
-};
-
-const REFUSALS: Record<RefusalReason, { status: number; code: string; message: string }> = {
-  paused: { status: 503, code: 'ai_paused', message: 'AI is paused by an administrator.' },
-  monthly_cap: {
-    status: 429,
-    code: 'ai_budget_reached',
-    message: "Omniop has reached this month's AI budget.",
-  },
-  user_daily: {
-    status: 429,
-    code: 'ai_quota_reached',
-    message: "You've reached today's AI limit.",
-  },
-  workflow_daily: {
-    status: 429,
-    code: 'ai_quota_reached',
-    message: "You've reached today's chat limit.",
-  },
-  unpriced: { status: 503, code: 'ai_unavailable', message: 'AI is not available right now.' },
 };
 
 export function registerChatRoutes(app: App, deps: ChatDeps): void {

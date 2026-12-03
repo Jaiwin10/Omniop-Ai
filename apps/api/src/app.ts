@@ -23,6 +23,7 @@ import { registerChatRoutes } from './modules/chat/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerMeRoutes } from './modules/me/routes';
+import { registerProjectRoutes } from './modules/projects/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
@@ -102,11 +103,20 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     limits: {
       monthlyUsd: deps.env.aiMonthlyHardLimitUsd,
       userDailyUsd: deps.env.aiUserDailyLimitUsd,
-      dailyCalls: { chat: deps.env.aiChatDailyMessages },
+      dailyCalls: {
+        chat: deps.env.aiChatDailyMessages,
+        extraction: deps.env.aiExtractionDaily,
+      },
     },
     now,
   });
   registerAiRoutes(app, { guard });
+  registerProjectRoutes(app, {
+    db: deps.db,
+    provider: deps.provider ?? null,
+    guard,
+    model: deps.env.aiChatModel,
+  });
   registerChatRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,

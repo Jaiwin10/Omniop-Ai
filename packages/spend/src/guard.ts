@@ -4,7 +4,7 @@ import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import { costNano, fromNano, toNano, worstCaseNano } from './money';
 import { type Price, priceFor } from './pricing';
 
-export type Workflow = 'chat';
+export type Workflow = 'chat' | 'extraction';
 export type RefusalReason = 'paused' | 'monthly_cap' | 'user_daily' | 'workflow_daily' | 'unpriced';
 
 export type Reservation =

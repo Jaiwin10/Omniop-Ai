@@ -17,6 +17,7 @@
     "@omniop/config": "workspace:*",
     "@omniop/contracts": "workspace:*",
     "@omniop/db": "workspace:*",
+    "@omniop/intelligence": "workspace:*",
     "@omniop/mail": "workspace:*",
     "@omniop/observability": "workspace:*",
     "@omniop/providers": "workspace:*",

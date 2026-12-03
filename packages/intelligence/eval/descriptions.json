@@ -1,0 +1,76 @@
+[
+  {
+    "id": "support-multilingual",
+    "description": "I want to build a multilingual AI customer-support system for 20,000 users. It should understand uploaded documents, retrieve relevant information, classify tickets and generate support responses. My budget is ₹30,000 per month.",
+    "expected": [
+      "chat_assistant",
+      "document_parsing",
+      "file_upload",
+      "semantic_search",
+      "classification",
+      "text_generation",
+      "translation"
+    ]
+  },
+  {
+    "id": "invoice-extraction",
+    "description": "A tool for small accounting firms: clients upload scanned invoices and we pull out the supplier, date, total and tax into a spreadsheet they can download.",
+    "expected": ["file_upload", "ocr", "extraction", "data_storage"]
+  },
+  {
+    "id": "booking-no-ai",
+    "description": "An online booking system for yoga studios: classes, schedules, payments by card and email reminders before each class.",
+    "expected": ["scheduling", "payments", "notifications", "user_accounts"]
+  },
+  {
+    "id": "meeting-notes",
+    "description": "Record team meetings, turn the audio into text and send everyone a short summary with action items afterwards.",
+    "expected": ["speech_to_text", "summarization", "notifications"]
+  },
+  {
+    "id": "shop-recommendations",
+    "description": "An online clothing shop that suggests products customers might like based on what they browsed and bought, with search and filters by size and colour.",
+    "expected": ["recommendations", "structured_search", "payments", "user_accounts"]
+  },
+  {
+    "id": "legal-qa",
+    "description": "A private assistant for a law firm that answers lawyers' questions using only the firm's own contracts and memos. Data must stay in the EU and nothing may be used for training.",
+    "expected": ["chat_assistant", "semantic_search", "document_parsing"]
+  },
+  {
+    "id": "moderation-forum",
+    "description": "A community forum for teenagers where posts are checked for bullying and unsafe content before they appear.",
+    "expected": ["moderation", "user_accounts", "notifications"]
+  },
+  {
+    "id": "product-photos",
+    "description": "Sellers upload a product photo and get a generated description and tags for their listing, in English and Spanish.",
+    "expected": [
+      "file_upload",
+      "image_understanding",
+      "text_generation",
+      "classification",
+      "translation"
+    ]
+  },
+  {
+    "id": "voice-tutor",
+    "description": "A language-learning app where students speak sentences, the app checks their pronunciation and replies with a spoken correction.",
+    "expected": ["speech_to_text", "text_to_speech", "chat_assistant"]
+  },
+  {
+    "id": "analytics-dashboard",
+    "description": "A dashboard for a delivery company showing daily orders, late deliveries and revenue by city, updated every hour.",
+    "expected": ["analytics", "data_storage"]
+  },
+  {
+    "id": "code-review-bot",
+    "description": "A bot that reads pull requests on GitHub, suggests code fixes and writes a short review comment.",
+    "expected": ["code_generation", "summarization", "text_generation"]
+  },
+  {
+    "id": "marketing-images",
+    "description": "Marketers type a campaign idea and get three banner images plus short ad copy variations to test.",
+    "expected": ["image_generation", "text_generation"]
+  }
+]
