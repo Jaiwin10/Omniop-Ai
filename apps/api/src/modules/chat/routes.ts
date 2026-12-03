@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   ConversationDetail,
   ConversationList,
@@ -42,7 +43,22 @@ export type ChatDeps = {
 };
 
 const Id = z.object({ id: z.uuid() });
-const STREAM_LIMIT = { rateLimit: { max: 20, timeWindow: 60_000 } };
+const SESSION_COOKIE = /(?:^|;\s*)(?:__Secure-)?omniop\.session_token=([^;]+)/;
+
+/**
+ * Replies are limited per person, not per address: behind the web proxy everyone shares one
+ * address. The key is a hash of the session cookie, so no token is kept in memory as-is.
+ */
+const STREAM_LIMIT = {
+  rateLimit: {
+    max: 20,
+    timeWindow: 60_000,
+    keyGenerator: (request: FastifyRequest) => {
+      const token = SESSION_COOKIE.exec(request.headers.cookie ?? '')?.[1];
+      return token ? `chat:${createHash('sha256').update(token).digest('hex')}` : request.ip;
+    },
+  },
+};
 
 const REFUSALS: Record<RefusalReason, { status: number; code: string; message: string }> = {
   paused: { status: 503, code: 'ai_paused', message: 'AI is paused by an administrator.' },
