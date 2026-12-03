@@ -22,6 +22,8 @@ export const ChosenModel = z.object({
   displayName: z.string(),
   inputPerM: z.string(),
   outputPerM: z.string(),
+  /** Absent when the registry lists no cached price, and in blueprints saved before Slice 8. */
+  cachedInputPerM: z.string().optional(),
   stale: z.boolean(),
 });
 
