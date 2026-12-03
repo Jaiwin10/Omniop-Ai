@@ -46,6 +46,7 @@ const schema = z.object({
     .regex(/^\d+(\.\d{1,2})?$/)
     .default('10'),
   RATE_LIMIT_MAX: positiveInt.default(300),
+  TRUST_PROXY: z.string().trim().min(1).max(500).optional(),
   RATE_LIMIT_WINDOW_MS: positiveInt.default(60_000),
   READINESS_TIMEOUT_MS: positiveInt.default(2_000),
   WORKER_HEARTBEAT_CRON: z.string().min(1).default('*/5 * * * *'),
@@ -84,6 +85,8 @@ const EXPECTATIONS: Record<Variable, string> = {
   AI_MONTHLY_HARD_LIMIT_USD:
     'must be a non-negative amount with at most two decimals (for example 10 or 12.50)',
   RATE_LIMIT_MAX: 'must be a positive integer',
+  TRUST_PROXY:
+    'must list the proxy addresses to trust: names (loopback, uniquelocal), IPs or CIDR ranges, comma-separated',
   RATE_LIMIT_WINDOW_MS: 'must be a positive integer number of milliseconds',
   READINESS_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
   WORKER_HEARTBEAT_CRON: 'must be a non-empty cron expression',
@@ -156,6 +159,8 @@ export type ServerEnv = {
   /** The model chat uses, as the registry names it; it must have registry prices. */
   aiChatModel: { provider: string; model: string };
   rateLimitMax: number;
+  /** Proxies whose X-Forwarded-For is trusted for the client address; false trusts none. */
+  trustProxy: false | string[];
   rateLimitWindowMs: number;
   readinessTimeoutMs: number;
   workerHeartbeatCron: string;
@@ -240,6 +245,11 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
       model: env.AI_CHAT_MODEL.split('/').slice(1).join('/'),
     },
     rateLimitMax: env.RATE_LIMIT_MAX,
+    trustProxy: env.TRUST_PROXY
+      ? env.TRUST_PROXY.split(',')
+          .map((entry) => entry.trim())
+          .filter(Boolean)
+      : false,
     rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
     readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
     workerHeartbeatCron: env.WORKER_HEARTBEAT_CRON,
