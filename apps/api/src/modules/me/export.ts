@@ -11,6 +11,7 @@ import {
   messageFeedback,
   messages,
   projectBriefs,
+  projectEconomics,
   projects,
   sessions,
   users,
@@ -56,6 +57,7 @@ export type ExportRecords = {
       status: string;
       createdAt: Date;
       briefs: { version: number; source: string; brief: unknown; createdAt: Date }[];
+      economics: unknown;
       architectures: {
         generation: number;
         briefVersion: number;
@@ -199,6 +201,12 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .where(inArray(architectures.workspaceId, workspaceIds))
         .orderBy(asc(architectures.generation), asc(architectures.position))
     : [];
+  const economicsRows = projectRows.length
+    ? await db
+        .select({ projectId: projectEconomics.projectId, inputs: projectEconomics.inputs })
+        .from(projectEconomics)
+        .where(inArray(projectEconomics.workspaceId, workspaceIds))
+    : [];
   const usage = await db
     .select({
       createdAt: aiSpendLedger.createdAt,
@@ -271,6 +279,7 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
               brief: b.brief,
               createdAt: b.createdAt,
             })),
+          economics: economicsRows.find((e) => e.projectId === project.id)?.inputs ?? null,
           architectures: architectureRows
             .filter((a) => a.projectId === project.id)
             .map((a) => ({
