@@ -70,6 +70,7 @@ const records: ExportRecords = {
           ],
           economics: null,
           proofSet: null,
+          proofRuns: [],
           architectures: [],
         },
       ],

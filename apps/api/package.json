@@ -21,6 +21,7 @@
     "@omniop/intelligence": "workspace:*",
     "@omniop/mail": "workspace:*",
     "@omniop/observability": "workspace:*",
+    "@omniop/prooflab": "workspace:*",
     "@omniop/providers": "workspace:*",
     "@omniop/registry": "workspace:*",
     "@omniop/spend": "workspace:*",

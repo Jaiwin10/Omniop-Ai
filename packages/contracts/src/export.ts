@@ -63,6 +63,8 @@ export const ExportDocument = z.object({
           /** The project's own business figures, when entered. */
           economics: z.unknown().nullable(),
           proofSet: z.unknown().nullable(),
+          /** ProofLab runs with their cases, replies and measurements (never keys). */
+          proofRuns: z.array(z.unknown()),
           architectures: z.array(
             z.object({
               generation: z.number().int(),

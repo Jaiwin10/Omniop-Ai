@@ -13,6 +13,8 @@ import {
   projectBriefs,
   projectEconomics,
   projects,
+  proofResults,
+  proofRuns,
   proofSets,
   providerKeys,
   sessions,
@@ -62,6 +64,7 @@ export type ExportRecords = {
       briefs: { version: number; source: string; brief: unknown; createdAt: Date }[];
       economics: unknown;
       proofSet: unknown;
+      proofRuns: unknown[];
       architectures: {
         generation: number;
         briefVersion: number;
@@ -218,6 +221,38 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .from(proofSets)
         .where(inArray(proofSets.workspaceId, workspaceIds))
     : [];
+  const runRows = projectRows.length
+    ? await db
+        .select({
+          id: proofRuns.id,
+          projectId: proofRuns.projectId,
+          status: proofRuns.status,
+          createdAt: proofRuns.createdAt,
+          models: proofRuns.models,
+          cases: proofRuns.cases,
+          spentUsd: proofRuns.spentUsd,
+        })
+        .from(proofRuns)
+        .where(inArray(proofRuns.workspaceId, workspaceIds))
+        .orderBy(asc(proofRuns.createdAt))
+    : [];
+  const resultRows = runRows.length
+    ? await db
+        .select({
+          runId: proofResults.runId,
+          caseId: proofResults.caseId,
+          providerId: proofResults.providerId,
+          modelKey: proofResults.modelKey,
+          status: proofResults.status,
+          output: proofResults.output,
+          autoPass: proofResults.autoPass,
+          humanPass: proofResults.humanPass,
+          costUsd: proofResults.costUsd,
+        })
+        .from(proofResults)
+        .where(inArray(proofResults.workspaceId, workspaceIds))
+        .orderBy(asc(proofResults.position))
+    : [];
   const keyRows = workspaceIds.length
     ? await db
         .select({
@@ -306,6 +341,13 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
             })),
           economics: economicsRows.find((e) => e.projectId === project.id)?.inputs ?? null,
           proofSet: proofSetRows.find((s) => s.projectId === project.id)?.taskSet ?? null,
+          proofRuns: runRows
+            .filter((r) => r.projectId === project.id)
+            .map(({ id, projectId: _project, createdAt, ...run }) => ({
+              ...run,
+              createdAt: createdAt.toISOString(),
+              results: resultRows.filter((r) => r.runId === id).map(({ runId: _run, ...r }) => r),
+            })),
           architectures: architectureRows
             .filter((a) => a.projectId === project.id)
             .map((a) => ({

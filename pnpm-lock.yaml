@@ -83,6 +83,9 @@ importers:
       '@omniop/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@omniop/prooflab':
+        specifier: workspace:*
+        version: link:../../packages/prooflab
       '@omniop/providers':
         specifier: workspace:*
         version: link:../../packages/providers

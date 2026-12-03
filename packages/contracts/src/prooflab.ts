@@ -89,6 +89,7 @@ export const RunStatus = z.enum(['running', 'done', 'cancelled', 'stopped', 'int
 
 export const ProofRun = z.object({
   id: z.uuid(),
+  projectId: z.uuid(),
   status: RunStatus,
   /** Why a run ended early, in plain words (spend limit, time limit, call limit), or null. */
   stopReason: z.string().nullable(),
