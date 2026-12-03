@@ -3,6 +3,7 @@ export { refreshCurrent } from './current';
 export { normalizeDecimal, perTokenToPerMillion } from './decimal';
 export { diffObservations } from './diff';
 export { PRICE_TOLERANCE, valuesDisagree } from './disputes';
+export { exploreModels, modelDetail } from './explore';
 export { type FetchFailure, fetchSourceJson, SourceFetchError } from './fetch';
 export {
   asDate,

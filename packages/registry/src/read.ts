@@ -64,7 +64,27 @@ export async function searchOfferings(
     rows.length > input.limit && last ? `${last.providerId}/${last.modelKey}` : null;
   if (page.length === 0) return { offerings: [], nextCursor };
 
-  const ids = page.map((row) => row.id);
+  const fields = await resolvedFields(
+    db,
+    page.map((row) => row.id),
+    input.now,
+  );
+  const offerings = page.map((row) => {
+    const resolved = fields.get(row.id) ?? {};
+    const disputed = Object.values(resolved).some((field) => field.status === 'disputed');
+    return { ...row, disputed, fields: resolved };
+  });
+  return { offerings, nextCursor };
+}
+
+/** Every field of the given offerings, resolved from each source's latest observation. */
+export async function resolvedFields(
+  db: Database,
+  ids: readonly string[],
+  now: Date,
+): Promise<Map<string, OfferingView['fields']>> {
+  const out = new Map<string, OfferingView['fields']>();
+  if (ids.length === 0) return out;
   const latest = await db.execute<{
     offering_id: string;
     field: string;
@@ -94,18 +114,16 @@ export async function searchOfferings(
     ]);
     byOffering.set(row.offering_id, fields);
   }
-
-  const offerings = page.map((row) => {
-    const observed = byOffering.get(row.id) ?? new Map<string, ObservationView[]>();
+  for (const id of ids) {
+    const observed = byOffering.get(id) ?? new Map<string, ObservationView[]>();
     const fields: OfferingView['fields'] = {};
     for (const field of FIELDS) {
       const observations = observed.get(field);
-      if (observations) fields[field] = resolveValue(field, observations, input.now);
+      if (observations) fields[field] = resolveValue(field, observations, now);
     }
-    const disputed = Object.values(fields).some((field) => field.status === 'disputed');
-    return { ...row, disputed, fields };
-  });
-  return { offerings, nextCursor };
+    out.set(id, fields);
+  }
+  return out;
 }
 
 const runView = (row: {

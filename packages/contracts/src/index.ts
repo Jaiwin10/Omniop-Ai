@@ -28,6 +28,15 @@ export {
 } from './chat';
 export { EmailSchema, normalizeEmail } from './email';
 export { ApiErrorBody } from './errors';
+export {
+  CompareQuery,
+  ExploreQuery,
+  ModelComparison,
+  ModelDetail,
+  ModelHistoryEntry,
+  ModelList,
+  ModelSummary,
+} from './explorer';
 export { DeleteAccountRequest, ExportDocument } from './export';
 export { CheckResult, LivenessResponse, ReadinessResponse } from './health';
 export {
