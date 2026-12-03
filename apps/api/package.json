@@ -14,6 +14,7 @@
     "@fastify/rate-limit": "11.3.0",
     "@fastify/swagger": "9.9.5",
     "@google/genai": "3.6.1",
+    "@omniop/blueprint": "workspace:*",
     "@omniop/config": "workspace:*",
     "@omniop/contracts": "workspace:*",
     "@omniop/db": "workspace:*",

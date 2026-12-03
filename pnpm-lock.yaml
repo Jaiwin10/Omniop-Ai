@@ -62,6 +62,9 @@ importers:
       '@google/genai':
         specifier: 3.6.1
         version: 3.6.1
+      '@omniop/blueprint':
+        specifier: workspace:*
+        version: link:../../packages/blueprint
       '@omniop/config':
         specifier: workspace:*
         version: link:../../packages/config

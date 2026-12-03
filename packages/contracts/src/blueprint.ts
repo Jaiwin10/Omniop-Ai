@@ -71,3 +71,15 @@ export const Blueprint = z.object({
   assumptions: z.array(Assumption),
 });
 export type Blueprint = z.infer<typeof Blueprint>;
+
+/** A saved generation of options, as the project page shows it. */
+export const BlueprintView = z.object({
+  generation: z.number().int(),
+  briefVersion: z.number().int(),
+  /** The brief has a newer version than the one these options were designed from. */
+  briefChanged: z.boolean(),
+  createdAt: z.iso.datetime(),
+  assumptions: z.array(Assumption),
+  options: z.array(BlueprintOption.extend({ id: z.uuid() })).min(1),
+});
+export type BlueprintView = z.infer<typeof BlueprintView>;

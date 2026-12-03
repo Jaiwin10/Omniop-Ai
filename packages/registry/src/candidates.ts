@@ -34,6 +34,8 @@ export type Candidate = {
   reasoning: boolean;
   openWeights: boolean;
   toolCall: boolean;
+  inputModalities: string[];
+  outputModalities: string[];
   releaseDate?: string;
   /** A price used here has not been re-confirmed for more than seven days. */
   stale: boolean;
@@ -82,12 +84,15 @@ export async function candidateModels(db: Database, needs: Needs, now: Date): Pr
     open_weights: string | null;
     tool_call: string | null;
     release: string | null;
+    input_modalities: string | null;
+    output_modalities: string | null;
     confirmed: Date;
   }>(sql`
     select o.id, o.provider_id, o.model_key, o.display_name,
       ip.number::text as input, op.number::text as output, cr.number::text as cached,
       cw.number::text as context, rs.value as reasoning, ow.value as open_weights,
       tc.value as tool_call, rd.value as release,
+      im.value as input_modalities, om.value as output_modalities,
       least(ip.last_confirmed_at, op.last_confirmed_at) as confirmed
     from registry_offerings o
     ${join('ip', 'input_price')} ${join('op', 'output_price')} ${join('cr', 'cache_read_price')}
@@ -108,9 +113,21 @@ export async function candidateModels(db: Database, needs: Needs, now: Date): Pr
     reasoning: r.reasoning === 'true',
     openWeights: r.open_weights === 'true',
     toolCall: r.tool_call === 'true',
+    inputModalities: r.input_modalities ? r.input_modalities.split(',') : [],
+    outputModalities: r.output_modalities ? r.output_modalities.split(',') : [],
     ...(r.release ? { releaseDate: r.release } : {}),
     stale: new Date(r.confirmed) < staleBefore,
   }));
+}
+
+/** Whether a candidate meets the needs (the same rules as the query, for filtering in memory). */
+export function meets(candidate: Candidate, needs: Needs): boolean {
+  return (
+    (needs.inputModalities ?? []).every((m) => candidate.inputModalities.includes(m)) &&
+    (needs.outputModalities ?? []).every((m) => candidate.outputModalities.includes(m)) &&
+    (!needs.toolCall || candidate.toolCall) &&
+    (!needs.openWeights || candidate.openWeights)
+  );
 }
 
 /** The registry facts behind chosen candidates: every field with its sources and dates. */
