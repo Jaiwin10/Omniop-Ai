@@ -196,3 +196,13 @@ Library choices within the chosen stack (component primitives, i18n library, cha
 
 ## 11. Requires founder approval later
 Any paid service (with a cost estimate first), AI spend above the cap, domain purchase, trademark filings, payment provider activation, legal entity or tax configuration, public launch, production database changes, and publishing the repository.
+
+## 12. Evolution: AI Architecture Intelligence (founder directive, 2026-12-03)
+Same product, brand, stack and data; sharper core job: help technical founders and small AI teams understand, design, validate, financially evaluate and keep optimizing their AI architecture. Five capabilities build on the registry, provider layer, spend guard and chat:
+- **Blueprint:** structured project understanding (validated, editable, assumptions separate) → decomposition with "Do I even need AI?" → a **versioned architecture graph** (PostgreSQL tables) → 2–4 materially different options with evidence, confidence, costs and trade-offs → diagram, decision table, roadmap.
+- **ProofLab:** BYOK evaluation of candidate models on the user's own small, private task sets under identical conditions; deterministic evaluators first; measured accuracy, schema validity, latency, tokens, retries and **cost per successful result**; strict caps and confirmation.
+- **Unit Economics:** deterministic development (range), production and infrastructure costs, cost per user at 100–100K users, margin simulator, scenarios, later calibration against opt-in actuals.
+- **Stack Watch:** saved architecture versions; only changes that touch a saved graph alert; impact, cost before/after and migration analysis; the user decides.
+- **Build Handoff:** a coding-agent-ready documentation package and Decision Receipt.
+Evidence classes throughout: official provider information, independent measurement, third-party benchmark, Omniop's own measurement, estimate, unverified. Explanations are validated against recommendation records; no model price or feature may appear that the registry does not hold. Not built now: a foundation model, a public router, a generic leaderboard, procurement suites, autonomous deployment into user apps, a mobile app, a graph database or microservices. Roadmap: `IMPLEMENTATION_PLAN.md`; decision: ADR-034.
+

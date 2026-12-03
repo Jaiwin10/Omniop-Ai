@@ -10,7 +10,9 @@ _Last updated: 2026-12-03_
 - **Slice 2 (Accounts & privacy foundation) complete:** invite-only sign-in with emailed codes (Google/GitHub ready once configured), waitlist and admin invites, personal workspaces with drafts that follow you, privacy consent, data export and account deletion. Verified locally and in CI (see `TEST_STATUS.md`); threat model in [`docs/security/threat-model.md`](docs/security/threat-model.md).
 - **Slice 3 (Registry & ingestion) complete:** ~10k real model offerings from models.dev and LiteLLM (both MIT), ingested daily by the worker or on demand (`pnpm registry:ingest`). Every value keeps its source, first-seen and last-confirmed dates; history is never overwritten; sources that disagree open disputes that an admin settles on `/admin/registry` with an official link. Verified locally and in CI (see `TEST_STATUS.md`).
 - **Slice 4 (Provider layer, spend guard & chat) complete:** signed-in people chat with Omniop (Gemini 3.5 Flash-Lite through a provider-independent layer) with streaming, stop, regenerate, edit, copy, search and feedback; every AI call reserves its worst-case cost first, so the USD 10 monthly cap cannot be passed; admins see spend and can pause AI. Verified with real Gemini calls (see `TEST_STATUS.md`).
-- **Next: Slice 5 (Model Explorer):** search, filter and compare over the real registry data.
+- **Product evolution (2026-12-03):** Omniop is sharpened into an evidence-backed AI Architecture Intelligence Platform (Blueprint, ProofLab, Unit Economics, Stack Watch, Build Handoff) on top of what is built; nothing is rebuilt (ADR-034, spec §12, re-cut roadmap in `IMPLEMENTATION_PLAN.md`).
+- **Slice 5 (Model Explorer) in progress** on `slice/5-explorer`: capability/lifecycle fields and the current-values table are done (Tasks 1–2 of 7); explorer API and pages next. Then Slice 6 (Project intelligence).
+- **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
 - **Admin work waiting:** 172 registry disputes from the first live run need checking against official provider pages (KI-31); prices first.
 
@@ -22,15 +24,14 @@ _Last updated: 2026-12-03_
 | 2 | Accounts & privacy foundation | **Done** (2026-12-02) |
 | 3 | Registry & ingestion | **Done** (2026-12-02) |
 | 4 | Provider layer, spend guard & chat | **Done** (2026-12-03) |
-| 5 | Model Explorer | Not started |
-| 6 | Cost engine & simulator | Not started |
-| 7 | Project understanding | Not started |
-| 8 | Decomposition & "Do I even need AI?" | Not started |
-| 9 | Recommendation engine | Not started |
-| 10 | Architecture outputs & Decision Receipt | Not started |
-| 11 | Saved projects & Stack Watch | Not started |
-| 12 | BYOK, quotas & internal routing | Not started |
-| 13 | Hardening & staging | Not started |
+| 5 | Model Explorer | In progress |
+| 6 | Project intelligence | Not started |
+| 7 | Architecture Blueprint | Not started |
+| 8 | Unit Economics | Not started |
+| 9 | ProofLab | Not started |
+| 10 | Stack Watch | Not started |
+| 11 | Build Handoff | Not started |
+| 12 | Commercial private beta | Not started |
 
 ## What exists now
 - Monorepo (pnpm + Turborepo) with shared packages: `config` (validated environment), `observability` (redacting logger), `contracts` (health and error schemas), `db` (PostgreSQL client, health checks, lock-serialized migrations).
