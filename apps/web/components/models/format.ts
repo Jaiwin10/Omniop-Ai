@@ -42,6 +42,7 @@ export function formatField(field: string, value: string): string {
     const text = words.join(', ');
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
+  if (field === 'status') return value.charAt(0).toUpperCase() + value.slice(1);
   return value;
 }
 
