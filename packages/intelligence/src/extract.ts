@@ -24,12 +24,15 @@ JSON shape (omit any field you cannot fill; never invent numbers):
   "sensitiveData": Fact<boolean>,
   "dataResidency": Fact<string>,
   "latency": Fact<"interactive" | "batch">,
-  "integrations": Fact<string>[],
-  "constraints": Fact<string>[]
+  "integrations": [Fact<string>, ...] (one fact per item),
+  "constraints": [Fact<string>, ...] (one fact per item)
 }
 Fact<T> = { "value": T, "origin": "stated" | "assumed", "quote"?: string }
 Use "stated" only when the description says it, and copy the exact words into "quote".
 Use "assumed" for reasonable inferences, without a quote.
+Example of a list: "integrations": [{ "value": "GitHub", "origin": "stated", "quote": "on GitHub" }]
+Also list capabilities the product clearly needs even if the description does not name them
+(for example, a booking system with payments needs user accounts), marked "assumed".
 
 Capability ids (choose only from these):
 ${VOCABULARY}`;
@@ -67,6 +70,22 @@ function checkOrigin(fact: Fact, description: string): Fact {
   return { ...rest, origin: 'assumed' };
 }
 
+/**
+ * Models sometimes write a list field as one fact holding an array; that is split into one fact
+ * per item (same origin, no quote), a purely structural repair that invents nothing.
+ */
+function splitListFacts(json: unknown): unknown {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return json;
+  const record = { ...(json as Record<string, unknown>) };
+  for (const key of ['integrations', 'constraints']) {
+    const value = record[key] as { value?: unknown; origin?: unknown } | undefined;
+    if (value && !Array.isArray(value) && Array.isArray(value.value)) {
+      record[key] = value.value.map((item) => ({ value: item, origin: value.origin ?? 'assumed' }));
+    }
+  }
+  return record;
+}
+
 /** Parses and validates model output against the brief schema. Untrusted until this returns ok. */
 export function parseBrief(
   text: string,
@@ -82,7 +101,7 @@ export function parseBrief(
   } catch {
     return { ok: false, errors: ['The reply was not JSON.'] };
   }
-  const parsed = ProjectBrief.safeParse(json);
+  const parsed = ProjectBrief.safeParse(splitListFacts(json));
   if (!parsed.success) {
     return {
       ok: false,
