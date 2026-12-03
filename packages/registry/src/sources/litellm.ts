@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { perTokenToPerMillion } from '../decimal';
 import {
+  asDate,
   type Field,
   isSafeKey,
   type ParseResult,
@@ -68,6 +69,9 @@ export function parseLiteLlm(json: unknown): ParseResult {
     if (entry.data.max_input_tokens) values.max_input_tokens = String(entry.data.max_input_tokens);
     if (entry.data.max_output_tokens)
       values.max_output_tokens = String(entry.data.max_output_tokens);
+    // Only the retirement date: capability flags use another vocabulary (not mapped yet).
+    const retirement = asDate((raw as Record<string, unknown>).deprecation_date);
+    if (retirement) values.retirement_date = retirement;
     records.push({ providerId, modelKey, values });
   }
   return { records, skipped, ignored };

@@ -21,6 +21,7 @@ import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
 import { registerChatRoutes } from './modules/chat/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
+import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerMeRoutes } from './modules/me/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
@@ -95,6 +96,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
   registerRegistryRoutes(app, { db: deps.db, now });
+  registerExplorerRoutes(app, { db: deps.db, now });
   const guard = createSpendGuard({
     db: deps.db,
     limits: {

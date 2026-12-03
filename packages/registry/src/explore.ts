@@ -1,0 +1,198 @@
+import type { ExploreQuery, ModelDetail, ModelList } from '@omniop/contracts';
+import { type Database, registryDisputes } from '@omniop/db';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
+import { resolvedFields } from './read';
+
+type Query = Omit<ExploreQuery, 'sort' | 'dir' | 'limit' | 'offset'> &
+  Pick<ExploreQuery, 'sort' | 'dir' | 'limit' | 'offset'>;
+
+/** One current-value column, joined as `alias`. */
+const join = (alias: string, field: string) =>
+  sql.raw(
+    `left join registry_current ${alias} on ${alias}.offering_id = o.id and ${alias}.field = '${field}'`,
+  );
+
+const JOINS = sql.join(
+  [
+    join('ip', 'input_price'),
+    join('op', 'output_price'),
+    join('cw', 'context_window'),
+    join('rd', 'release_date'),
+    join('st', 'status'),
+    join('rt', 'retirement_date'),
+    join('im', 'input_modalities'),
+    join('tc', 'tool_call'),
+    join('rs', 'reasoning'),
+    join('ow', 'open_weights'),
+  ],
+  sql` `,
+);
+
+const SORTS = {
+  name: sql`o.display_name`,
+  input_price: sql`ip.number`,
+  output_price: sql`op.number`,
+  context_window: sql`cw.number`,
+  release_date: sql`rd.value`,
+} as const;
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** Numeric filters, each with the field it needs a usable value for. */
+function numericFilters(query: Query) {
+  const filters: { field: string; usable: SQL; passes: SQL }[] = [];
+  if (query.maxInputPrice !== undefined)
+    filters.push({
+      field: 'input_price',
+      usable: sql`ip.number is not null`,
+      passes: sql`ip.number <= ${query.maxInputPrice}`,
+    });
+  if (query.maxOutputPrice !== undefined)
+    filters.push({
+      field: 'output_price',
+      usable: sql`op.number is not null`,
+      passes: sql`op.number <= ${query.maxOutputPrice}`,
+    });
+  if (query.minContext !== undefined)
+    filters.push({
+      field: 'context_window',
+      usable: sql`cw.number is not null`,
+      passes: sql`cw.number >= ${query.minContext}`,
+    });
+  return filters;
+}
+
+function otherFilters(query: Query, today: string): SQL[] {
+  const conditions: SQL[] = [];
+  if (query.q) {
+    const pattern = `%${escapeLike(query.q)}%`;
+    conditions.push(sql`(o.model_key ilike ${pattern} or o.display_name ilike ${pattern})`);
+  }
+  if (query.provider) conditions.push(sql`o.provider_id = ${query.provider}`);
+  if (query.inputModality) {
+    conditions.push(sql`position(${`,${query.inputModality},`} in ',' || im.value || ',') > 0`);
+  }
+  const flag = (alias: string, value: boolean | undefined) => {
+    if (value !== undefined) conditions.push(sql`${sql.raw(alias)}.value = ${String(value)}`);
+  };
+  flag('tc', query.toolCall);
+  flag('rs', query.reasoning);
+  flag('ow', query.openWeights);
+  if (!query.includeRetired) {
+    conditions.push(
+      sql`coalesce(st.value, '') <> 'deprecated' and (rt.value is null or rt.value > ${today})`,
+    );
+  }
+  return conditions;
+}
+
+const where = (conditions: SQL[]) =>
+  conditions.length ? sql`where ${sql.join(conditions, sql` and `)}` : sql``;
+
+/**
+ * Offerings matching the filters, sorted by a stated fact (missing values last). A numeric filter
+ * only admits usable values; offerings it hid because the value is disputed or unknown are counted.
+ */
+export async function exploreModels(db: Database, query: Query, now: Date): Promise<ModelList> {
+  const today = now.toISOString().slice(0, 10);
+  const numeric = numericFilters(query);
+  const base = otherFilters(query, today);
+  const conditions = [...base, ...numeric.map((f) => f.passes)];
+  const from = sql`from registry_offerings o join registry_providers p on p.id = o.provider_id ${JOINS}`;
+  const order = SORTS[query.sort];
+  const direction = query.dir === 'desc' ? sql`desc` : sql`asc`;
+  const rows = await db.execute<{
+    id: string;
+    provider_id: string;
+    provider_name: string;
+    model_key: string;
+    display_name: string;
+  }>(sql`
+    select o.id, o.provider_id, p.name as provider_name, o.model_key, o.display_name
+    ${from} ${where(conditions)}
+    order by ${order} ${direction} nulls last, o.provider_id, o.model_key
+    limit ${query.limit} offset ${query.offset}`);
+  const [count] = (
+    await db.execute<{ n: number }>(sql`select count(*)::int as n ${from} ${where(conditions)}`)
+  ).rows;
+  const hidden: ModelList['hidden'] = [];
+  for (const filter of numeric) {
+    const others = numeric.filter((f) => f !== filter).map((f) => f.passes);
+    const [missing] = (
+      await db.execute<{ n: number }>(
+        sql`select count(*)::int as n ${from} ${where([...base, ...others, sql`not (${filter.usable})`])}`,
+      )
+    ).rows;
+    if (missing && missing.n > 0) hidden.push({ field: filter.field, count: missing.n });
+  }
+  const fields = await resolvedFields(
+    db,
+    rows.rows.map((r) => r.id),
+    now,
+  );
+  return {
+    models: rows.rows.map((row) => ({
+      providerId: row.provider_id,
+      providerName: row.provider_name,
+      modelKey: row.model_key,
+      displayName: row.display_name,
+      fields: fields.get(row.id) ?? {},
+    })),
+    total: count?.n ?? 0,
+    hidden,
+  };
+}
+
+/** One offering with every field, its full observation history and its open disputes. */
+export async function modelDetail(
+  db: Database,
+  provider: string,
+  model: string,
+  now: Date,
+): Promise<ModelDetail | null> {
+  const found = await db.execute<{
+    id: string;
+    provider_name: string;
+    display_name: string;
+  }>(sql`
+    select o.id, p.name as provider_name, o.display_name
+    from registry_offerings o join registry_providers p on p.id = o.provider_id
+    where o.provider_id = ${provider} and o.model_key = ${model}`);
+  const offering = found.rows[0];
+  if (!offering) return null;
+  const fields = (await resolvedFields(db, [offering.id], now)).get(offering.id) ?? {};
+  const history = await db.execute<{
+    field: string;
+    source_id: string;
+    source_name: string;
+    value: string;
+    first_seen_at: Date;
+    last_confirmed_at: Date;
+  }>(sql`
+    select o.field, o.source_id, s.name as source_name, o.value, o.first_seen_at, o.last_confirmed_at
+    from registry_observations o join registry_sources s on s.id = o.source_id
+    where o.offering_id = ${offering.id}
+    order by o.first_seen_at desc, o.field, o.source_id`);
+  const disputes = await db
+    .select({ field: registryDisputes.field })
+    .from(registryDisputes)
+    .where(and(eq(registryDisputes.offeringId, offering.id), eq(registryDisputes.status, 'open')));
+  return {
+    model: {
+      providerId: provider,
+      providerName: offering.provider_name,
+      modelKey: model,
+      displayName: offering.display_name,
+      fields,
+    },
+    history: history.rows.map((h) => ({
+      field: h.field,
+      sourceId: h.source_id,
+      sourceName: h.source_name,
+      value: h.value,
+      firstSeenAt: new Date(h.first_seen_at).toISOString(),
+      lastConfirmedAt: new Date(h.last_confirmed_at).toISOString(),
+    })),
+    openDisputes: disputes.map((d) => d.field),
+  };
+}

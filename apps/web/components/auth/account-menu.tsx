@@ -69,6 +69,9 @@ export function AccountMenu() {
           <a href="/chat" className={item}>
             {en.chat.navLink}
           </a>
+          <a href="/models" className={item}>
+            {en.models.navLink}
+          </a>
           <a href="/account" className={item}>
             {t.account}
           </a>
