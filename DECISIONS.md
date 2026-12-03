@@ -147,3 +147,8 @@ Each entry: context → decision → alternatives → consequences. Never edit a
 **Alternatives:** Resolving every offering in memory per request (seconds per query); a materialized view (cannot run the TypeScript resolution rules).
 **Consequences:** Blueprint (Slice 7) filters candidate models with the same table and links to the same model pages for evidence.
 
+## ADR-036 · Project intake: validated extraction, rules for verdicts and questions (2026-12-03, accepted)
+**Decision:** A description becomes a `ProjectBrief` through one model call in JSON mode (the description delimited as data), validated with Zod; one repair attempt, then a plain refusal; invalid output never reaches the engines. Every fact carries its origin (`stated` only when its quote really appears in the description, otherwise `assumed`; `answered` and `edited` only from the person); briefs are versioned, never overwritten. The capability vocabulary is fixed (24 ids); "Do I even need AI?" verdicts and the at most five follow-up questions are deterministic rules, not model calls. Each project links to a chat conversation holding the description and what Omniop understood, so the existing assistant is reused. Extraction calls go through the spend guard as workflow `extraction` with their own daily limit.
+**Evidence:** On 12 labelled descriptions (synthetic, in `packages/intelligence/eval/`), `gemini-3.5-flash-lite` reached 0 unusable replies, 91 % capability recall and 70 % precision against strict labels (most extras are implied accounts and data storage, marked Assumed), about USD 0.011 per 12 analyses.
+**Alternatives:** Letting the model choose components and verdicts (unverifiable, costs a call each time); free-text extraction (cannot be validated).
+

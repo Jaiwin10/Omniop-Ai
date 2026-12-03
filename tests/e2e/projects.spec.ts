@@ -1,0 +1,65 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { signInAsAdmin } from './helpers';
+
+// The API runs the development stand-in for extraction (AI_PROVIDER=fake): a keyword-based brief,
+// never a real model.
+
+test('a person describes a project, answers, edits and confirms it', async ({ page }) => {
+  await signInAsAdmin(page, '100.90.0');
+  await page.goto('/');
+  await page
+    .getByRole('textbox')
+    .fill('A support assistant for 2,000 users that summarises tickets and takes payments.');
+  await page.getByRole('textbox').press('Enter');
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+
+  // What Omniop understood, with origins.
+  const understood = page.getByRole('region', { name: "Here's what I understood" });
+  await expect(understood.getByText('2,000', { exact: true })).toBeVisible();
+  await expect(understood.getByText('You said').first()).toBeVisible();
+
+  // Do I even need AI?
+  const components = page.getByRole('region', { name: 'Do I even need AI?' });
+  await expect(
+    components.getByRole('region', { name: 'Needs AI' }).getByText('Summaries'),
+  ).toBeVisible();
+  await expect(
+    components.getByRole('region', { name: 'Conventional software' }).getByText('Payments'),
+  ).toBeVisible();
+
+  // Nothing serious for assistive technology on the filled page.
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+
+  // Answer one question and skip the rest.
+  const questions = page.getByRole('region', { name: 'A few questions' });
+  await questions.getByRole('radio', { name: 'Yes' }).check({ force: true });
+  // People click the visible "Skip" label; its checkbox is visually hidden behind a 44 px target.
+  const skips = await questions.getByRole('checkbox', { name: /^Skip: (?!Will it handle)/ }).all();
+  const names = await Promise.all(skips.map((box) => box.getAttribute('aria-label')));
+  for (const name of names) {
+    await page.locator('label', { has: page.getByRole('checkbox', { name: name ?? '' }) }).click();
+  }
+  await questions.getByRole('button', { name: 'Save answers' }).click();
+  await expect(page.getByRole('region', { name: 'A few questions' })).toHaveCount(0);
+  await expect(understood.getByText('You answered')).toBeVisible();
+
+  // Edit a fact; it is marked as edited.
+  await understood.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('People per month').fill('5000');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(understood.getByText('5,000', { exact: true })).toBeVisible();
+  await expect(understood.getByText('You edited')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Confirm requirements' }).click();
+  await expect(page.getByText('Requirements confirmed.', { exact: false })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Confirmed · v3')).toBeVisible();
+
+  // The linked conversation carries the description and what Omniop understood.
+  await page.getByRole('link', { name: 'Discuss in chat' }).click();
+  await expect(page.getByText(/Here's what I understood/)).toBeVisible();
+});

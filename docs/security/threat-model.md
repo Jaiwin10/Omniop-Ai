@@ -1,6 +1,6 @@
 # Threat model
 
-_Last updated: 2026-12-03 (Slice 4: provider layer, spend guard and chat)_
+_Last updated: 2026-12-03 (Slice 6: project intelligence)_
 
 Living document: each slice that adds an entry point or stores new data updates it. Every control below names the test that holds it in place.
 
@@ -19,6 +19,8 @@ Living document: each slice that adds an entry point or stores new data updates 
 | `POST /v1/waitlist` | Anyone | Email and an optional note |
 | `GET /v1/viewer`, `GET /v1/sign-in-methods` | Anyone | Who is viewing (or nobody); available methods |
 | `/v1/me`, `/v1/me/privacy`, `/v1/me/export`, `DELETE /v1/me`, `/v1/drafts/:key` | Signed-in people | Always scoped to the session's person and workspace |
+| `/v1/projects/*` | Signed-in people | Project intake (one guarded model call), briefs, answers; scoped to the session's workspace |
+| `/v1/models/*` | Signed-in people | Read-only registry facts |
 | `/v1/chat/*` | Signed-in people | Conversations and streaming replies; always scoped to the session's workspace |
 | `/v1/admin/*` | Admins (from `ADMIN_EMAILS`) | Waitlist, invites, registry, AI spend and the pause switch |
 | `/v1/dev/mailbox` | Development and tests only | Not registered in production |
@@ -46,6 +48,8 @@ Living document: each slice that adds an entry point or stores new data updates 
 | Message contents in logs | Chat routes log the request path only; provider errors carry a kind, never text | `logs never contain what people wrote or what the model replied`, `error messages never carry the prompt` |
 | The provider key leaking | The key lives only in the API's environment, is used only inside the Gemini adapter and is never sent to the browser or logged | config and adapter tests; key absent from web bundles by construction |
 | The scripted fake provider reaching production | Configuration refuses `AI_PROVIDER=fake` unless `NODE_ENV` is explicitly development or test | `allows the scripted fake provider only in development and tests` |
+| A project description that tries to steer the model | The description is delimited as data and the instruction says never to follow it; output must validate against a strict schema with a fixed vocabulary, or nothing is saved; a stated fact must quote the description | `gives up after a second invalid reply, even when the description asks for something else`, `downgrades a stated fact whose quote is not in the description` |
+| A client claiming a fact was stated | Edits pass through `markEdits`: changed or new facts become `edited` | `a client cannot claim that a new fact was stated` |
 | Test runs wiping a real database | The reset helper refuses any database whose name does not end in `_test`, before connecting | `resetTestDatabase` unit test |
 
 ## Residual risks (accepted for the private beta, with a plan)

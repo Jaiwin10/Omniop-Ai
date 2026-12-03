@@ -3,6 +3,7 @@ import { resetTestDatabase } from '@omniop/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, createHarness, uniqueEmail } from '../../testing/harness';
 import { appendMessage, createConversation, setFeedback } from '../chat/store';
+import { createProject } from '../projects/store';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -65,6 +66,17 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       rating: 'up',
       comment: null,
     });
+    await createProject(database.db, workspaceId, me.user.id, {
+      title: `Project: ${text}`,
+      description: text,
+      brief: {
+        summary: `Brief for ${text}`,
+        capabilities: [],
+        integrations: [],
+        constraints: [],
+        skippedQuestions: [],
+      },
+    });
   }
 
   it('exports drafts, conversations, consent history and sign-in methods, and no tokens', async () => {
@@ -89,6 +101,10 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       feedback: { rating: 'up' },
     });
     expect(document.aiUsage).toEqual([]);
+    expect(document.workspaces[0].projects[0]).toMatchObject({
+      title: 'Project: Tutoring costs',
+      briefs: [{ version: 1, brief: { summary: 'Brief for Tutoring costs' } }],
+    });
     expect(document.privacy.history).toHaveLength(1);
     expect(document.waitlist.note).toBe("exporter's idea");
     expect(document.signInMethods.map((method: { provider: string }) => method.provider)).toContain(
@@ -171,6 +187,10 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       `select count(*)::int as n from messages where content like '%Ben''s chat%'`,
     );
     expect(benChats[0].n).toBe(2);
+    const { rows: anaProjects } = await database.pool.query(
+      `select count(*)::int as n from projects where description like '%Ana''s private chat%'`,
+    );
+    expect(anaProjects[0].n).toBe(0);
     expect((await h.get('/v1/drafts/welcome', ben.cookie)).json().text).toBe("Ben's idea");
     await h.app.close();
   });

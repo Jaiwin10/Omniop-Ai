@@ -1,0 +1,17 @@
+{
+  "name": "@omniop/intelligence",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@omniop/contracts": "workspace:*",
+    "@omniop/providers": "workspace:*",
+    "zod": "catalog:"
+  }
+}

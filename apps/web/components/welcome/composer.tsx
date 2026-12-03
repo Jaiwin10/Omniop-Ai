@@ -1,6 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { apiRequest } from '../../lib/api';
 import { flyToCaret } from '../../lib/caret-flight';
 import { useDraft, WELCOME_DRAFT_KEY } from '../../lib/draft';
 import { CARET_FLIGHT_DELAY_MS, currentEntranceMode, shouldAutofocus } from '../../lib/entrance';
@@ -67,9 +68,27 @@ export function Composer() {
         // Without session storage, fall through to the honest status below.
       }
     }
-    // Planning arrives in a later build; the draft stays saved until then.
+    if (mode === 'plan' && signedIn) {
+      void startProject(draft.trim());
+      return;
+    }
     setStatus(signedIn ? t.pendingSaved[mode] : t.pending[mode]);
     setOfferWaitlist(!signedIn);
+  }
+
+  /** Plan mode, signed in: the description becomes a project; the draft is cleared once it is saved. */
+  async function startProject(description: string) {
+    setStatus(en.projects.analysing);
+    const result = await apiRequest<{ project: { id: string } }>('/v1/projects', {
+      method: 'POST',
+      json: { description },
+    });
+    if (!result.ok) {
+      setStatus(en.projects.errors[result.code] ?? en.projects.errors.generic ?? '');
+      return;
+    }
+    setDraft('');
+    goTo(`/projects/${result.data.project.id}`);
   }
 
   function onPromptKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {

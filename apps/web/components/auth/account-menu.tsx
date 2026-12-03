@@ -66,6 +66,9 @@ export function AccountMenu() {
       {open ? (
         <div className="absolute top-full right-0 z-40 mt-2 w-60 rounded-2xl border border-line bg-surface p-2 shadow-[var(--o-shadow-pop)]">
           <p className="truncate px-3 py-2 text-muted text-sm">{me.user.email}</p>
+          <a href="/projects" className={item}>
+            {en.projects.navLink}
+          </a>
           <a href="/chat" className={item}>
             {en.chat.navLink}
           </a>
