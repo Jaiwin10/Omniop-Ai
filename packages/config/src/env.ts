@@ -59,6 +59,12 @@ const schema = z.object({
   GITHUB_CLIENT_ID: z.string().min(1).optional(),
   GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
+  KEY_ENCRYPTION_KEY: z
+    .string()
+    .refine(
+      (value) => Buffer.from(value, 'base64').length === 32 && /^[A-Za-z0-9+/]+={0,2}$/.test(value),
+    )
+    .optional(),
   AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
   AI_USER_DAILY_LIMIT_USD: z
     .string()
@@ -100,6 +106,7 @@ const EXPECTATIONS: Record<Variable, string> = {
   GITHUB_CLIENT_ID: 'must be set together with GITHUB_CLIENT_SECRET',
   GITHUB_CLIENT_SECRET: 'must be set together with GITHUB_CLIENT_ID',
   GEMINI_API_KEY: 'must be a non-empty API key',
+  KEY_ENCRYPTION_KEY: 'must be 32 random bytes in base64 (openssl rand -base64 32)',
   AI_PROVIDER: 'must be gemini or fake; fake needs NODE_ENV set explicitly to development or test',
   AI_USER_DAILY_LIMIT_USD:
     'must be a non-negative amount with at most two decimals (for example 0.50)',
@@ -150,6 +157,8 @@ export type ServerEnv = {
   aiMonthlyHardLimitUsd: string;
   /** Gemini API key; without it, Omniop's AI features say they are unavailable. */
   geminiApiKey?: string;
+  /** Master key for people's own provider keys (ProofLab); without it they cannot be added. */
+  keyEncryptionKey?: string;
   /** `fake` is a scripted provider for development and tests only. */
   aiProvider: 'gemini' | 'fake';
   aiUserDailyLimitUsd: string;
@@ -236,6 +245,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     webOrigin: env.WEB_ORIGIN,
     aiMonthlyHardLimitUsd: env.AI_MONTHLY_HARD_LIMIT_USD,
     ...(env.GEMINI_API_KEY ? { geminiApiKey: env.GEMINI_API_KEY } : {}),
+    ...(env.KEY_ENCRYPTION_KEY ? { keyEncryptionKey: env.KEY_ENCRYPTION_KEY } : {}),
     aiProvider: env.AI_PROVIDER,
     aiUserDailyLimitUsd: env.AI_USER_DAILY_LIMIT_USD,
     aiChatDailyMessages: env.AI_CHAT_DAILY_MESSAGES,
