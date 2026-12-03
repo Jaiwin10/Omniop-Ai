@@ -28,7 +28,7 @@ const model = (
   stale: false,
   ...extra,
 });
-const tiny = model('tiny', '0.10', '0.40');
+const tiny = model('tiny', '0.10', '0.40', { cachedInputPerM: '0.025' });
 const smart = model('smart', '1', '4', { reasoning: true, contextWindow: 200000 });
 const huge = model('huge', '5', '25', { reasoning: true, contextWindow: 1000000 });
 const open = model('open', '0.20', '0.60', { openWeights: true });
@@ -102,6 +102,14 @@ describe('buildBlueprint', () => {
   it('special inputs get a model that can handle them', () => {
     const cheapest = option(build(brief(['image_understanding', 'summarization'])), 'cheapest');
     expect(cheapest?.choices.map((c) => c.model?.modelKey)).toEqual(['vision', 'tiny']);
+  });
+
+  it('carries the cached input price when the registry lists one', () => {
+    const bp = build(brief(['summarization']));
+    const cheapest = option(bp, 'cheapest')?.choices.find((c) => c.kind === 'model');
+    expect(cheapest?.model).toMatchObject({ modelKey: 'tiny', cachedInputPerM: '0.025' });
+    const capable = option(bp, 'capable')?.choices.find((c) => c.kind === 'model');
+    expect(capable?.model?.cachedInputPerM).toBeUndefined();
   });
 
   it('options that pick the same models are merged', () => {

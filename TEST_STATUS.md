@@ -2,6 +2,26 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 8 · Unit Economics (2026-12-03): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 385 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including `@omniop/economics`) |
+| Unit and component tests | `pnpm test` | **370/370 pass**, 2 skipped (opt-in live tests), with 8 golden economics tests and 5 simulator tests |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **130/130 pass** (adds the economics API, export and the schema check for `project_economics`) |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **61/61 pass**; the project journey enters a price and hosting, sees break-even, saves, reloads and keeps the figures; axe clean on the new section; no sideways scroll at 390 px |
+| Production builds | `pnpm build` | Pass: API 222.5 KB, worker 84.9 KB, web |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the one moderate advisory is unchanged (KI-26) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `81189ab`, the whole slice (run 47218784058, both jobs) |
+
+### What the tests prove
+- **Engine (golden, hand-computed):** AI cost at 100 / 1,000 / 10,000 / 100,000 people; twice the usage, a 30 % AI price rise and 50 % cache reuse give exact values; no cached price means no saving and a note; payment fees are a percentage of revenue plus a fixed fee per paying customer, and nothing when the product is free; fixed costs are counted once; break-even is exact (80 people in the golden case); a free product or a price below the cost of serving a customer never breaks even; parts without a priced option are left out and counted.
+- **API:** figures start at zero and unsaved, with uses per person from the brief; invalid figures are refused; saved figures read back; another workspace gets 404; figures are in the data export and go with the project.
+- **Web:** the four sizes, the estimate label and the "hosting not included" notice; recalculation happens without a request; losses show a minus sign; switching option changes AI cost; a mistyped figure keeps the last valid ones and disables saving.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: a free product was charged the fixed payment fee on payments that never happen (golden test caught it); on a phone, the table title was clipped inside the scrolling box and amounts wrapped over two lines (seen in screenshots). Process note: the simulator tests were written before the component but not run red in between. No model calls; no AI spend in this slice.
+
 ## Slice 7 · Architecture Blueprint (2026-12-03): passing
 | Check | Command | Result |
 |---|---|---|
