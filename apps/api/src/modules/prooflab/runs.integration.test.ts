@@ -1,0 +1,328 @@
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createDatabase } from '@omniop/db';
+import { resetTestDatabase } from '@omniop/db/testing';
+import { createLogger } from '@omniop/observability';
+import {
+  type ByokProvider,
+  collectStream,
+  createFakeProvider,
+  type FakeScript,
+  isByokProvider,
+  type ModelProvider,
+} from '@omniop/providers';
+import { applyRun, CATALOG_SOURCES, candidateModels } from '@omniop/registry';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ADMIN, createHarness, uniqueEmail } from '../../testing/harness';
+import { createProject } from '../projects/store';
+import { markInterruptedRuns } from './runner';
+
+const databaseUrl = process.env.DATABASE_URL;
+const keyEncryptionKey = randomBytes(32).toString('base64');
+const SECRET = 'sk-live-wombat-0123456789abcdef';
+const fixture = (name: string) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../../../../packages/registry/fixtures/${name}`, import.meta.url),
+      'utf8',
+    ),
+  ) as unknown;
+const brief = {
+  summary: 'Support.',
+  capabilities: [],
+  integrations: [],
+  constraints: [],
+  skippedQuestions: [],
+};
+const twoCases = {
+  instructions: 'Answer with the city name only.',
+  maxOutputTokens: 64,
+  cases: [
+    { id: 'france', input: 'Capital of France?', expected: { kind: 'exact', value: 'Paris' } },
+    { id: 'italy', input: 'Capital of Italy?', expected: { kind: 'exact', value: 'Rome' } },
+  ],
+};
+
+type Reply = (input: string, call: number) => FakeScript;
+/** Replies per model: a function of the case input and how often that model was called. */
+type Replies = Record<string, Reply | undefined>;
+const scripted = (replies: Replies, delayMs = 0) => {
+  const calls: Record<string, number> = {};
+  return (_providerId: ByokProvider) =>
+    createFakeProvider({
+      delayMs,
+      script: (request) => {
+        calls[request.model] = (calls[request.model] ?? 0) + 1;
+        const input = request.turns.at(-1)?.text ?? '';
+        return replies[request.model]?.(input, calls[request.model] ?? 1) ?? { deltas: ['?'] };
+      },
+    });
+};
+const capital = (input: string) => (input.includes('France') ? 'Paris' : 'Rome');
+
+describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', () => {
+  const url = databaseUrl ?? '';
+  const database = createDatabase(url, { max: 4 });
+  // Two runnable models with usable catalog prices in the fixtures (possibly one provider).
+  const picked: { providerId: ByokProvider; modelKey: string }[] = [];
+
+  beforeAll(async () => {
+    await resetTestDatabase(url);
+    for (const [source, file] of [
+      [CATALOG_SOURCES[0], 'models-dev.json'],
+      [CATALOG_SOURCES[1], 'litellm.json'],
+    ] as const) {
+      if (!source) throw new Error('missing source');
+      await applyRun(database.db, {
+        source,
+        ...source.parse(fixture(file)),
+        contentSha256: 'f',
+        now: new Date(),
+      });
+    }
+    const all = await candidateModels(database.db, {}, new Date());
+    for (const c of all) {
+      if (picked.length < 2 && isByokProvider(c.providerId)) {
+        picked.push({ providerId: c.providerId, modelKey: c.modelKey });
+      }
+    }
+    if (picked.length < 2) throw new Error('fixtures need two priced runnable models');
+  });
+  afterAll(async () => {
+    await database.close();
+  });
+
+  async function setup(
+    byok: (providerId: ByokProvider) => ModelProvider,
+    taskSet: object = twoCases,
+  ) {
+    const lines: string[] = [];
+    const logger = createLogger({
+      name: 'api',
+      level: 'trace',
+      destination: { write: (l: string) => void lines.push(l) },
+    });
+    const h = await createHarness(database, {
+      env: { keyEncryptionKey },
+      logger,
+      byokProvider: byok,
+    });
+    const email = uniqueEmail('prover');
+    const admin = await h.signInAs(ADMIN);
+    await h.send('POST', '/v1/admin/invites', { email }, admin);
+    const cookie = await h.signInAs(email);
+    const viewer = (await h.get('/test/viewer', cookie)).json();
+    const project = await createProject(database.db, viewer.workspaceId, viewer.userId, {
+      title: 'Support',
+      description: 'Support.',
+      brief,
+    });
+    for (const provider of new Set(picked.map((m) => m.providerId))) {
+      await h.send('PUT', `/v1/prooflab/keys/${provider}`, { apiKey: SECRET }, cookie);
+    }
+    await h.send('PUT', `/v1/projects/${project.id}/prooflab/set`, taskSet, cookie);
+    const base = `/v1/projects/${project.id}/prooflab/runs`;
+    const start = (body: object) => h.send('POST', base, body, cookie);
+    const finished = async (runId: string) => {
+      for (let i = 0; i < 200; i++) {
+        const run = (await h.get(`${base}/${runId}`, cookie)).json();
+        // Finished once the runner has stopped, not just when a cancel was asked for.
+        if (run.finishedAt !== null) return run;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error('run did not finish');
+    };
+    return { h, cookie, base, start, finished, lines };
+  }
+  const both = () => picked;
+  /** Scripts for the first (A) and second (B) picked model. */
+  const ab = (a: Reply | undefined, b: Reply | undefined): Replies => ({
+    [picked[0]?.modelKey ?? 'a']: a,
+    [picked[1]?.modelKey ?? 'b']: b,
+  });
+  const A = () => picked[0]?.modelKey;
+  const B = () => picked[1]?.modelKey;
+
+  it('runs every case on every model and measures cost per successful result', async () => {
+    const { h, cookie, start, finished, lines } = await setup(
+      scripted(
+        ab(
+          (input) => ({ deltas: [capital(input)] }),
+          (input) => ({ deltas: [`${capital(input).toLowerCase()}.`] }),
+        ),
+      ),
+    );
+    const started = await start({ models: both(), spendLimitUsd: '1' });
+    expect(started.statusCode).toBe(202);
+    const run = await finished(started.json().id);
+    expect(run.status).toBe('done');
+    expect(run.results).toHaveLength(4);
+    const openai = run.summary.find((s: { modelKey: string }) => s.modelKey === A());
+    const anthropic = run.summary.find((s: { modelKey: string }) => s.modelKey === B());
+    expect(openai).toMatchObject({ cases: 2, passed: 2, failed: 0, errors: 0 });
+    expect(Number(openai.costUsd)).toBeGreaterThan(0);
+    expect(Number(openai.costPerSuccessUsd)).toBeCloseTo(Number(openai.costUsd) / 2, 9);
+    expect(anthropic).toMatchObject({ passed: 0, failed: 2, costPerSuccessUsd: null });
+    expect(run.spentUsd).toBe((Number(openai.costUsd) + Number(anthropic.costUsd)).toFixed(9));
+    expect(run.worstCaseUsd >= run.spentUsd).toBe(true);
+    const keys = (await h.get('/v1/prooflab/keys', cookie)).json().keys;
+    expect(keys.every((k: { lastUsedAt: string | null }) => k.lastUsedAt !== null)).toBe(true);
+
+    // A person's verdict overrides the automatic one.
+    const wrong = run.results.find((r: { modelKey: string }) => r.modelKey === B());
+    const reviewed = await h.send(
+      'PATCH',
+      `/v1/projects/${run.projectId}/prooflab/runs/${run.id}/results/${wrong.id}`,
+      { humanPass: true },
+      cookie,
+    );
+    expect(reviewed.statusCode).toBe(200);
+    expect(
+      reviewed.json().summary.find((s: { modelKey: string }) => s.modelKey === B()).passed,
+    ).toBe(1);
+
+    const exported = (await h.get('/v1/me/export', cookie)).json();
+    const project = exported.workspaces[0].projects.find(
+      (p: { id: string }) => p.id === run.projectId,
+    );
+    expect(project.proofRuns[0].results).toHaveLength(4);
+    expect(JSON.stringify(exported)).not.toContain(SECRET);
+
+    const logged = lines.join('\n');
+    expect(logged).not.toContain(SECRET);
+    expect(logged).not.toContain('Capital of France');
+    expect(logged).not.toContain('Paris');
+    await h.app.close();
+  });
+
+  it('lists priced models Omniop can run, beyond those in the options', async () => {
+    const { h, cookie } = await setup(scripted({}));
+    const { models: runnable } = (await h.get('/v1/prooflab/models', cookie)).json();
+    expect(runnable.length).toBeGreaterThan(1);
+    expect(runnable.every((m: { providerId: string }) => isByokProvider(m.providerId))).toBe(true);
+    expect(runnable).toEqual(expect.arrayContaining([expect.objectContaining(picked[0])]));
+    await h.app.close();
+  });
+
+  it('asks before large runs, refuses runs over the limits and models without a key', async () => {
+    // 22 calls of up to 4,096 output tokens: more than USD 0.01 at any catalog price above
+    // USD 0.12 per million output tokens, but under USD 1.
+    const many = {
+      ...twoCases,
+      maxOutputTokens: 4096,
+      cases: Array.from({ length: 11 }, (_, i) => ({
+        id: `c${i}`,
+        input: `Question ${i}?`,
+        expected: { kind: 'review' },
+      })),
+    };
+    const { h, start, finished } = await setup(scripted({}), many);
+    const unconfirmed = await start({ models: both(), spendLimitUsd: '1' });
+    expect(unconfirmed.statusCode).toBe(409);
+    expect(unconfirmed.json().error.code).toBe('confirmation_required');
+    expect(unconfirmed.json().plan).toMatchObject({ calls: 22, needsConfirmation: true });
+
+    const over = await start({ models: both(), spendLimitUsd: '0.01', confirm: true });
+    expect([over.statusCode, over.json().error.code]).toEqual([422, 'over_limits']);
+    expect(over.json().plan.problems).toEqual(['over_spend_limit']);
+
+    const google = await start({
+      models: [{ providerId: 'google', modelKey: 'gemini-2.5-flash' }],
+      spendLimitUsd: '1',
+    });
+    expect([google.statusCode, google.json().error.code]).toEqual([409, 'missing_key']);
+
+    const confirmed = await start({ models: both(), spendLimitUsd: '1', confirm: true });
+    expect(confirmed.statusCode).toBe(202);
+    const run = await finished(confirmed.json().id);
+    expect(run.summary[0]).toMatchObject({ cases: 11, needsReview: 11 });
+    await h.app.close();
+  });
+
+  it('retries once when the provider is busy, and records an auth failure without the key', async () => {
+    const { h, start, finished } = await setup(
+      scripted(
+        ab(
+          (input, call) =>
+            call === 1
+              ? { deltas: ['x'], failAfter: 0, failKind: 'rate_limited' }
+              : { deltas: [capital(input)] },
+          () => ({ deltas: ['x'], failAfter: 0, failKind: 'auth' }),
+        ),
+      ),
+    );
+    const run = await finished((await start({ models: both(), spendLimitUsd: '1' })).json().id);
+    const openai = run.results.filter((r: { modelKey: string }) => r.modelKey === A());
+    expect(openai.map((r: { attempts: number }) => r.attempts)).toEqual([2, 1]);
+    expect(openai.every((r: { autoPass: boolean }) => r.autoPass)).toBe(true);
+    const anthropic = run.results.filter((r: { modelKey: string }) => r.modelKey === B());
+    expect(
+      anthropic.map((r: { status: string; errorKind: string; attempts: number }) => [
+        r.status,
+        r.errorKind,
+        r.attempts,
+      ]),
+    ).toEqual([
+      ['failed', 'auth', 1],
+      ['failed', 'auth', 1],
+    ]);
+    expect(JSON.stringify(run)).not.toContain(SECRET);
+    await h.app.close();
+  });
+
+  it('stops before a call that could pass the spend limit', async () => {
+    // A provider that reports far more usage than any bound (100 million input tokens): the
+    // first call's measured cost passes the limit, so the next call never starts.
+    const greedy = (): ModelProvider => {
+      const provider: ModelProvider = {
+        id: 'greedy',
+        async *stream() {
+          yield { type: 'delta', text: 'Paris' };
+          yield {
+            type: 'done',
+            finish: 'stop',
+            usage: { inputTokens: 100_000_000, outputTokens: 0, cachedInputTokens: 0 },
+          };
+        },
+        generate: (request) => collectStream(provider, request),
+        health: async () => true,
+      };
+      return provider;
+    };
+    const { h, start, finished } = await setup(greedy);
+    const run = await finished(
+      (await start({ models: [both()[0]], spendLimitUsd: '1' })).json().id,
+    );
+    expect(run.status).toBe('stopped');
+    expect(run.stopReason).toMatch(/spend limit/);
+    expect(run.results.map((r: { status: string }) => r.status)).toEqual(['done', 'skipped']);
+    await h.app.close();
+  });
+
+  it('cancels between calls, allows one run at a time, and marks runs cut short by a restart', async () => {
+    const { h, cookie, base, start, finished } = await setup(
+      scripted(
+        ab(() => ({ deltas: ['a', 'b', 'c'] }), undefined),
+        100,
+      ),
+    );
+    const first = (await start({ models: [both()[0]], spendLimitUsd: '1' })).json();
+    const second = await start({ models: [both()[0]], spendLimitUsd: '1' });
+    expect([second.statusCode, second.json().error.code]).toEqual([409, 'run_in_progress']);
+    expect((await h.send('POST', `${base}/${first.id}/cancel`, {}, cookie)).statusCode).toBe(200);
+    const cancelled = await finished(first.id);
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.results.some((r: { status: string }) => r.status === 'skipped')).toBe(true);
+
+    const outsider = await h.signInAs(ADMIN);
+    expect((await h.get(`${base}/${first.id}`, outsider)).statusCode).toBe(404);
+
+    await database.pool.query(
+      "update proof_runs set status = 'running', finished_at = null where id = $1",
+      [first.id],
+    );
+    expect(await markInterruptedRuns(database.db, new Date())).toBe(1);
+    expect((await h.get(`${base}/${first.id}`, cookie)).json().status).toBe('interrupted');
+    await h.app.close();
+  });
+});

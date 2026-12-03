@@ -2,6 +2,35 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 9 · ProofLab (2026-12-03): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 413 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including `@omniop/prooflab`) |
+| Unit and component tests | `pnpm test` | **392/392 pass**, 3 skipped (opt-in live tests): vault, Anthropic and OpenAI adapters, evaluators, run planning and summaries, the ProofLab interface |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **139/139 pass** (keys, task sets, runs, export, schema checks for the four new tables) |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **61/61 pass**; the project journey adds three keys (never shown again), saves an example, adds a runnable model, runs it and sees measured results; axe clean on the section |
+| Production builds | `pnpm build` | Pass: API 269.8 KB, worker 93.8 KB, web |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; two moderate advisories: the earlier one (KI-26) and `@stablelib/ed25519` through the Anthropic SDK's unused webhook helper (KI-57) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `feaa304`, the whole slice (run 47230863499, both jobs) |
+
+### Live check (real Gemini through the ProofLab path, 2026-12-03, `gemini-3.5-flash-lite`)
+| Example | Check | Result | Latency | Tokens in / out | Measured cost |
+|---|---|---|---|---|---|
+| Capital of France, city name only | exact "Paris" | pass | 1.8 s | 15 / 1 | USD 0.000007 |
+| JSON with city and country for Rome | JSON with `city`, `country` | pass | 1.2 s | 17 / 24 | USD 0.0000651 |
+- Two runs of the opt-in test (`packages/prooflab/src/prooflab.live.test.ts`), about USD 0.00015 in total, outside the spend guard like other live checks (KI-45). Anthropic and OpenAI are not checked live yet (KI-56).
+
+### What the tests prove
+- **Keys:** a key is checked with a free call, stored sealed (the database row does not contain it), bound to its workspace and provider, never in responses, logs or the export; a rejected key and a server without a master key are refused plainly; tampered or foreign ciphertext does not open.
+- **Adapters:** Anthropic and OpenAI stream text only, report usage including cached input, map length, refusal and HTTP failures to Omniop's terms without the SDK's message, send no sampling parameters to Anthropic, and check keys by listing models.
+- **Engine:** exact, contains and JSON checks (including one fenced block); the worst case equals the spend guard's bound; runs over 20 examples, 4 models, 80 calls or the spend limit are refused; confirmation above USD 0.50 or 20 calls; cost per correct answer is exact and "none passed" when nothing passed; a person's verdict wins.
+- **Runs:** every example on every model with measured cost per correct answer; one retry on a busy provider; an auth failure recorded without the key; a run stops before a call that could pass the limit; cancelling stops between calls; one run at a time; restarts mark runs interrupted; other workspaces see nothing; runs are in the export.
+- **Web:** keys are sent once and only labels appear; examples save with each kind of check; models without an adapter or a key cannot be chosen, other runnable models can be added; cost confirmation; replies render as text.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: a hard-coded healthy status in the new adapters (now a real model listing); a cancel that looked finished before the call in progress had stopped (now finished only when the runner closes the run); options made only of providers Omniop cannot run left nothing to test (added the runnable-model picker, found by the end-to-end test); the API build could not resolve the new SDKs (declared in the API's dependencies). Process notes: Task 3 was first committed with one failing test after a missed fixture edit (fixed in the next commit, ledger ruling); several scripted edits missed text that Biome had reformatted and were redone with exact edits.
+
 ## Slice 8 · Unit Economics (2026-12-03): passing
 | Check | Command | Result |
 |---|---|---|

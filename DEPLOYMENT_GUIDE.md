@@ -49,6 +49,11 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 - **Development without spending:** `AI_PROVIDER=fake` answers "You said: …" word by word (development and tests only; refused in production). The end-to-end tests use it.
 - **Live provider test (opt-in, tiny spend):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/providers/src/gemini.live.test.ts`.
 
+### ProofLab (people's own keys)
+- **`KEY_ENCRYPTION_KEY`**: 32 random bytes in base64 (`openssl rand -base64 32`). Without it, people cannot add keys and ProofLab says so. Keep it in the host's secret manager; losing it makes stored keys unreadable (people add them again, KI-54).
+- Runs execute in the API process and are marked interrupted if it restarts (KI-55). Calls go to the provider with the person's key, so they are billed to them, not to Omniop's cap.
+- **Live check (opt-in, under USD 0.001):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/prooflab/src/prooflab.live.test.ts`.
+
 ### Rate limits behind the web proxy
 - Limits count per signed-in person; anonymous requests count per client address.
 - Set `TRUST_PROXY` on the API to the addresses of the web proxy (for example `loopback` when both run on one machine, or the private network range of the hosting provider) so the API reads the visitor's address from `X-Forwarded-For`. Leave it unset if the API is reachable directly: then forwarded addresses are ignored and cannot be spoofed.

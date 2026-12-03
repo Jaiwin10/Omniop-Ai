@@ -6,6 +6,7 @@ import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
 import { UnitEconomics } from '../economics/simulator';
+import { ProofLab } from '../prooflab/section';
 import { BriefView } from './brief-view';
 import { ComponentsList } from './components-list';
 import { Questions } from './questions';
@@ -101,6 +102,15 @@ export function ProjectPage({ id }: { id: string }) {
           </h2>
           <p className="mb-4 text-muted text-sm">{en.economics.lede}</p>
           <UnitEconomics projectId={view.project.id} view={blueprint} />
+        </section>
+      ) : null}
+      {blueprint ? (
+        <section aria-labelledby="project-prooflab" className={card}>
+          <h2 id="project-prooflab" className="font-medium text-lg">
+            {en.prooflab.title}
+          </h2>
+          <p className="mb-4 text-muted text-sm">{en.prooflab.lede}</p>
+          <ProofLab projectId={view.project.id} view={blueprint} />
         </section>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">

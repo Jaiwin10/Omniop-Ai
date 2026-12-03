@@ -105,6 +105,8 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       title: 'Project: Tutoring costs',
       briefs: [{ version: 1, brief: { summary: 'Brief for Tutoring costs' } }],
       economics: null,
+      proofSet: null,
+      proofRuns: [],
       architectures: [],
     });
     expect(document.privacy.history).toHaveLength(1);

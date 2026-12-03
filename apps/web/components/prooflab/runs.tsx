@@ -1,0 +1,369 @@
+'use client';
+
+import { type ProofRun, ProofRun as ProofRunSchema } from '@omniop/contracts';
+import { useCallback, useEffect, useState } from 'react';
+import { apiRequest } from '../../lib/api';
+import { en } from '../../lib/i18n/en';
+import { formatUsd } from '../../lib/money';
+
+export type Candidate = { providerId: string; modelKey: string; displayName: string };
+type Plan = { calls: number; worstCaseUsd: string; problems: string[] };
+
+const RUNNABLE = new Set(['google', 'anthropic', 'openai']);
+const count = new Intl.NumberFormat('en');
+const button =
+  'inline-flex min-h-11 items-center rounded-full px-5 font-medium disabled:opacity-60';
+const id = (c: { providerId: string; modelKey: string }) => `${c.providerId}/${c.modelKey}`;
+/** Tiny measured costs keep their significant digits ("USD 0.000048"). */
+const usd = (amount: string) => {
+  const value = Number(amount);
+  return value > 0 && value < 0.01 ? `USD ${Number(value.toPrecision(2))}` : formatUsd(amount);
+};
+
+/** Choose models, confirm the cost, watch the run, and review its answers. */
+export function RunPanel({
+  projectId,
+  candidates,
+  keyProviders,
+}: {
+  projectId: string;
+  candidates: Candidate[];
+  keyProviders: string[];
+}) {
+  const t = en.prooflab.runs;
+  const base = `/v1/projects/${projectId}/prooflab/runs`;
+  const [selected, setSelected] = useState<string[]>([]);
+  const [limit, setLimit] = useState('1.00');
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [run, setRun] = useState<ProofRun | null>(null);
+  const [status, setStatus] = useState('');
+  const [runnable, setRunnable] = useState<Candidate[]>([]);
+  const [added, setAdded] = useState<Candidate[]>([]);
+  const shown = [...candidates, ...added.filter((a) => !candidates.some((c) => id(c) === id(a)))];
+
+  const load = useCallback(
+    async (runId: string) => {
+      const result = await apiRequest(`${base}/${runId}`, {}, ProofRunSchema);
+      if (result.ok) setRun(result.data);
+    },
+    [base],
+  );
+
+  useEffect(() => {
+    void apiRequest<{ models: Candidate[] }>('/v1/prooflab/models').then((result) => {
+      if (result.ok) setRunnable(result.data.models);
+    });
+  }, []);
+
+  useEffect(() => {
+    void apiRequest<{ runs: { id: string }[] }>(base).then((result) => {
+      const latest = result.ok ? result.data.runs[0] : undefined;
+      if (latest) void load(latest.id);
+    });
+  }, [base, load]);
+
+  // While a run is going, check on it every second.
+  useEffect(() => {
+    if (!run || run.finishedAt !== null) return;
+    const timer = setTimeout(() => void load(run.id), 1000);
+    return () => clearTimeout(timer);
+  }, [run, load]);
+
+  async function start(confirm: boolean) {
+    setStatus('');
+    const models = shown
+      .filter((c) => selected.includes(id(c)))
+      .map(({ providerId, modelKey }) => ({ providerId, modelKey }));
+    const result = await apiRequest(
+      `${base}`,
+      { method: 'POST', json: { models, spendLimitUsd: limit, confirm } },
+      ProofRunSchema,
+    );
+    if (result.ok) {
+      setPlan(null);
+      setRun(result.data);
+      return;
+    }
+    if (result.code === 'confirmation_required') {
+      setPlan((result.body as { plan: Plan }).plan);
+      return;
+    }
+    setStatus(t.errors[result.code] ?? t.errors.generic ?? '');
+  }
+
+  async function review(resultId: string, humanPass: boolean) {
+    if (!run) return;
+    const result = await apiRequest(
+      `${base}/${run.id}/results/${resultId}`,
+      { method: 'PATCH', json: { humanPass } },
+      ProofRunSchema,
+    );
+    if (result.ok) setRun(result.data);
+  }
+
+  async function cancel() {
+    if (!run) return;
+    const result = await apiRequest(
+      `${base}/${run.id}/cancel`,
+      { method: 'POST', json: {} },
+      ProofRunSchema,
+    );
+    if (result.ok) setRun(result.data);
+  }
+
+  const running = run !== null && run.finishedAt === null;
+  const done = run ? run.results.filter((r) => r.status !== 'pending').length : 0;
+
+  return (
+    <div className="space-y-4">
+      <h3 className="font-medium">{t.title}</h3>
+      <fieldset className="space-y-1">
+        <legend className="text-sm">{t.models}</legend>
+        {shown.map((c) => {
+          const runnable = RUNNABLE.has(c.providerId);
+          const hasKey = keyProviders.includes(c.providerId);
+          const disabled =
+            !runnable || !hasKey || (!selected.includes(id(c)) && selected.length >= 4);
+          const note = !runnable
+            ? t.noAdapter
+            : !hasKey
+              ? t.needsKey(en.prooflab.keys.providers[c.providerId] ?? c.providerId)
+              : '';
+          return (
+            <label key={id(c)} className="flex min-h-11 items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="size-5"
+                disabled={disabled}
+                checked={selected.includes(id(c))}
+                onChange={(e) =>
+                  setSelected((current) =>
+                    e.target.checked ? [...current, id(c)] : current.filter((x) => x !== id(c)),
+                  )
+                }
+              />
+              <span>
+                {c.displayName} <span className="text-muted">· {c.providerId}</span>
+                {note ? <span className="block text-muted">{note}</span> : null}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      <div className="max-w-md">
+        <label htmlFor="prooflab-add-model" className="block text-sm">
+          {t.addModel}
+        </label>
+        <select
+          id="prooflab-add-model"
+          value=""
+          onChange={(e) => {
+            const pick = runnable.find((c) => id(c) === e.target.value);
+            if (!pick) return;
+            setAdded((current) => [...current.filter((c) => id(c) !== id(pick)), pick]);
+            setSelected((current) =>
+              current.includes(id(pick)) || current.length >= 4 ? current : [...current, id(pick)],
+            );
+          }}
+          className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+        >
+          <option value="">{t.addModelPlaceholder}</option>
+          {runnable
+            .filter(
+              (c) => keyProviders.includes(c.providerId) && !shown.some((s) => id(s) === id(c)),
+            )
+            .map((c) => (
+              <option key={id(c)} value={id(c)}>
+                {c.displayName}
+              </option>
+            ))}
+        </select>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="prooflab-limit" className="block text-sm">
+            {t.spendLimit}
+          </label>
+          <input
+            id="prooflab-limit"
+            inputMode="decimal"
+            value={limit}
+            onChange={(e) => setLimit(e.target.value)}
+            className="block min-h-11 w-32 rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+          />
+        </div>
+        <button
+          type="button"
+          disabled={running || selected.length === 0}
+          onClick={() => void start(false)}
+          className={`${button} bg-accent text-on-accent`}
+        >
+          {t.start}
+        </button>
+        {running ? (
+          <button
+            type="button"
+            disabled={run?.status === 'cancelled'}
+            onClick={() => void cancel()}
+            className={`${button} border border-line-strong`}
+          >
+            {t.cancel}
+          </button>
+        ) : null}
+      </div>
+      {plan ? (
+        <div
+          role="alertdialog"
+          aria-labelledby="prooflab-confirm"
+          className="space-y-3 rounded-xl border border-line-strong p-4"
+        >
+          <p id="prooflab-confirm">
+            {t.confirmText(count.format(plan.calls), formatUsd(plan.worstCaseUsd))}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => void start(true)}
+              className={`${button} bg-accent text-on-accent`}
+            >
+              {t.confirm}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPlan(null)}
+              className={`${button} border border-line-strong`}
+            >
+              {t.notNow}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <p role="status" className="text-sm">
+        {status}
+        {running && run
+          ? run.status === 'cancelled'
+            ? t.stopping
+            : t.progress(done, run.results.length)
+          : null}
+        {run && !running ? `${t.ended[run.status] ?? ''} ${run.stopReason ?? ''}` : null}
+      </p>
+      {run ? <Results run={run} onReview={review} /> : null}
+    </div>
+  );
+}
+
+function Results({
+  run,
+  onReview,
+}: {
+  run: ProofRun;
+  onReview: (resultId: string, pass: boolean) => void;
+}) {
+  const t = en.prooflab.runs;
+  const names = new Map(run.models.map((m) => [id(m), m.displayName]));
+  return (
+    <div className="space-y-4">
+      <div className="overflow-x-auto">
+        <table aria-label={t.summaryCaption} className="w-full min-w-[36rem] text-sm">
+          <thead>
+            <tr className="border-line border-b text-left">
+              <th scope="col" className="py-2 pr-2 font-medium">
+                {t.columns.model}
+              </th>
+              <th scope="col" className="px-2 py-2 font-medium">
+                {t.columns.passed}
+              </th>
+              <th scope="col" className="px-2 py-2 font-medium">
+                {t.columns.latency}
+              </th>
+              <th scope="col" className="px-2 py-2 font-medium">
+                {t.columns.tokens}
+              </th>
+              <th scope="col" className="px-2 py-2 font-medium">
+                {t.columns.cost}
+              </th>
+              <th scope="col" className="px-2 py-2 font-medium">
+                {t.columns.perSuccess}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {run.summary.map((s) => (
+              <tr key={id(s)} className="border-line border-b">
+                <th scope="row" className="py-2 pr-2 text-left font-normal">
+                  {s.displayName}
+                </th>
+                <td className="whitespace-nowrap px-2 py-2">{t.passedOf(s.passed, s.cases)}</td>
+                <td className="whitespace-nowrap px-2 py-2">
+                  {s.medianLatencyMs === null ? '—' : `${(s.medianLatencyMs / 1000).toFixed(1)} s`}
+                </td>
+                <td className="whitespace-nowrap px-2 py-2">
+                  {count.format(s.inputTokens)} / {count.format(s.outputTokens)}
+                </td>
+                <td className="whitespace-nowrap px-2 py-2">{usd(s.costUsd)}</td>
+                <td className="whitespace-nowrap px-2 py-2 font-medium">
+                  {s.costPerSuccessUsd ? usd(s.costPerSuccessUsd) : t.nonePassed}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="space-y-1 text-muted text-sm">
+        <li>{t.measured}</li>
+        <li>{t.spent(usd(run.spentUsd), formatUsd(run.spendLimitUsd))}</li>
+        {run.models.map((m) => (
+          <li key={id(m)}>
+            {m.displayName}: {t.catalog(m.inputPerM, m.outputPerM)}
+          </li>
+        ))}
+      </ul>
+      <h4 className="font-medium">{t.answers}</h4>
+      <ol className="space-y-3">
+        {run.results.map((r) => {
+          const verdict = r.humanPass ?? r.autoPass;
+          const testCase = run.cases.find((c) => c.id === r.caseId);
+          return (
+            <li key={r.id} className="space-y-2 rounded-xl border border-line p-3 text-sm">
+              <p className="text-muted">
+                {names.get(id(r))} · {testCase?.input}
+              </p>
+              {r.status === 'done' ? (
+                // A reply is untrusted data: shown as text, never as markup or a link.
+                <pre className="whitespace-pre-wrap break-words font-sans">{r.output}</pre>
+              ) : (
+                <p>{r.status === 'failed' ? t.failedCall(r.errorKind ?? 'unknown') : t.skipped}</p>
+              )}
+              {r.status === 'done' ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">
+                    {verdict === true
+                      ? t.verdicts.pass
+                      : verdict === false
+                        ? t.verdicts.fail
+                        : t.verdicts.review}
+                  </span>
+                  <span className="text-muted">{r.humanPass === null ? r.reason : ''}</span>
+                  <button
+                    type="button"
+                    onClick={() => onReview(r.id, true)}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4"
+                  >
+                    {t.markCorrect}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onReview(r.id, false)}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4"
+                  >
+                    {t.markWrong}
+                  </button>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
