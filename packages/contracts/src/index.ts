@@ -86,6 +86,17 @@ export {
   Verdict,
 } from './project';
 export {
+  Expectation,
+  ProofCase,
+  ProofModel,
+  ProofModelSummary,
+  ProofResult,
+  ProofRun,
+  RunStatus,
+  StartRun,
+  TaskSet,
+} from './prooflab';
+export {
   DisputeList,
   DisputeQuery,
   DisputeView,

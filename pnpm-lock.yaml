@@ -334,6 +334,15 @@ importers:
         specifier: 'catalog:'
         version: 10.4.0
 
+  packages/prooflab:
+    dependencies:
+      '@omniop/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@omniop/spend':
+        specifier: workspace:*
+        version: link:../spend
+
   packages/providers:
     dependencies:
       '@anthropic-ai/sdk':
