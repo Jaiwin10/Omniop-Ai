@@ -56,6 +56,14 @@ export const ExportDocument = z.object({
               createdAt: timestamp,
             }),
           ),
+          architectures: z.array(
+            z.object({
+              generation: z.number().int(),
+              briefVersion: z.number().int(),
+              option: z.unknown(),
+              createdAt: timestamp,
+            }),
+          ),
         }),
       ),
     }),

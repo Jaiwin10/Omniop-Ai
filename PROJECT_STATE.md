@@ -13,7 +13,8 @@ _Last updated: 2026-12-03_
 - **Product evolution (2026-12-03):** Omniop is sharpened into an evidence-backed AI Architecture Intelligence Platform (Blueprint, ProofLab, Unit Economics, Stack Watch, Build Handoff) on top of what is built; nothing is rebuilt (ADR-034, spec §12, re-cut roadmap in `IMPLEMENTATION_PLAN.md`).
 - **Slice 5 (Model Explorer) complete:** signed-in people search, filter (price, context, modality, tool use, reasoning, open weights, retired) and compare ~10,800 models at `/models`; every value shows its status, sources and dates, disputes are shown rather than guessed, and filters say what they hid. Capability and lifecycle fields and a current-values table were added to the registry for Blueprint to reuse.
 - **Slice 6 (Project intelligence) complete:** a description (from `/projects` or the welcome prompt's Plan mode) becomes a validated, versioned brief through one guarded model call; facts show whether you said them, Omniop assumed them, or you answered or edited them; at most five skippable questions; every part of the project gets a reasoned "Do I even need AI?" verdict. Live baseline: 0 unusable replies, 91 % capability recall on 12 labelled descriptions.
-- **Next: Slice 7 (Architecture Blueprint):** a versioned architecture graph and 2–4 evidence-linked options built from confirmed briefs and the registry.
+- **Slice 7 (Architecture Blueprint) complete:** a confirmed project gets architecture options (cheapest working, balanced, most capable on paper, privacy-first when data is sensitive), each a stated rule over registry facts with no model call; every model choice links to its evidence page; monthly costs are exact estimates from listed assumptions, shown as a range; gaps are stated, never filled; each design is a stored, versioned graph with a diagram and "what depends on X" queries (ADR-038, KI-46–49).
+- **Next: Slice 8 (Unit Economics):** whole running cost (tokens, embeddings, retrieval, OCR, audio, search, infrastructure counted once), cost per user at 100 / 1K / 10K / 100K people, and a margin simulator, building on the blueprint's costs.
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
 - **Admin work waiting:** 172 registry disputes from the first live run need checking against official provider pages (KI-31); prices first.
@@ -28,7 +29,7 @@ _Last updated: 2026-12-03_
 | 4 | Provider layer, spend guard & chat | **Done** (2026-12-03) |
 | 5 | Model Explorer | **Done** (2026-12-03) |
 | 6 | Project intelligence | **Done** (2026-12-03) |
-| 7 | Architecture Blueprint | Not started |
+| 7 | Architecture Blueprint | **Done** (2026-12-03) |
 | 8 | Unit Economics | Not started |
 | 9 | ProofLab | Not started |
 | 10 | Stack Watch | Not started |
@@ -46,6 +47,7 @@ _Last updated: 2026-12-03_
 - AI (Slice 4): `@omniop/providers` (one `ModelProvider` interface; Gemini adapter on the official SDK; a scripted fake for tests), `@omniop/spend` (exact money maths, registry pricing, the spend guard and `ai_spend_ledger`); chat API with server-sent events; `/chat`; admin spend panel with a pause switch.
 - Explorer (Slice 5): registry capability and lifecycle fields, `registry_current` (derived current values), explorer queries and API (`/v1/models`, model detail, compare), `/models`, model pages and comparison.
 - Project intelligence (Slice 6): `@omniop/intelligence` (capability vocabulary, verdict rules, questions, validated extraction, edit marking, evaluation set); projects and versioned briefs per workspace; `/v1/projects`; `/projects` pages; welcome Plan mode opens a project.
+- Blueprint (Slice 7): `candidateModels` in `@omniop/registry`; `@omniop/blueprint` (profiles, exact costs, graph, grounding check); `architectures` tables with graph queries; `/v1/projects/:id/blueprint`; the "Architecture options" section on project pages.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments

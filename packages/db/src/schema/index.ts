@@ -2,6 +2,7 @@
 // a migration. Every table is global by design or carries a workspace_id (see the schema test).
 export * from './access';
 export * from './ai';
+export * from './architectures';
 export * from './auth';
 export * from './chat';
 export * from './privacy';
