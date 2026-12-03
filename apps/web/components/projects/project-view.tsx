@@ -1,10 +1,11 @@
 'use client';
 
-import { ProjectView } from '@omniop/contracts';
+import { type BlueprintView, ProjectView } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
+import { UnitEconomics } from '../economics/simulator';
 import { BriefView } from './brief-view';
 import { ComponentsList } from './components-list';
 import { Questions } from './questions';
@@ -17,6 +18,7 @@ export function ProjectPage({ id }: { id: string }) {
   const [view, setView] = useState<ProjectView | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [blueprint, setBlueprint] = useState<BlueprintView | null>(null);
 
   useEffect(() => {
     void apiRequest(`/v1/projects/${id}`, {}, ProjectView).then((result) => {
@@ -89,8 +91,18 @@ export function ProjectPage({ id }: { id: string }) {
         <BlueprintSection
           projectId={view.project.id}
           confirmed={view.project.status === 'confirmed'}
+          onView={setBlueprint}
         />
       </section>
+      {blueprint ? (
+        <section aria-labelledby="project-economics" className={card}>
+          <h2 id="project-economics" className="font-medium text-lg">
+            {en.economics.title}
+          </h2>
+          <p className="mb-4 text-muted text-sm">{en.economics.lede}</p>
+          <UnitEconomics projectId={view.project.id} view={blueprint} />
+        </section>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         {view.project.status === 'confirmed' ? (
           <p role="status" className="text-sm">

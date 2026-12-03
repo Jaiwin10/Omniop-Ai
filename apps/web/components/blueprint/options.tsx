@@ -15,9 +15,12 @@ const button =
 export function BlueprintSection({
   projectId,
   confirmed,
+  onView,
 }: {
   projectId: string;
   confirmed: boolean;
+  /** Told about the latest options, so other sections (unit economics) can use them. */
+  onView?: (view: BlueprintView | null) => void;
 }) {
   const t = en.blueprint;
   const [view, setView] = useState<BlueprintView | null>(null);
@@ -32,6 +35,10 @@ export function BlueprintSection({
       setLoaded(true);
     });
   }, [projectId, confirmed]);
+
+  useEffect(() => {
+    onView?.(view);
+  }, [view, onView]);
 
   async function design() {
     setBusy(true);
