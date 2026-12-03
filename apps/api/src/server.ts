@@ -6,6 +6,7 @@ import { createFakeProvider, createGeminiProvider, type ModelProvider } from '@o
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app';
 import { fakeExtraction } from './fake-extraction';
+import { markInterruptedRuns } from './modules/prooflab/runner';
 import { databaseReadinessChecks } from './readiness';
 
 function loadEnvOrExit(): ServerEnv {
@@ -63,6 +64,9 @@ const app = await buildApp({
       }
     : {}),
 });
+
+// Runs cut short by a restart cannot resume (their keys and calls lived in that process).
+await markInterruptedRuns(database.db, new Date());
 
 let shuttingDown = false;
 async function shutdown(signal: string): Promise<void> {

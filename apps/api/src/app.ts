@@ -27,6 +27,8 @@ import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerMeRoutes } from './modules/me/routes';
 import { registerProjectRoutes } from './modules/projects/routes';
 import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
+import { createRunner } from './modules/prooflab/runner';
+import { registerRunRoutes } from './modules/prooflab/runs';
 import { registerSetRoutes } from './modules/prooflab/sets';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
@@ -126,6 +128,14 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   const byok = deps.byokProvider ?? providerFor;
   registerKeyRoutes(app, { db: deps.db, vault, byok, now });
   registerSetRoutes(app, { db: deps.db });
+  const runner = createRunner({
+    db: deps.db,
+    vault,
+    byok,
+    now,
+    ...(deps.logger ? { logger: deps.logger } : {}),
+  });
+  registerRunRoutes(app, { db: deps.db, runner, now });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,
