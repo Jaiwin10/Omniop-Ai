@@ -60,6 +60,7 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 
 ### Rate limits behind the web proxy
 - Limits count per signed-in person; anonymous requests count per client address.
+- **Shared counters:** in production the counters live in PostgreSQL (`rate_limits`, `RATE_LIMIT_STORE=postgres` by default), so the limits hold however many API instances run, for the API's own limits and for sign-in codes alike. That costs one small statement per request; expired windows are pruned automatically. If the counter cannot be reached the request is allowed and logged (an outage already fails readiness). Locally the default is `memory`.
 - Set `TRUST_PROXY` on the API to the addresses of the web proxy (for example `loopback` when both run on one machine, or the private network range of the hosting provider) so the API reads the visitor's address from `X-Forwarded-For`. Leave it unset if the API is reachable directly: then forwarded addresses are ignored and cannot be spoofed.
 
 ## Continuous integration

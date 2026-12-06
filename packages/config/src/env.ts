@@ -51,6 +51,7 @@ const schema = z.object({
     .regex(/^\d+(\.\d{1,2})?$/)
     .default('10'),
   RATE_LIMIT_MAX: positiveInt.default(300),
+  RATE_LIMIT_STORE: z.enum(['memory', 'postgres']).optional(),
   TRUST_PROXY: z.string().trim().min(1).max(500).optional(),
   RATE_LIMIT_WINDOW_MS: positiveInt.default(60_000),
   READINESS_TIMEOUT_MS: positiveInt.default(2_000),
@@ -120,6 +121,7 @@ const EXPECTATIONS: Record<Variable, string> = {
   AI_MONTHLY_HARD_LIMIT_USD:
     'must be a non-negative amount with at most two decimals (for example 10 or 12.50)',
   RATE_LIMIT_MAX: 'must be a positive integer',
+  RATE_LIMIT_STORE: 'must be memory or postgres',
   TRUST_PROXY:
     'must list the proxy addresses to trust: names (loopback, uniquelocal), IPs or CIDR ranges, comma-separated',
   RATE_LIMIT_WINDOW_MS: 'must be a positive integer number of milliseconds',
@@ -230,6 +232,11 @@ export type ServerEnv = {
   /** Project analysis; the chat model unless AI_EXTRACTION_MODEL routes it elsewhere. */
   aiExtractionModel: { provider: string; model: string };
   rateLimitMax: number;
+  /**
+   * Where rate-limit counters live. `postgres` (the production default) shares them between API
+   * instances; `memory` (the local default) keeps them per process.
+   */
+  rateLimitStore: 'memory' | 'postgres';
   /** Proxies whose X-Forwarded-For is trusted for the client address; false trusts none. */
   trustProxy: false | string[];
   rateLimitWindowMs: number;
@@ -340,6 +347,7 @@ export function loadServerEnv(
     aiChatModel: modelRef(env.AI_CHAT_MODEL),
     aiExtractionModel: modelRef(env.AI_EXTRACTION_MODEL ?? env.AI_CHAT_MODEL),
     rateLimitMax: env.RATE_LIMIT_MAX,
+    rateLimitStore: env.RATE_LIMIT_STORE ?? (env.NODE_ENV === 'production' ? 'postgres' : 'memory'),
     trustProxy: env.TRUST_PROXY
       ? env.TRUST_PROXY.split(',')
           .map((entry) => entry.trim())

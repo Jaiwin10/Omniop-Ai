@@ -16,6 +16,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { and, eq, isNull } from 'drizzle-orm';
+import { betterAuthRateStorage, type RateCounter } from '../../plugins/rate-store';
 import { isEligibleToRegister } from './eligibility';
 import { createPersonalWorkspace } from './workspace';
 
@@ -33,6 +34,8 @@ export type AuthDeps = {
   mailer: Mailer;
   logger?: Logger;
   now?: () => Date;
+  /** Shared counters for sign-in limits; omitted keeps Better Auth's in-memory counters. */
+  rateCounter?: RateCounter;
 };
 
 /**
@@ -85,6 +88,23 @@ export function registrationHooks(deps: { db: Database; env: ServerEnv; now: () 
   };
 }
 
+/**
+ * A counter that cannot be reached allows the request (and logs): sign-in codes still need an
+ * invite, expire in minutes and allow three attempts, and an outage already fails readiness.
+ */
+function failOpen(storage: ReturnType<typeof betterAuthRateStorage>, logger?: Logger) {
+  return {
+    async consume(key: string, rule: { window: number; max: number }) {
+      try {
+        return await storage.consume(key, rule);
+      } catch {
+        logger?.warn({ component: 'auth' }, 'rate limit counter unavailable; request allowed');
+        return { allowed: true as const, retryAfter: null };
+      }
+    },
+  };
+}
+
 export function createAuth(deps: AuthDeps) {
   const { db, env, mailer, logger } = deps;
   const now = deps.now ?? (() => new Date());
@@ -124,6 +144,9 @@ export function createAuth(deps: AuthDeps) {
         '/email-otp/send-verification-otp': { window: 60, max: 3 },
         '/sign-in/email-otp': { window: 60, max: 10 },
       },
+      ...(deps.rateCounter
+        ? { customStorage: failOpen(betterAuthRateStorage(deps.rateCounter), logger) }
+        : {}),
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {

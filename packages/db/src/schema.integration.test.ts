@@ -31,6 +31,8 @@ const GLOBAL_TABLES = [
   // AI spend (Slice 4): the budget ledger must outlive accounts (deleting one never refunds the cap).
   'ai_spend_ledger',
   'app_settings',
+  // Rate limits: counters for hashed sessions and client addresses, pruned once their window ends.
+  'rate_limits',
 ];
 
 describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test database)', () => {

@@ -41,6 +41,7 @@ import { registerWatchRoutes } from './modules/watch/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { registerMetrics } from './plugins/metrics';
 import { rateLimitKey } from './plugins/rate-key';
+import { pgRateLimitStore, type RateCounter } from './plugins/rate-store';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
 import type { ReadinessCheck } from './readiness';
 import { registerHealthRoutes } from './routes/health';
@@ -61,6 +62,8 @@ export type AppDeps = {
   byokProvider?: ByokFactory;
   /** Plans and their limits; tests pass small ones. */
   plans?: Plans;
+  /** Shared rate-limit counters (RATE_LIMIT_STORE=postgres); omitted means in-memory per process. */
+  rateCounter?: RateCounter;
 };
 
 function createInstance(logger: Logger | undefined, trustProxy: false | string[] = false) {
@@ -105,6 +108,8 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     timeWindow: deps.env.rateLimitWindowMs,
     keyGenerator: rateLimitKey,
     errorResponseBuilder: () => tooManyRequests(),
+    // A database outage already fails readiness; limits are not what should take requests down.
+    ...(deps.rateCounter ? { store: pgRateLimitStore(deps.rateCounter), skipOnError: true } : {}),
   });
   await app.register(swagger, {
     openapi: { info: { title: 'Omniop API', version: deps.version } },
@@ -128,6 +133,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     mailer: deps.mailer,
     ...(deps.logger ? { logger: deps.logger } : {}),
     ...(deps.now ? { now: deps.now } : {}),
+    ...(deps.rateCounter ? { rateCounter: deps.rateCounter } : {}),
   });
   const guards = createGuards({ auth, db: deps.db, env: deps.env });
   app.decorateRequest('viewer', null);
