@@ -5,6 +5,10 @@ import { signInAsAdmin } from './helpers';
 // The API runs the development stand-in for extraction (AI_PROVIDER=fake): a keyword-based brief,
 // never a real model.
 
+// Accessibility scans below read colours: with motion reduced nothing is mid-fade when they run,
+// as in quality.spec.ts (an entrance fade once measured as low contrast).
+test.use({ reducedMotion: 'reduce' });
+
 test('a person describes a project, answers, edits and confirms it', async ({ page }) => {
   await signInAsAdmin(page, '100.90.0');
   await page.goto('/');
