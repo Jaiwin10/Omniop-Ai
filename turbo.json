@@ -1,5 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": ["E2E_BROWSERS"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

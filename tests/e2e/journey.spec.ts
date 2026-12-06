@@ -25,9 +25,19 @@ async function signInCodes(page: Page, email: string): Promise<string[]> {
 async function signIn(page: Page, email: string, next: string) {
   await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
   await page.getByLabel('Email').fill(email);
+  // The code email is sent after the request answers: wait for the new one rather than reading
+  // an older code still in the mailbox (the admin signs in many times across the suite).
+  const before = (await signInCodes(page, email)).length;
   await page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(page.getByText('a 6-digit code is on its way')).toBeVisible();
-  await page.getByLabel('6-digit code').fill((await signInCodes(page, email))[0] ?? '');
+  let codes: string[] = [];
+  await expect
+    .poll(async () => {
+      codes = await signInCodes(page, email);
+      return codes.length;
+    })
+    .toBeGreaterThan(before);
+  await page.getByLabel('6-digit code').fill(codes[0] ?? '');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((url) => url.pathname === next);
 }

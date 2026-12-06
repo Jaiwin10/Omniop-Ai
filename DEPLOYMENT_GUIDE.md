@@ -21,6 +21,7 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 | `DATABASE_URL=<omniop_test URL> pnpm test:integration` | Database, API and worker against real PostgreSQL. **Wipes and re-migrates the database**; refuses any database whose name does not end in `_test` | test DB |
 | `pnpm build` | Production builds of API, worker and web | nothing |
 | `DATABASE_URL=<omniop_test URL> pnpm test:e2e` | Playwright against production builds; signs in through the development mailbox | `pnpm build` first and a migrated test DB (run the integration tests, or `pnpm db:migrate` with the test URL); Chromium (`pnpm exec playwright install chromium` outside this dev container) |
+| `E2E_BROWSERS=firefox DATABASE_URL=<omniop_test URL> pnpm test:e2e` | The same suite in Firefox (`webkit` for Safari's engine). One browser per run: the suite changes shared state, and each run's setup restores it. CI runs all three | `pnpm exec playwright install firefox webkit` |
 
 ### Health endpoints
 - `GET /v1/health`: liveness (process up).
