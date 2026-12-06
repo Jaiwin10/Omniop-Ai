@@ -38,6 +38,9 @@ function mailerFor(config: ServerEnv): Mailer {
 }
 const logger = createLogger({ name: 'api', level: env.logLevel });
 const database = createDatabase(env.databaseUrl, {
+  connectionTimeoutMs: env.databaseConnectTimeoutMs,
+  statementTimeoutMs: env.databaseStatementTimeoutMs,
+  idleInTransactionTimeoutMs: 60_000,
   onPoolError: (error) => logger.error({ err: error }, 'database pool error'),
 });
 /** Configuration only accepts the fake provider in development and tests. */

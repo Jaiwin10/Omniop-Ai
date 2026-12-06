@@ -19,6 +19,8 @@ describe('loadServerEnv', () => {
     expect(env.apiPort).toBe(4000);
     expect(env.aiMonthlyHardLimitUsd).toBe('10');
     expect(env.readinessTimeoutMs).toBe(2000);
+    expect(env.databaseConnectTimeoutMs).toBe(5000);
+    expect(env.databaseStatementTimeoutMs).toBe(30000);
     expect(env.workerHeartbeatCron).toBe('*/5 * * * *');
     expect(env.nodeEnv).toBe('development');
     expect(env.databaseUrl).toBe(DATABASE_URL);

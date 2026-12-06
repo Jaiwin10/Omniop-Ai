@@ -20,7 +20,12 @@ function loadEnvOrExit(): ServerEnv {
 const env = loadEnvOrExit();
 const logger = createLogger({ name: 'worker', level: env.logLevel });
 
+// Registry ingestion writes in large statements, so the worker allows longer ones than the API.
+const WORKER_STATEMENT_TIMEOUT_MS = 10 * 60_000;
 const database = createDatabase(env.databaseUrl, {
+  connectionTimeoutMs: env.databaseConnectTimeoutMs,
+  statementTimeoutMs: Math.max(env.databaseStatementTimeoutMs, WORKER_STATEMENT_TIMEOUT_MS),
+  idleInTransactionTimeoutMs: 60_000,
   onPoolError: (error) => logger.error({ err: error }, 'database pool error'),
 });
 

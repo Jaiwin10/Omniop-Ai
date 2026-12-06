@@ -54,6 +54,8 @@ const schema = z.object({
   TRUST_PROXY: z.string().trim().min(1).max(500).optional(),
   RATE_LIMIT_WINDOW_MS: positiveInt.default(60_000),
   READINESS_TIMEOUT_MS: positiveInt.default(2_000),
+  DATABASE_CONNECT_TIMEOUT_MS: positiveInt.default(5_000),
+  DATABASE_STATEMENT_TIMEOUT_MS: positiveInt.default(30_000),
   WORKER_HEARTBEAT_CRON: z.string().min(1).default('*/5 * * * *'),
   REGISTRY_INGEST_CRON: z.string().min(1).default('17 3 * * *'),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
@@ -122,6 +124,8 @@ const EXPECTATIONS: Record<Variable, string> = {
     'must list the proxy addresses to trust: names (loopback, uniquelocal), IPs or CIDR ranges, comma-separated',
   RATE_LIMIT_WINDOW_MS: 'must be a positive integer number of milliseconds',
   READINESS_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
+  DATABASE_CONNECT_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
+  DATABASE_STATEMENT_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
   WORKER_HEARTBEAT_CRON: 'must be a non-empty cron expression',
   REGISTRY_INGEST_CRON: 'must be a non-empty cron expression (UTC)',
   BETTER_AUTH_SECRET: 'must be at least 32 characters (for example: openssl rand -base64 32)',
@@ -230,6 +234,10 @@ export type ServerEnv = {
   trustProxy: false | string[];
   rateLimitWindowMs: number;
   readinessTimeoutMs: number;
+  /** How long to wait for a new database connection before failing the request. */
+  databaseConnectTimeoutMs: number;
+  /** The longest a single API database statement may run before PostgreSQL cancels it. */
+  databaseStatementTimeoutMs: number;
   workerHeartbeatCron: string;
   /** When registry sources are ingested, as cron in UTC. */
   registryIngestCron: string;
@@ -339,6 +347,8 @@ export function loadServerEnv(
       : false,
     rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
     readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
+    databaseConnectTimeoutMs: env.DATABASE_CONNECT_TIMEOUT_MS,
+    databaseStatementTimeoutMs: env.DATABASE_STATEMENT_TIMEOUT_MS,
     workerHeartbeatCron: env.WORKER_HEARTBEAT_CRON,
     registryIngestCron: env.REGISTRY_INGEST_CRON,
     betterAuthSecret: env.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET,
