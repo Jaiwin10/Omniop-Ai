@@ -11,7 +11,6 @@ import { createFakeProvider, createGeminiProvider, type ModelProvider } from '@o
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app';
 import { fakeExtraction } from './fake-extraction';
-import { markInterruptedRuns } from './modules/prooflab/runner';
 import { createPgRateCounter } from './plugins/rate-store';
 import { databaseReadinessChecks } from './readiness';
 
@@ -69,6 +68,8 @@ const app = await buildApp({
   // Configuration guarantees `dev` never reaches production.
   mailer: mailerFor(env),
   provider: chatProvider(),
+  // Runs left by a stopped or crashed instance resume here (KI-55).
+  resumeRunsEveryMs: 5_000,
   ...(env.rateLimitStore === 'postgres' ? { rateCounter: createPgRateCounter(database.pool) } : {}),
   // People's own keys run on the real SDKs; development and tests use an echoing fake.
   ...(env.aiProvider === 'fake'
@@ -83,9 +84,6 @@ const app = await buildApp({
       }
     : {}),
 });
-
-// Runs cut short by a restart cannot resume (their keys and calls lived in that process).
-await markInterruptedRuns(database.db, new Date());
 
 let shuttingDown = false;
 async function shutdown(signal: string): Promise<void> {

@@ -52,6 +52,8 @@ export async function createHarness(
     plans?: Plans;
     /** Shared rate-limit counters, as with RATE_LIMIT_STORE=postgres. */
     rateCounter?: RateCounter;
+    /** Resume ProofLab runs whose process went away, as the server does. */
+    resumeRunsEveryMs?: number;
   } = {},
 ) {
   const mailbox = createDevMailbox();
@@ -69,6 +71,7 @@ export async function createHarness(
     byokProvider: options.byokProvider ?? (() => createFakeProvider({ delayMs: 0 })),
     ...(options.plans ? { plans: options.plans } : {}),
     ...(options.rateCounter ? { rateCounter: options.rateCounter } : {}),
+    ...(options.resumeRunsEveryMs ? { resumeRunsEveryMs: options.resumeRunsEveryMs } : {}),
   });
   app.get('/test/viewer', { preHandler: app.guards.requireViewer }, async (request) => ({
     ...request.viewer,

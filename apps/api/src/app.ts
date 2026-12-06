@@ -62,6 +62,11 @@ export type AppDeps = {
   byokProvider?: ByokFactory;
   /** Plans and their limits; tests pass small ones. */
   plans?: Plans;
+  /**
+   * How often to look for ProofLab runs whose process went away, and resume them (KI-55). Omitted
+   * (tests) means runs execute only where they were started.
+   */
+  resumeRunsEveryMs?: number;
   /** Shared rate-limit counters (RATE_LIMIT_STORE=postgres); omitted means in-memory per process. */
   rateCounter?: RateCounter;
 };
@@ -185,6 +190,11 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerRunRoutes(app, { db: deps.db, runner, now, quotas });
   registerWatchRoutes(app, { db: deps.db, now });
   registerHandoffRoutes(app, { db: deps.db, now, quotas });
+  const { resumeRunsEveryMs } = deps;
+  if (resumeRunsEveryMs) {
+    app.addHook('onReady', async () => runner.startPolling(resumeRunsEveryMs));
+  }
+  app.addHook('onClose', async () => runner.shutdown());
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,

@@ -55,7 +55,7 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
   1. Generate a new key. Set it as `KEY_ENCRYPTION_KEY` and move the old one to `KEY_ENCRYPTION_KEY_PREVIOUS` (comma-separated if there are several). Restart the API: stored keys keep working, new ones use the new key.
   2. Run `pnpm vault:rewrap` (in the production image: `node dist/rewrap-keys.js`). It prints counts only and moves every stored key onto the new key; it is safe to run again.
   3. When it says every stored key uses the current key, remove `KEY_ENCRYPTION_KEY_PREVIOUS` and restart. If it reports keys that could not be opened, keep the old keys set and check none is missing.
-- Runs execute in the API process and are marked interrupted if it restarts (KI-55). Calls go to the provider with the person's key, so they are billed to them, not to Omniop's cap.
+- Runs execute in an API process that holds a lease on them, renewed before every call. When that process stops, it hands its runs back; if it crashes, the lease lapses within 3 minutes. Either way any API instance resumes the run at its first unfinished example (each instance checks every 5 seconds). Spend for a call is recorded before the call, so a crash can overstate a run's spend by at most one call, never let it pass its limit (KI-55). A cancel reaches a run on another instance before its next call. Calls go to the provider with the person's key, so they are billed to them, not to Omniop's cap.
 - **Live check (opt-in, under USD 0.001):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/prooflab/src/prooflab.live.test.ts`.
 
 ### Rate limits behind the web proxy

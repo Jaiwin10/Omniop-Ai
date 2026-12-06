@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type ProofCase, type ProofModel, type ProofResult, ProofRun } from '@omniop/contracts';
 import { type Database, proofResults, proofRuns } from '@omniop/db';
 import type { Logger } from '@omniop/observability';
@@ -10,27 +11,34 @@ import { type ByokFactory, openKey, touchKey } from './keys';
 
 const RETRYABLE = new Set(['rate_limited', 'unavailable', 'timeout']);
 const CALL_TIMEOUT_MS = 60_000;
+/**
+ * How long a run stays with the process executing it without a renewal. Renewed before every call,
+ * so it outlasts one call with its retry; after a crash another instance resumes within this time.
+ */
+export const LEASE_MS = 3 * CALL_TIMEOUT_MS;
 
-/** Runs left `running` by a stopped process are marked interrupted at start-up. */
-export async function markInterruptedRuns(db: Database, at: Date): Promise<number> {
+/**
+ * Closes runs cancelled while their executor was gone: the cancel was recorded, but nobody was
+ * left to finish the run and skip its remaining cases.
+ */
+export async function closeOrphanedCancels(db: Database, at: Date): Promise<number> {
   const rows = await db
     .update(proofRuns)
-    .set({
-      status: 'interrupted',
-      stopReason: 'The server restarted during this run.',
-      finishedAt: at,
-    })
-    .where(eq(proofRuns.status, 'running'))
+    .set({ finishedAt: at, leaseOwner: null, leaseExpiresAt: null })
+    .where(
+      and(
+        eq(proofRuns.status, 'cancelled'),
+        isNull(proofRuns.finishedAt),
+        sql`(${proofRuns.leaseExpiresAt} is null or ${proofRuns.leaseExpiresAt} < now())`,
+      ),
+    )
     .returning({ id: proofRuns.id });
-  // A cancel asked for just before the restart: the runner never got to close the run.
-  await db
-    .update(proofRuns)
-    .set({ finishedAt: at })
-    .where(and(eq(proofRuns.status, 'cancelled'), isNull(proofRuns.finishedAt)));
-  await db.execute(sql`
-    update proof_results set status = 'skipped'
-    where status = 'pending'
-      and run_id in (select id from proof_runs where status in ('interrupted', 'cancelled'))`);
+  if (rows.length > 0) {
+    await db.execute(sql`
+      update proof_results set status = 'skipped'
+      where status = 'pending'
+        and run_id in (select id from proof_runs where status = 'cancelled')`);
+  }
   return rows.length;
 }
 
@@ -102,8 +110,11 @@ type Outcome =
     };
 
 /**
- * Executes runs inside the API process, one call at a time (ADR-040). Every cap is checked before
- * each call; replies and keys are never logged.
+ * Executes runs inside an API process, one call at a time (ADR-040). A run is held under a lease
+ * renewed before each call (KI-55): if the process stops, the lease lapses and any instance's
+ * poller resumes the run at its first unfinished case. Every cap is checked before each call, and
+ * the next call's worst case is recorded as spent before it is made, so a crash mid-call can only
+ * overstate spend, never let a run pass its limit. Replies and keys are never logged.
  */
 export function createRunner(deps: {
   db: Database;
@@ -115,11 +126,52 @@ export function createRunner(deps: {
 }) {
   const inFlight = new Map<string, AbortController>();
   const { db } = deps;
+  const owner = randomUUID();
+  /** Runs this process is executing now. */
+  const active = new Set<string>();
+  let stopping = false;
+  let poller: ReturnType<typeof setInterval> | null = null;
+
+  /** Takes a run whose lease is free or lapsed (one run, or the oldest waiting one). */
+  async function claim(runId?: string): Promise<{ id: string; workspaceId: string } | null> {
+    const { rows } = await db.execute<{ id: string; workspace_id: string }>(sql`
+      update proof_runs set lease_owner = ${owner},
+        lease_expires_at = now() + make_interval(secs => ${LEASE_MS / 1000})
+      where id = (
+        select id from proof_runs
+        where status = 'running'
+          and (lease_expires_at is null or lease_expires_at < now())
+          ${runId ? sql`and id = ${runId}` : sql``}
+        order by created_at
+        limit 1
+        for update skip locked)
+      returning id, workspace_id`);
+    const row = rows[0];
+    return row ? { id: row.id, workspaceId: row.workspace_id } : null;
+  }
+
+  /** Extends this process's lease; the run's status, or null if another process has it now. */
+  async function renew(runId: string): Promise<string | null> {
+    const { rows } = await db.execute<{ status: string }>(sql`
+      update proof_runs
+      set lease_expires_at = now() + make_interval(secs => ${LEASE_MS / 1000})
+      where id = ${runId} and lease_owner = ${owner}
+      returning status`);
+    return rows[0]?.status ?? null;
+  }
+
+  /** Lets another process resume the run straight away (used when this one shuts down). */
+  async function release(runId: string) {
+    await db
+      .update(proofRuns)
+      .set({ leaseOwner: null, leaseExpiresAt: null })
+      .where(and(eq(proofRuns.id, runId), eq(proofRuns.leaseOwner, owner)));
+  }
 
   async function finish(runId: string, status: string, stopReason: string | null) {
     await db
       .update(proofRuns)
-      .set({ status, stopReason, finishedAt: deps.now() })
+      .set({ status, stopReason, finishedAt: deps.now(), leaseOwner: null, leaseExpiresAt: null })
       .where(eq(proofRuns.id, runId));
     await db
       .update(proofResults)
@@ -160,7 +212,10 @@ export function createRunner(deps: {
 
   async function execute(runId: string, workspaceId: string) {
     const [run] = await db.select().from(proofRuns).where(eq(proofRuns.id, runId));
-    if (!run || !deps.vault) return;
+    if (!run) return;
+    if (!deps.vault) {
+      return finish(runId, 'stopped', "This server can't open saved keys right now.");
+    }
     const models = run.models as ProofModel[];
     const cases = run.cases as ProofCase[];
     const providers = new Map<string, ModelProvider | null>();
@@ -184,11 +239,11 @@ export function createRunner(deps: {
     let calls = 0;
 
     for (const row of pending) {
-      const [current] = await db
-        .select({ status: proofRuns.status })
-        .from(proofRuns)
-        .where(eq(proofRuns.id, runId));
-      if (current?.status !== 'running') return finish(runId, current?.status ?? 'cancelled', null);
+      if (stopping) return release(runId);
+      const status = await renew(runId);
+      // Another process holds the run now (this one was too slow to renew): leave it to them.
+      if (status === null) return;
+      if (status !== 'running') return finish(runId, status, null);
       if (deps.now().getTime() > deadline) {
         return finish(runId, 'stopped', `Stopped at the ${LIMITS.minutes}-minute time limit.`);
       }
@@ -217,6 +272,12 @@ export function createRunner(deps: {
         continue;
       }
 
+      // Recorded before the call: if this process dies mid-call, the resumed run counts it.
+      await db
+        .update(proofRuns)
+        .set({ spentUsd: fromNano(spent + worst) })
+        .where(eq(proofRuns.id, runId));
+
       let attempts = 0;
       let outcome: Outcome;
       for (;;) {
@@ -241,6 +302,14 @@ export function createRunner(deps: {
         break;
       }
 
+      if (stopping && !outcome.ok && outcome.kind === 'aborted') {
+        // Shutting down: this case stays pending for whichever process resumes the run.
+        await db
+          .update(proofRuns)
+          .set({ spentUsd: fromNano(spent) })
+          .where(eq(proofRuns.id, runId));
+        return release(runId);
+      }
       // Measured cost from reported usage; a reply without usage counts at the most it could cost.
       const usage = outcome.usage;
       const cost = usage ? costNano(model, usage) : outcome.ok ? worst : 0n;
@@ -290,19 +359,79 @@ export function createRunner(deps: {
     }
     for (const providerId of providers.keys())
       await touchKey(db, workspaceId, providerId, deps.now());
-    const [current] = await db
-      .select({ status: proofRuns.status })
-      .from(proofRuns)
-      .where(eq(proofRuns.id, runId));
-    await finish(runId, current?.status === 'running' ? 'done' : (current?.status ?? 'done'), null);
+    const status = await renew(runId);
+    if (status === null) return;
+    await finish(runId, status === 'running' ? 'done' : status, null);
+  }
+
+  function launch(run: { id: string; workspaceId: string }) {
+    active.add(run.id);
+    execute(run.id, run.workspaceId)
+      .catch(async (error: unknown) => {
+        deps.logger?.error({ runId: run.id, kind: (error as Error)?.name }, 'prooflab run failed');
+        await finish(run.id, 'stopped', 'Stopped by an unexpected error.').catch(() => undefined);
+      })
+      .finally(() => active.delete(run.id));
+  }
+
+  /** Resumes runs nobody is executing, and closes cancels nobody finished. */
+  async function poll(maxActive: number) {
+    if (stopping) return;
+    await closeOrphanedCancels(db, deps.now());
+    while (!stopping && active.size < maxActive) {
+      const run = await claim();
+      if (!run) return;
+      deps.logger?.info({ runId: run.id }, 'prooflab run resumed');
+      launch(run);
+    }
   }
 
   return {
-    start(runId: string, workspaceId: string) {
-      execute(runId, workspaceId).catch(async (error: unknown) => {
-        deps.logger?.error({ runId, kind: (error as Error)?.name }, 'prooflab run failed');
-        await finish(runId, 'stopped', 'Stopped by an unexpected error.').catch(() => undefined);
-      });
+    /** Starts a new run in this process (its lease is free, so the claim succeeds). */
+    start(runId: string, _workspaceId: string) {
+      if (stopping) return; // A poller elsewhere picks it up.
+      // Counted as active while being claimed, so a shutdown in between waits for it.
+      active.add(runId);
+      void claim(runId).then(
+        (run) => {
+          if (run && !stopping) launch(run);
+          else {
+            active.delete(runId);
+            if (run) void release(run.id);
+          }
+        },
+        (error: unknown) => {
+          active.delete(runId);
+          deps.logger?.error({ runId, kind: (error as Error)?.name }, 'prooflab claim failed');
+        },
+      );
+    },
+    /**
+     * Looks every `intervalMs` for runs whose process went away and resumes them here, at most
+     * `maxActive` at a time in this process.
+     */
+    startPolling(intervalMs: number, maxActive = 2) {
+      if (poller) return;
+      const tick = () =>
+        void poll(maxActive).catch((error: unknown) =>
+          deps.logger?.error({ kind: (error as Error)?.name }, 'prooflab poll failed'),
+        );
+      tick();
+      poller = setInterval(tick, intervalMs);
+      poller.unref();
+    },
+    /**
+     * Stops polling, interrupts calls in progress and hands this process's runs back, so another
+     * instance (or this one after a restart) resumes them without waiting for the lease to lapse.
+     */
+    async shutdown() {
+      stopping = true;
+      if (poller) clearInterval(poller);
+      poller = null;
+      for (const controller of inFlight.values()) controller.abort();
+      for (let i = 0; i < 50 && active.size > 0; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
     },
     /** Stops the call in progress; the loop sees the cancelled status before the next call. */
     cancel(runId: string) {

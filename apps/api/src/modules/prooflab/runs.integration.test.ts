@@ -15,7 +15,6 @@ import { applyRun, CATALOG_SOURCES, candidateModels } from '@omniop/registry';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, createHarness, uniqueEmail } from '../../testing/harness';
 import { createProject } from '../projects/store';
-import { markInterruptedRuns } from './runner';
 
 const databaseUrl = process.env.DATABASE_URL;
 const keyEncryptionKey = randomBytes(32).toString('base64');
@@ -299,7 +298,7 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
     await h.app.close();
   });
 
-  it('cancels between calls, allows one run at a time, and marks runs cut short by a restart', async () => {
+  it('cancels between calls and allows one run at a time', async () => {
     const { h, cookie, base, start, finished } = await setup(
       scripted(
         ab(() => ({ deltas: ['a', 'b', 'c'] }), undefined),
@@ -316,13 +315,148 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
 
     const outsider = await h.signInAs(ADMIN);
     expect((await h.get(`${base}/${first.id}`, outsider)).statusCode).toBe(404);
-
-    await database.pool.query(
-      "update proof_runs set status = 'running', finished_at = null where id = $1",
-      [first.id],
-    );
-    expect(await markInterruptedRuns(database.db, new Date())).toBe(1);
-    expect((await h.get(`${base}/${first.id}`, cookie)).json().status).toBe('interrupted');
     await h.app.close();
+  });
+
+  // KI-55: a run outlives the process that started it.
+  it('hands a run over when its instance shuts down, and another instance finishes it', async () => {
+    const byok = scripted(
+      ab((input) => ({ deltas: [capital(input)] }), undefined),
+      150,
+    );
+    const first = await setup(byok);
+    const run = (await first.start({ models: [both()[0]], spendLimitUsd: '1' })).json();
+    // Let the first call begin, then stop this instance mid-run.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await first.h.app.close();
+    const handedOver = (
+      await database.pool.query(
+        'select status, lease_owner, finished_at from proof_runs where id = $1',
+        [run.id],
+      )
+    ).rows[0];
+    expect(handedOver).toMatchObject({ status: 'running', lease_owner: null, finished_at: null });
+
+    const second = await createHarness(database, {
+      env: { keyEncryptionKey },
+      byokProvider: byok,
+      resumeRunsEveryMs: 50,
+    });
+    await second.app.ready();
+    const done = await (async () => {
+      for (let i = 0; i < 200; i++) {
+        const { rows } = await database.pool.query(
+          'select status, finished_at, spent_usd from proof_runs where id = $1',
+          [run.id],
+        );
+        if (rows[0]?.finished_at) return rows[0];
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      throw new Error('run was not resumed');
+    })();
+    expect(done.status).toBe('done');
+    const results = await database.pool.query(
+      'select status, auto_pass, cost_usd from proof_results where run_id = $1 order by position',
+      [run.id],
+    );
+    expect(results.rows.map((r) => [r.status, r.auto_pass])).toEqual([
+      ['done', true],
+      ['done', true],
+    ]);
+    // Spend is exactly what the finished calls cost: the abandoned call's reservation was returned.
+    const measured = results.rows.reduce((sum, r) => sum + Number(r.cost_usd), 0);
+    expect(Number(done.spent_usd)).toBeCloseTo(measured, 9);
+    await second.app.close();
+  });
+
+  it('resumes a run whose instance crashed once its lease lapses, counting the lost call', async () => {
+    const byok = scripted(
+      ab((input) => ({ deltas: [capital(input)] }), undefined),
+      0,
+    );
+    const { h, start, base, cookie } = await setup(byok);
+    const run = (await start({ models: [both()[0]], spendLimitUsd: '1' })).json();
+    // Wait for it to finish normally, then rewind it to look like a crash mid-way.
+    for (let i = 0; i < 200; i++) {
+      if ((await h.get(`${base}/${run.id}`, cookie)).json().finishedAt) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await h.app.close();
+    await database.pool.query(
+      `update proof_results set status = 'pending', output = null, auto_pass = null, cost_usd = '0'
+       where run_id = $1 and position = 1`,
+      [run.id],
+    );
+    await database.pool.query(
+      `update proof_runs set status = 'running', finished_at = null, spent_usd = '0.5',
+         lease_owner = 'crashed', lease_expires_at = now() + interval '300 milliseconds'
+       where id = $1`,
+      [run.id],
+    );
+    const other = await createHarness(database, {
+      env: { keyEncryptionKey },
+      byokProvider: byok,
+      resumeRunsEveryMs: 50,
+    });
+    await other.app.ready();
+    // Not before the lease lapses.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(
+      (await database.pool.query('select lease_owner from proof_runs where id = $1', [run.id]))
+        .rows[0].lease_owner,
+    ).toBe('crashed');
+    for (let i = 0; i < 200; i++) {
+      const { rows } = await database.pool.query(
+        'select status, finished_at, spent_usd from proof_runs where id = $1',
+        [run.id],
+      );
+      if (rows[0]?.finished_at) {
+        expect(rows[0].status).toBe('done');
+        // The reservation left by the crashed call stays counted: spend is never understated.
+        expect(Number(rows[0].spent_usd)).toBeGreaterThan(0.5);
+        await other.app.close();
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error('run was not resumed');
+  });
+
+  it('closes a run cancelled while nobody was executing it', async () => {
+    const byok = scripted(
+      ab(() => ({ deltas: ['x'] }), undefined),
+      0,
+    );
+    const { h, start } = await setup(byok);
+    const run = (await start({ models: [both()[0]], spendLimitUsd: '1' })).json();
+    await h.app.close();
+    await database.pool.query(
+      "update proof_results set status = 'pending' where run_id = $1 and position = 1",
+      [run.id],
+    );
+    await database.pool.query(
+      `update proof_runs set status = 'cancelled', finished_at = null, lease_owner = null,
+         lease_expires_at = null where id = $1`,
+      [run.id],
+    );
+    const other = await createHarness(database, {
+      env: { keyEncryptionKey },
+      resumeRunsEveryMs: 50,
+    });
+    await other.app.ready();
+    for (let i = 0; i < 100; i++) {
+      const { rows } = await database.pool.query(
+        'select finished_at from proof_runs where id = $1',
+        [run.id],
+      );
+      if (rows[0]?.finished_at) break;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    const results = await database.pool.query(
+      'select status from proof_results where run_id = $1 order by position',
+      [run.id],
+    );
+    expect(results.rows.at(-1)?.status).toBe('skipped');
+    await other.app.close();
   });
 });
