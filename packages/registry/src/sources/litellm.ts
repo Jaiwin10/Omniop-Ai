@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { perTokenToPerMillion } from '../decimal';
 import {
   asDate,
+  asFlag,
   type Field,
   isSafeKey,
   type ParseResult,
@@ -69,9 +70,17 @@ export function parseLiteLlm(json: unknown): ParseResult {
     if (entry.data.max_input_tokens) values.max_input_tokens = String(entry.data.max_input_tokens);
     if (entry.data.max_output_tokens)
       values.max_output_tokens = String(entry.data.max_output_tokens);
-    // Only the retirement date: capability flags use another vocabulary (not mapped yet).
-    const retirement = asDate((raw as Record<string, unknown>).deprecation_date);
+    const extra = raw as Record<string, unknown>;
+    const retirement = asDate(extra.deprecation_date);
     if (retirement) values.retirement_date = retirement;
+    // Capability flags whose meaning matches models.dev's exactly, so agreement between the two is
+    // real (KI-40). Only explicit booleans count: a missing flag says nothing. Vision, PDF and
+    // audio flags are not mapped: they name single input types, while the registry records the
+    // full modality list, and a partial list would read as a disagreement.
+    const toolCall = asFlag(extra.supports_function_calling);
+    if (toolCall) values.tool_call = toolCall;
+    const reasoning = asFlag(extra.supports_reasoning);
+    if (reasoning) values.reasoning = reasoning;
     records.push({ providerId, modelKey, values });
   }
   return { records, skipped, ignored };
