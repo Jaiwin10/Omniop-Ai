@@ -108,3 +108,35 @@
     }
   }
 }
+
+/*
+ * Code in chat replies (KI-36): monochrome plus the one accent. Keywords and literals take the
+ * accent text colour, comments the muted text colour in italics; everything else stays the body
+ * text colour. On raised surfaces every pair is at least 4.9:1 (WCAG AA) in both themes; the faint
+ * text colour is not used here because it reaches only 4.3:1.
+ */
+.hljs-keyword,
+.hljs-built_in,
+.hljs-type,
+.hljs-literal,
+.hljs-selector-tag,
+.hljs-name,
+.hljs-meta .hljs-keyword {
+  color: var(--o-accent-text);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  font-weight: 500;
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--o-text-muted);
+  font-style: italic;
+}
+.hljs-addition {
+  color: var(--o-success-text);
+}
+.hljs-deletion {
+  color: var(--o-danger-text);
+}
