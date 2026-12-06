@@ -206,4 +206,58 @@ describe.skipIf(!databaseUrl)('spend guard (requires a *_test DATABASE_URL)', ()
     });
     expect(summary.byDay).toEqual([{ day: '2026-12-15', usd: '0.300000000' }]);
   });
+
+  // KI-45: Omniop's own evaluation runs share the monthly cap but belong to no person.
+  it('counts evaluation calls toward the month without a person or their daily limit', async () => {
+    const g = createSpendGuard({
+      db: database.db,
+      limits: { monthlyUsd: '0.40', userDailyUsd: '0', dailyCalls: { evaluation: 5 } },
+      now: () => clock,
+    });
+    const evaluate = () =>
+      g.reserve({
+        userId: null,
+        workspaceId: null,
+        workflow: 'evaluation',
+        provider: 'google',
+        model: 'test-model',
+        ...one,
+      });
+    const first = await evaluate();
+    expect(first.ok).toBe(true);
+    expect((await evaluate()).ok).toBe(true);
+    // Two worst cases of USD 0.20 fill the USD 0.40 month: the third is refused.
+    expect(await evaluate()).toEqual({ ok: false, reason: 'monthly_cap' });
+    const [row] = await rows<{ user_id: string | null; workflow: string }>(
+      'select user_id, workflow from ai_spend_ledger limit 1',
+    );
+    expect(row).toEqual({ user_id: null, workflow: 'evaluation' });
+    // A person's chat now meets the same cap.
+    const chat = createSpendGuard({
+      db: database.db,
+      limits: { monthlyUsd: '0.40', userDailyUsd: '10', dailyCalls: { chat: 5 } },
+      now: () => clock,
+    });
+    expect(await reserve(chat)).toEqual({ ok: false, reason: 'monthly_cap' });
+  });
+
+  it('limits evaluation calls per day', async () => {
+    const g = createSpendGuard({
+      db: database.db,
+      limits: { monthlyUsd: '10', userDailyUsd: '0', dailyCalls: { evaluation: 2 } },
+      now: () => clock,
+    });
+    const evaluate = () =>
+      g.reserve({
+        userId: null,
+        workspaceId: null,
+        workflow: 'evaluation',
+        provider: 'google',
+        model: 'test-model',
+        ...one,
+      });
+    expect((await evaluate()).ok).toBe(true);
+    expect((await evaluate()).ok).toBe(true);
+    expect(await evaluate()).toEqual({ ok: false, reason: 'workflow_daily' });
+  });
 });
