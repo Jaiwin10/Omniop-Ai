@@ -4,9 +4,11 @@ import {
   normalizeEmail,
   PrivacySettings,
   PrivacyUpdate,
+  SessionsResponse,
   ViewerResponse,
 } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
+import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
 import type { OmniopAuth } from '../auth/auth';
@@ -15,6 +17,9 @@ import { deleteAccount, FRESH_SESSION_MS } from './delete';
 import { buildExport, loadExportRecords } from './export';
 import { getMe } from './me';
 import { setUsageLearning } from './privacy';
+import { listSessions, revokeSession } from './sessions';
+
+const SessionParams = z.object({ id: z.uuid() });
 
 export function registerMeRoutes(
   app: App,
@@ -45,6 +50,43 @@ export function registerMeRoutes(
     },
     async (request) =>
       setUsageLearning(deps.db, viewerOf(request).userId, request.body.usageLearning, deps.now()),
+  );
+
+  app.get(
+    '/v1/me/sessions',
+    { preHandler: requireViewer, schema: { response: { 200: SessionsResponse } } },
+    async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      return { sessions: await listSessions(deps.db, viewerOf(request), deps.now()) };
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/v1/me/sessions/:id',
+    {
+      preHandler: [requireSameOrigin, requireViewer],
+      schema: { params: SessionParams },
+    },
+    async (request, reply) => {
+      const viewer = viewerOf(request);
+      if (request.params.id === viewer.sessionId) {
+        return reply
+          .code(400)
+          .send(
+            errorBody(
+              'current_session',
+              'To sign out of this device, use Sign out instead.',
+              request.id,
+            ),
+          );
+      }
+      if (!(await revokeSession(deps.db, viewer, request.params.id))) {
+        return reply
+          .code(404)
+          .send(errorBody('not_found', 'That sign-in has already ended.', request.id));
+      }
+      return reply.code(204).send();
+    },
   );
 
   app.get('/v1/me/export', { preHandler: requireViewer }, async (request, reply) => {

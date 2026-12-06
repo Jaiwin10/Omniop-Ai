@@ -15,6 +15,8 @@ export type Viewer = {
   isAdmin: boolean;
   workspaceId: string;
   sessionCreatedAt: Date;
+  /** The session this request was made with, so it can be told apart from the others. */
+  sessionId: string;
 };
 
 export type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
@@ -55,6 +57,7 @@ export function createGuards(deps: { auth: OmniopAuth; db: Database; env: Server
       isAdmin: deps.env.adminEmails.includes(normalizeEmail(session.user.email)),
       workspaceId: await personalWorkspaceId(deps.db, session.user.id),
       sessionCreatedAt: new Date(session.session.createdAt),
+      sessionId: session.session.id,
     };
   }
 

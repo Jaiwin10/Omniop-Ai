@@ -106,13 +106,6 @@ export const en = {
   account: {
     title: 'Your account',
     signedInAs: 'Signed in as',
-    sessions: {
-      title: 'Devices',
-      help: 'If you signed in on a device you no longer have or trust, sign it out from here.',
-      signOutOthers: 'Sign out of all other devices',
-      done: 'Every other device is signed out.',
-      failed: "That didn't work. Please try again.",
-    },
     privacy: {
       title: 'Privacy',
       usageLearning: 'Help improve Omniop with how I use it',
@@ -131,6 +124,23 @@ export const en = {
         'You can download or delete everything, anytime.',
         'No paid placements: recommendations are never for sale.',
       ],
+    },
+    sessions: {
+      title: 'Devices',
+      help: 'If you signed in on a device you no longer have or trust, sign it out from here.',
+      loading: 'Loading…',
+      loadFailed: "We couldn't load your sign-ins. Refresh to try again.",
+      unknownDevice: 'Unknown device',
+      thisDevice: 'This device',
+      signedIn: 'Signed in',
+      lastActive: 'last active',
+      signOut: 'Sign out',
+      signOutLabel: (device: string) => `Sign out ${device}`,
+      signOutOthers: 'Sign out of all other devices',
+      signingOut: 'Signing out…',
+      onlyThis: 'You are only signed in here.',
+      done: 'Every other device is signed out.',
+      failed: "That didn't work. Please try again.",
     },
     data: {
       title: 'Your data',

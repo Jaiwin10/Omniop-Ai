@@ -71,6 +71,8 @@ export {
   MeResponse,
   PrivacySettings,
   PrivacyUpdate,
+  SessionSummary,
+  SessionsResponse,
   ViewerResponse,
 } from './me';
 export { PLANS, type Plan, type PlanId, PlanLimits, type Plans } from './plans';
