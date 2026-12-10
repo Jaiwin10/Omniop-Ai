@@ -17,6 +17,7 @@ export const en = {
   site: {
     stage: 'Beta',
   },
+  footer: { privacy: 'Privacy', terms: 'Terms', status: 'Status' },
   theme: {
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',

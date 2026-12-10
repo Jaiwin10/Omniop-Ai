@@ -45,6 +45,26 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main id="main" className="flex flex-1 flex-col">
             {children}
           </main>
+          <footer className="flex flex-wrap justify-center gap-x-5 gap-y-1 px-5 py-4 text-muted text-xs">
+            <a
+              href="/privacy"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-fg"
+            >
+              {en.footer.privacy}
+            </a>
+            <a
+              href="/terms"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-fg"
+            >
+              {en.footer.terms}
+            </a>
+            <a
+              href="/status"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-fg"
+            >
+              {en.footer.status}
+            </a>
+          </footer>
         </ViewerProvider>
       </body>
     </html>
