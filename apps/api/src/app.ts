@@ -15,6 +15,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { registerAccessRoutes } from './modules/access/routes';
+import { registerFeedbackRoutes } from './modules/admin/feedback';
 import { registerPeopleRoutes } from './modules/admin/people';
 import { registerSystemRoutes } from './modules/admin/system';
 import { registerAiRoutes } from './modules/ai/routes';
@@ -128,6 +129,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
   registerPeopleRoutes(app, { db: deps.db, env: deps.env, now });
   registerSystemRoutes(app, { db: deps.db, env: deps.env, now, version: deps.version });
+  registerFeedbackRoutes(app, { db: deps.db, now });
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
   registerRegistryRoutes(app, { db: deps.db, now });

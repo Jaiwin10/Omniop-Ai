@@ -7,6 +7,7 @@ import {
   conversations,
   type Database,
   drafts,
+  feedbackNotes,
   handoffs,
   invites,
   messageFeedback,
@@ -89,6 +90,7 @@ export type ExportRecords = {
   privacy: { usageLearning: boolean };
   consentEvents: { granted: boolean; createdAt: Date }[];
   waitlist: { createdAt: Date; note: string | null } | null;
+  feedback: { message: string; page: string | null; createdAt: Date }[];
   invites: { createdAt: Date; acceptedAt: Date | null }[];
 };
 
@@ -139,6 +141,11 @@ export function buildExport(records: ExportRecords, now: Date): ExportDocument {
     waitlist: records.waitlist
       ? { joinedAt: iso(records.waitlist.createdAt), note: records.waitlist.note }
       : null,
+    feedback: records.feedback.map((f) => ({
+      message: f.message,
+      page: f.page,
+      sentAt: iso(f.createdAt),
+    })),
     invites: records.invites.map((invite) => ({
       createdAt: iso(invite.createdAt),
       acceptedAt: invite.acceptedAt ? iso(invite.acceptedAt) : null,
@@ -425,6 +432,15 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
       .where(eq(consentEvents.userId, userId))
       .orderBy(asc(consentEvents.createdAt)),
     waitlist: waitlist ?? null,
+    feedback: await db
+      .select({
+        message: feedbackNotes.message,
+        page: feedbackNotes.page,
+        createdAt: feedbackNotes.createdAt,
+      })
+      .from(feedbackNotes)
+      .where(eq(feedbackNotes.userId, userId))
+      .orderBy(asc(feedbackNotes.createdAt)),
     invites: await db
       .select({ createdAt: invites.createdAt, acceptedAt: invites.acceptedAt })
       .from(invites)

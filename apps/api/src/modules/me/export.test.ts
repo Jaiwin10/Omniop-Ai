@@ -91,6 +91,7 @@ const records: ExportRecords = {
   privacy: { usageLearning: true },
   consentEvents: [{ granted: true, createdAt: at('2026-12-01T12:00:00Z') }],
   waitlist: { createdAt: at('2026-10-30T09:00:00Z'), note: 'Tutoring' },
+  feedback: [],
   invites: [{ createdAt: at('2026-10-31T09:00:00Z'), acceptedAt: at('2026-11-01T10:00:00Z') }],
 };
 const now = at('2026-12-02T12:00:00Z');

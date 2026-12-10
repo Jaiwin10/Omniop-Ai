@@ -148,7 +148,49 @@ export const en = {
       generic: "That didn't work. Please try again.",
     },
   },
+  feedback: {
+    open: 'Feedback',
+    title: 'Send feedback',
+    label: 'What worked, what confused you, or what is missing?',
+    help: 'Only the Omniop team reads this. It is kept with your account and deleted with it.',
+    send: 'Send feedback',
+    cancel: 'Close',
+    thanks: 'Thank you. The Omniop team will read it.',
+    failed: "That didn't send. Please try again.",
+  },
+  onboarding: {
+    title: 'How Omniop works',
+    steps: [
+      {
+        title: 'Describe what you want to build',
+        body: 'In plain words. Omniop works out what it needs and which parts need AI, and asks at most five questions.',
+      },
+      {
+        title: 'Confirm and compare options',
+        body: 'See ways to build it, each with its monthly cost, the evidence behind it, and a diagram.',
+      },
+      {
+        title: 'Check the money',
+        body: 'Enter your price to see running costs, margins and break-even as you grow.',
+      },
+      {
+        title: 'Test on your own examples',
+        body: 'With your own key, see which models answer correctly and what each correct answer costs.',
+      },
+      {
+        title: 'Hand it to your builders',
+        body: 'Approve an option to get a package for developers and AI coding tools, and watch it for price changes.',
+      },
+    ],
+  },
   admin: {
+    feedback: {
+      title: 'Feedback',
+      none: 'No feedback yet.',
+      from: (email: string, page: string, when: string) => `${email} · ${page} · ${when}`,
+      markHandled: 'Mark as handled',
+      handled: 'Handled',
+    },
     people: {
       title: 'People',
       lede: 'Everyone with an account: when they joined, when they were last active, their projects and AI spend this month.',
