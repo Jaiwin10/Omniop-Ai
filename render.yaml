@@ -1,0 +1,89 @@
+# Omniop on Render: a public web app, a private API and a background worker.
+# Create it from the Render dashboard: New > Blueprint > this repository. Render asks for each
+# `sync: false` value once (paste them there, never in this file or in chat). Secrets marked
+# `generateValue` are created by Render; keep a copy of KEY_ENCRYPTION_KEY in a password manager.
+# Step-by-step guide: docs/operations/launch-guide.md
+
+services:
+  # Public website. The browser only talks to this service; it forwards /api to the private API.
+  - type: web
+    name: omniop-web
+    runtime: docker
+    region: singapore
+    dockerfilePath: ./deploy/web.Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: API_INTERNAL_HOST
+        fromService:
+          type: pserv
+          name: omniop-api
+          property: host
+      - key: API_INTERNAL_PORT
+        value: "4000"
+      # Optional public contact address shown on the privacy and terms pages.
+      - key: CONTACT_EMAIL
+        sync: false
+
+  # Private API: reachable only from the web service on Render's private network.
+  - type: pserv
+    name: omniop-api
+    runtime: docker
+    region: singapore
+    dockerfilePath: ./deploy/api.Dockerfile
+    dockerContext: .
+    preDeployCommand: node dist/migrate.js
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL # Neon connection string
+        sync: false
+      - key: WEB_ORIGIN # the site's https address, e.g. https://omniop.app (no trailing path)
+        sync: false
+      - key: ADMIN_EMAILS # your email address (comma-separated for several admins)
+        sync: false
+      - key: GEMINI_API_KEY # Google AI Studio key with billing turned on
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM # e.g. Omniop <hello@your-domain.com>, on the domain verified in Resend
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: KEY_ENCRYPTION_KEY
+        generateValue: true
+      - key: MAIL_TRANSPORT
+        value: resend
+      - key: SIGNUP_MODE
+        value: open
+      - key: API_PORT
+        value: "4000"
+      # The web service reaches the API from Render's private network only.
+      - key: TRUST_PROXY
+        value: uniquelocal
+      - key: LOG_LEVEL
+        value: info
+
+  # Background worker: daily model-catalog refresh and price-change checks. Its pre-deploy step
+  # applies migrations and refreshes the catalog, so a new deployment is never empty.
+  - type: worker
+    name: omniop-worker
+    runtime: docker
+    region: singapore
+    dockerfilePath: ./deploy/worker.Dockerfile
+    dockerContext: .
+    preDeployCommand: node dist/predeploy.js
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromService:
+          type: pserv
+          name: omniop-api
+          envVarKey: DATABASE_URL
+      - key: BETTER_AUTH_SECRET
+        fromService:
+          type: pserv
+          name: omniop-api
+          envVarKey: BETTER_AUTH_SECRET
+      - key: LOG_LEVEL
+        value: info

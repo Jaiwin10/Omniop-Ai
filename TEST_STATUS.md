@@ -2,6 +2,24 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Public launch preparation (2026-12-10, branch `slice/15-public-launch`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **455/455**, 3 skipped (opt-in live tests) |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **159/159 pass** |
+| End-to-end | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **69/69 pass**, including the privacy and terms pages (accessibility in both themes, tap sizes, security headers, links from the footer and sign-in) |
+| API migrate command | built `node dist/migrate.js` | Applies migrations; refuses without `DATABASE_URL` |
+| Worker pre-deploy | built `node dist/predeploy.js` against the dev database | Migrations applied, both catalog sources ingested, checked values applied |
+| Web proxy target | `API_INTERNAL_HOST=omniop-api pnpm --filter @omniop/web build` | `routes-manifest.json` proxies /api to `http://omniop-api:4000`; without it, to the local API |
+
+### What the tests prove
+- **Email:** Resend sends from the configured sender to the normalized address, tagged by kind; provider and network errors never contain the address, message or code; production with `MAIL_TRANSPORT=resend` refuses to start without the key and a valid sender.
+- **Open sign-up:** with `SIGNUP_MODE=open` a stranger gets a code and an account; invite-only stays the default; the sign-in page mentions invites and the waitlist only when sign-up is invite-only; signed-out visitors are offered sign-in.
+- **Legal pages:** every section renders with its date and a contact; the policy keeps the account page's promises (never used for training, learning off unless turned on, logs 30 days, download everything); the terms say estimates are not advice.
+
+### Review
+Self-review. Found and fixed: the browser tests first ran against a stale build (rebuilt; CI always builds first); the footer links were too narrow to tap on phones; Render cannot choose a Dockerfile target, so each service has its own Dockerfile; the web app's /api proxy is fixed at build time, so the API's private host name is passed as a build argument; an old test expected the sign-in methods without the new sign-up field. Not testable here: the Render images (no container engine; CI builds them) and a live Render deploy (KI-75).
+
 ## Token-limit checks (2026-12-10, branch `slice/14-token-limits`): passing locally
 | Check | Command | Result |
 |---|---|---|
