@@ -160,6 +160,16 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(page.getByRole('button', { name: 'Save as PDF or print' })).toBeVisible();
   await page.goto(projectUrl);
 
+  // Feedback from any page, through the header button.
+  await page.getByRole('button', { name: 'Feedback', exact: true }).click();
+  const feedbackDialog = page.getByRole('dialog', { name: 'Send feedback' });
+  await feedbackDialog
+    .getByLabel('What worked, what confused you, or what is missing?')
+    .fill('The handoff is useful.');
+  await feedbackDialog.getByRole('button', { name: 'Send feedback' }).click();
+  await expect(feedbackDialog.getByText('Thank you. The Omniop team will read it.')).toBeVisible();
+  await feedbackDialog.getByRole('button', { name: 'Close' }).click();
+
   // On a phone the page never scrolls sideways; the diagram scrolls inside its own box.
   await page.setViewportSize({ width: 390, height: 844 });
   await options.screenshot({ path: 'test-results/blueprint-phone.png' });

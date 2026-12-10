@@ -1,6 +1,7 @@
 import { en } from '../lib/i18n/en';
 import { AccountMenu } from './auth/account-menu';
 import { FocusLockup } from './brand/focus-mark';
+import { FeedbackButton } from './feedback/feedback';
 import { ThemeToggle } from './theme-toggle';
 
 export function SiteHeader() {
@@ -18,6 +19,7 @@ export function SiteHeader() {
           <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
           {en.site.stage}
         </p>
+        <FeedbackButton />
         <ThemeToggle />
         <AccountMenu />
       </div>
