@@ -16,7 +16,8 @@ _Last updated: 2026-12-03_
 - **Slice 7 (Architecture Blueprint) complete:** a confirmed project gets architecture options (cheapest working, balanced, most capable on paper, privacy-first when data is sensitive), each a stated rule over registry facts with no model call; every model choice links to its evidence page; monthly costs are exact estimates from listed assumptions, shown as a range; gaps are stated, never filled; each design is a stored, versioned graph with a diagram and "what depends on X" queries (ADR-038, KI-46–49).
 - **Slice 8 (Unit Economics) complete:** each option shows its monthly running cost, revenue and margin at 100, 1,000, 10,000 and 100,000 people, and where it breaks even, from the person's own price, paying share, payment fees and hosting (never guessed); what-ifs for twice the usage, AI price changes and cache reuse recalculate instantly with exact maths (ADR-039, KI-50–51).
 - **Slice 9 (ProofLab) complete:** people add their own Google, Anthropic or OpenAI key (checked, encrypted, never shown again), save up to 20 private examples with how to check each answer, and run the models from their options (or any runnable priced model) under strict caps with cost confirmation; Omniop measures what passed, how fast, tokens and **cost per correct answer**, and people can override each verdict (ADR-040, KI-52–57). Checked live on Gemini.
-- **Next: Slice 10 (Stack Watch):** watch the models and prices a saved architecture depends on, show only changes that touch it, their impact on cost, and re-evaluate options.
+- **Slice 10 (Stack Watch) complete:** a project watches one architecture option; after every daily catalog update (or "Check now") Omniop compares only that option's models with what was saved and explains each change that touches it (price up or down, price unconfirmed, retiring, retired, removed) with the parts affected, whether it still works, monthly cost at saved and today's prices, and what the same rule picks today; people keep the new prices or design again; unrelated changes raise nothing (ADR-041, KI-58–61).
+- **Next: Slice 11 (Build Handoff):** a coding-agent-ready package from an approved option (architecture, requirements, stack, plan, diagram, cost assumptions, testing strategy).
 - **Before real ProofLab use:** set `KEY_ENCRYPTION_KEY` in production; ideally run the opt-in live test with Anthropic and OpenAI keys you approve (KI-56).
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
@@ -35,7 +36,7 @@ _Last updated: 2026-12-03_
 | 7 | Architecture Blueprint | **Done** (2026-12-03) |
 | 8 | Unit Economics | **Done** (2026-12-03) |
 | 9 | ProofLab | **Done** (2026-12-03) |
-| 10 | Stack Watch | Not started |
+| 10 | Stack Watch | **Done** (2026-12-10) |
 | 11 | Build Handoff | Not started |
 | 12 | Commercial private beta | Not started |
 
@@ -53,6 +54,7 @@ _Last updated: 2026-12-03_
 - Blueprint (Slice 7): `candidateModels` in `@omniop/registry`; `@omniop/blueprint` (profiles, exact costs, graph, grounding check); `architectures` tables with graph queries; `/v1/projects/:id/blueprint`; the "Architecture options" section on project pages.
 - Unit economics (Slice 8): `@omniop/economics` (exact costs, margins, break-even, what-ifs); `project_economics` per project; `/v1/projects/:id/economics`; the "Running costs and margins" section on project pages.
 - ProofLab (Slice 9): key vault (envelope encryption), Anthropic and OpenAI adapters, `@omniop/prooflab` (checks, run planning, summaries), keys, examples and runs APIs with a bounded in-process runner, and the "Test on your own examples" section.
+- Stack Watch (Slice 10): `@omniop/watch` (change detection, cost impact, watched options and alerts), catalog facts per offering, the worker re-check after each ingest, `/v1/projects/:id/watch`, and the "Watch for changes" section.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments
