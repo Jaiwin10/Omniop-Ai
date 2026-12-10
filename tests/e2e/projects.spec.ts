@@ -135,11 +135,37 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   expect(
     labAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
+  // Build handoff: approve an option, read the receipt, download the package, open the print page.
+  const handoff = page.getByRole('region', { name: 'Hand off to build' });
+  await handoff.getByRole('button', { name: 'Approve and create the package' }).click();
+  await expect(handoff.getByText(/^Version 1 · /)).toBeVisible();
+  await expect(handoff.getByRole('heading', { name: 'The decision' })).toBeVisible();
+  const [zip] = await Promise.all([
+    page.waitForEvent('download'),
+    handoff.getByRole('link', { name: 'Download all files (.zip)' }).click(),
+  ]);
+  expect(zip.suggestedFilename()).toMatch(/-handoff-v1\.zip$/);
+  const handoffAxe = await new AxeBuilder({ page })
+    .include('#project-handoff ~ *')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(
+    handoffAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+  const projectUrl = page.url();
+  await handoff.getByRole('link', { name: 'Open the printable decision receipt' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'What Omniop does not know (To decide)' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save as PDF or print' })).toBeVisible();
+  await page.goto(projectUrl);
+
   // On a phone the page never scrolls sideways; the diagram scrolls inside its own box.
   await page.setViewportSize({ width: 390, height: 844 });
   await options.screenshot({ path: 'test-results/blueprint-phone.png' });
   await money.screenshot({ path: 'test-results/economics-phone.png' });
   await watchPanel.screenshot({ path: 'test-results/watch-phone.png' });
+  await handoff.screenshot({ path: 'test-results/handoff-phone.png' });
   await lab.screenshot({ path: 'test-results/prooflab-phone.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.setViewportSize({ width: 1280, height: 800 });

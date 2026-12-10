@@ -96,14 +96,14 @@ export async function assembleSnapshot(
   const run = latestRun ? await viewRun(db, workspaceId, project.id, latestRun.id) : null;
   const watch = await watchFor(db, workspaceId, project.id);
   const [approver] = await db
-    .select({ name: users.name })
+    .select({ name: users.name, email: users.email })
     .from(users)
     .where(eq(users.id, input.userId));
 
   return {
     version: input.version,
     approvedAt: now.toISOString(),
-    approvedBy: approver?.name || 'A workspace member',
+    approvedBy: approver?.name || approver?.email || 'A workspace member',
     project: {
       id: project.id,
       title: project.title,

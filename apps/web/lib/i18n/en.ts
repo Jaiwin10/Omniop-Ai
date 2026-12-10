@@ -569,6 +569,27 @@ export const en = {
     earlier: 'Earlier changes',
     errors: { generic: "That didn't work. Please try again." } as Record<string, string>,
   },
+  handoff: {
+    title: 'Hand off to build',
+    lede: 'Approve one option to get a package your developers and AI coding tools can build from: the decision and its evidence, requirements, architecture, plan, costs and tests. Anything Omniop does not know is marked "To decide".',
+    choose: 'Option to approve',
+    approve: 'Approve and create the package',
+    approving: 'Creating the package…',
+    versions: 'Versions',
+    versionLine: (version: number, option: string, who: string, when: string) =>
+      `Version ${version} · "${option}" · approved by ${who} on ${when}`,
+    file: 'File',
+    downloadZip: 'Download all files (.zip)',
+    downloadJson: 'Download as data (.json)',
+    receipt: 'Open the printable decision receipt',
+    print: 'Save as PDF or print',
+    back: 'Back to the project',
+    none: 'No package yet.',
+    errors: {
+      not_confirmed: 'Confirm the requirements first.',
+      generic: "That didn't work. Please try again.",
+    } as Record<string, string>,
+  },
   models: {
     title: 'Models',
     navLink: 'Models',
