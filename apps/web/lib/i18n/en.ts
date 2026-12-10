@@ -221,6 +221,11 @@ export const en = {
       runs: (n: number) => `${n} ProofLab test${n === 1 ? '' : 's'} running`,
       openFeedback: (n: number) => `${n} feedback message${n === 1 ? '' : 's'} to read`,
       spend: (usd: string) => `Omniop AI spend this month: ${usd}`,
+      check: (name: string, ok: boolean, detail?: string) =>
+        `Check ${name}: ${ok ? 'passing' : 'failing'}${detail ? ` (${detail})` : ''}`,
+      keyVaultOk: "People's own API keys: can be stored (encryption key set)",
+      keyVaultMissing:
+        "People's own API keys: cannot be stored until KEY_ENCRYPTION_KEY is set on the server",
       requests: 'Requests since start (by route)',
       route: 'Route',
       count: 'Requests',

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { createVault } from './vault';
+import { createVault, keyIdOf } from './vault';
 
 const master = randomBytes(32).toString('base64');
 
@@ -27,6 +27,51 @@ describe('vault', () => {
     expect(() => createVault(randomBytes(32).toString('base64')).open(sealed)).toThrow(
       'sealed secret could not be opened',
     );
+  });
+
+  describe('rotation (KI-54)', () => {
+    const oldKey = randomBytes(32).toString('base64');
+    const newKey = randomBytes(32).toString('base64');
+
+    it('marks each sealed secret with the id of the key that wrapped it, not the key', () => {
+      const sealed = createVault(newKey).seal('sk-test-secret-value', 'ws:openai');
+      expect(sealed.keyId).toMatch(/^[0-9a-f]{16}$/);
+      expect(sealed.keyId).toBe(keyIdOf(newKey));
+      expect(JSON.stringify(sealed)).not.toContain(newKey);
+    });
+
+    it('opens secrets sealed under a retired key, and only says they need re-wrapping', () => {
+      const old = createVault(oldKey).seal('sk-test-secret-value', 'ws:openai');
+      const rotated = createVault(newKey, [oldKey]);
+      expect(rotated.open(old, 'ws:openai')).toBe('sk-test-secret-value');
+      expect(rotated.needsRewrap(old)).toBe(true);
+      expect(rotated.needsRewrap(rotated.seal('x', 'ws:openai'))).toBe(false);
+      expect(() => createVault(newKey).open(old, 'ws:openai')).toThrow(
+        'sealed secret could not be opened',
+      );
+    });
+
+    it('opens secrets sealed before key ids existed', () => {
+      const { keyId: _ignored, ...legacy } = createVault(oldKey).seal('sk-legacy', 'ws:google');
+      const rotated = createVault(newKey, [oldKey]);
+      expect(rotated.open(legacy, 'ws:google')).toBe('sk-legacy');
+      expect(rotated.needsRewrap(legacy)).toBe(true);
+    });
+
+    it('re-wraps under the current key without touching the secret, so the old key can go', () => {
+      const old = createVault(oldKey).seal('sk-test-secret-value', 'ws:openai');
+      const rewrapped = createVault(newKey, [oldKey]).rewrap(old, 'ws:openai');
+      expect(rewrapped.keyId).toBe(keyIdOf(newKey));
+      expect(rewrapped.ciphertext).toBe(old.ciphertext);
+      expect(createVault(newKey).open(rewrapped, 'ws:openai')).toBe('sk-test-secret-value');
+      expect(() => createVault(newKey).rewrap(old, 'ws:other')).toThrow(
+        'sealed secret could not be opened',
+      );
+    });
+
+    it('refuses a retired key that is not 32 bytes', () => {
+      expect(() => createVault(newKey, ['c2hvcnQ='])).toThrow('must be 32 bytes');
+    });
   });
 
   it('never puts the secret in an error message', () => {

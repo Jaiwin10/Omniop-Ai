@@ -13,6 +13,8 @@ type Status = {
   proofRunsRunning: number;
   openFeedback: number;
   aiUsdThisMonth: string;
+  checks?: Record<string, { status: 'pass' | 'fail'; latencyMs?: number; detail?: string }>;
+  keyVault?: 'configured' | 'missing';
   requests: {
     route: string;
     count: number;
@@ -51,6 +53,14 @@ export function SystemPanel() {
         <li>{t.runs(status.proofRunsRunning)}</li>
         <li>{t.openFeedback(status.openFeedback)}</li>
         <li>{t.spend(formatUsd(status.aiUsdThisMonth))}</li>
+        {Object.entries(status.checks ?? {}).map(([name, check]) => (
+          <li key={name}>{t.check(name, check.status === 'pass', check.detail)}</li>
+        ))}
+        {status.keyVault ? (
+          <li className={status.keyVault === 'missing' ? 'font-medium' : undefined}>
+            {status.keyVault === 'configured' ? t.keyVaultOk : t.keyVaultMissing}
+          </li>
+        ) : null}
       </ul>
       <div className="overflow-x-auto">
         <table aria-label={t.requests} className="w-full min-w-[32rem]">
