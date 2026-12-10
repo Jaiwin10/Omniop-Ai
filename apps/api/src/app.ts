@@ -24,6 +24,7 @@ import { registerChatRoutes } from './modules/chat/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerEconomicsRoutes } from './modules/economics/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
+import { registerHandoffRoutes } from './modules/handoff/routes';
 import { registerMeRoutes } from './modules/me/routes';
 import { registerProjectRoutes } from './modules/projects/routes';
 import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
@@ -138,6 +139,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   });
   registerRunRoutes(app, { db: deps.db, runner, now });
   registerWatchRoutes(app, { db: deps.db, now });
+  registerHandoffRoutes(app, { db: deps.db, now });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,

@@ -6,6 +6,7 @@ export * from './architectures';
 export * from './auth';
 export * from './chat';
 export * from './economics';
+export * from './handoffs';
 export * from './privacy';
 export * from './projects';
 export * from './prooflab';
