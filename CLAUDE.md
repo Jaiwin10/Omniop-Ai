@@ -19,7 +19,7 @@ Omniop AI is decision intelligence for building with AI: a user describes a prod
 
 ## Workflow
 - `main` only receives verified slices. Work on `slice/<n>-<name>` branches; commit small and push after every meaningful step (the cloud workspace is temporary).
-- Commit messages end with the attribution trailer configured for the session.
+- Commits are authored by the founder (Jaiwin10) and carry no AI co-author or session trailers (founder instruction, 2026-12-10).
 - Test-first for engines and business logic. A feature is done only when its acceptance checks pass and actual results are recorded in `TEST_STATUS.md`.
 - Keep `PROJECT_STATE.md`, `TEST_STATUS.md` and `KNOWN_ISSUES.md` current at the end of every working session. Never mark unfinished work complete.
 
