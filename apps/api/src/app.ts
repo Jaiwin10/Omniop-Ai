@@ -165,7 +165,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAiRoutes(app, { guard });
   registerBlueprintRoutes(app, { db: deps.db, now, quotas });
   registerEconomicsRoutes(app, { db: deps.db });
-  const vault = vaultFrom(deps.env.keyEncryptionKey);
+  const vault = vaultFrom(deps.env.keyEncryptionKey, deps.env.keyEncryptionKeysPrevious);
   const byok = deps.byokProvider ?? providerFor;
   registerKeyRoutes(app, { db: deps.db, vault, byok, now });
   registerSetRoutes(app, { db: deps.db });

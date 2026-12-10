@@ -10,7 +10,9 @@ import { createVault, type Sealed, type Vault } from '../vault/vault';
 export type ByokFactory = (providerId: ByokProvider, apiKey: string) => ModelProvider;
 
 /** Binds a sealed key to its workspace and provider, so a copied row opens nowhere else. */
-const context = (workspaceId: string, providerId: string) => `${workspaceId}:${providerId}`;
+export const keyContext = (workspaceId: string, providerId: string) =>
+  `${workspaceId}:${providerId}`;
+const context = keyContext;
 
 const PROVIDER_LABELS: Record<ByokProvider, string> = {
   google: 'Google Gemini key',
@@ -18,8 +20,11 @@ const PROVIDER_LABELS: Record<ByokProvider, string> = {
   openai: 'OpenAI key',
 };
 
-export function vaultFrom(keyEncryptionKey: string | undefined): Vault | null {
-  return keyEncryptionKey ? createVault(keyEncryptionKey) : null;
+export function vaultFrom(
+  keyEncryptionKey: string | undefined,
+  previous: string[] = [],
+): Vault | null {
+  return keyEncryptionKey ? createVault(keyEncryptionKey, previous) : null;
 }
 
 /** The workspace's key for a provider, opened for one run. Callers never log or return it. */
