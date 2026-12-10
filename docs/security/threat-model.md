@@ -59,13 +59,17 @@ Living document: each slice that adds an entry point or stores new data updates 
 | A run spending more than the person allowed | Worst case checked before starting; before each call, measured spend plus that call's worst case must fit the limit; confirmation above USD 0.50 or 20 calls; 80 calls, 10 minutes | `stops before a call that could pass the spend limit`, `asks before large runs…` |
 | A model reply attacking the page | Replies are untrusted data: compared by deterministic checks, shown as plain text, never as markup | `RunPanel` test renders a reply containing tags as text |
 | A handoff leaking secrets or presenting guesses as facts | Snapshots never read keys; unknowns are listed as To decide; Markdown is rendered as elements, never HTML | `approves an option into an immutable, downloadable version with nothing invented or secret`, `Markdown` test |
+| Probing routes for what they accept | Guards run before input validation on every route | `every admin route refuses people who are not admins` (walks all `/v1/admin/*` routes with invalid bodies) |
+| A lost device or a bad actor staying signed in | Sign out of all other devices; admins suspend people (sessions end, every sign-in method refused, surviving sessions ignored) | `signing out everywhere ends every other session`, `a suspended person is signed out, cannot sign in again, and can be restored` |
+| Clickjacking, content sniffing, injected resources in the web app | Content security policy (default `self`, no framing, no objects), nosniff, referrer and permissions policies | `the web app sends strict security headers on every page`, `pages load without content-security-policy errors` |
+| One account exhausting shared resources | Plan limits per workspace (projects, designs, test runs, handoffs per day) on top of rate limits and the AI cap | `refuses plainly once a beta limit is reached` |
 | Test runs wiping a real database | The reset helper refuses any database whose name does not end in `_test`, before connecting | `resetTestDatabase` unit test |
 
 ## Residual risks (accepted for the private beta, with a plan)
 - **Client addresses come from `X-Forwarded-For`.** Behind the web proxy that is right, but if the API is reachable directly, a caller can choose their address and dodge per-address limits. Codes still need eligibility, expire in 5 minutes and allow 3 attempts. Plan: private networking or `trustedProxies` before staging (KI-8, KI-23).
 - **Rate-limit counters live in memory, per process.** Several API instances multiply the limits (KI-13, KI-21).
 - **ProofLab runs live in the API process:** a restart interrupts them (KI-55); the master key has no rotation yet (KI-54).
-- **Sessions last 30 days and there is no "sign out everywhere" yet** (KI-25).
+- **The content security policy allows inline scripts** (KI-66).
 - **Google and GitHub sign-in are untested against the real providers** (KI-24).
 - **List prices are counted even when a free tier applies,** so recorded spend may overstate the bill (KI-35); the cap errs on the safe side.
 - **A stopped reply is charged at its worst case** because the provider keeps generating after a client-side abort; the ledger marks these as estimates.
