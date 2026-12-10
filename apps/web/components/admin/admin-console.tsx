@@ -10,7 +10,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { InviteForm } from './invite-form';
+import { PeoplePanel } from './people';
 import { SpendPanel } from './spend/spend-panel';
+import { SystemPanel } from './system';
 import { InvitesTable, WaitlistTable } from './tables';
 
 const card = 'rounded-2xl border border-line bg-surface p-5 sm:p-6';
@@ -59,6 +61,19 @@ export function AdminConsole() {
           {t.loadFailed}
         </p>
       ) : null}
+      <section aria-labelledby="admin-system" className={card}>
+        <h2 id="admin-system" className="mb-4 font-medium text-lg">
+          {en.admin.system.title}
+        </h2>
+        <SystemPanel />
+      </section>
+      <section aria-labelledby="admin-people" className={card}>
+        <h2 id="admin-people" className="font-medium text-lg">
+          {en.admin.people.title}
+        </h2>
+        <p className="mb-4 text-muted text-sm">{en.admin.people.lede}</p>
+        <PeoplePanel />
+      </section>
       <section aria-labelledby="admin-spend" className={card}>
         <h2 id="admin-spend" className={title}>
           {t.spend.title}

@@ -16,6 +16,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { registerAccessRoutes } from './modules/access/routes';
 import { registerPeopleRoutes } from './modules/admin/people';
+import { registerSystemRoutes } from './modules/admin/system';
 import { registerAiRoutes } from './modules/ai/routes';
 import { createAuth } from './modules/auth/auth';
 import { registerAuthRoutes } from './modules/auth/routes';
@@ -35,6 +36,7 @@ import { registerSetRoutes } from './modules/prooflab/sets';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerWatchRoutes } from './modules/watch/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
+import { registerMetrics } from './plugins/metrics';
 import { rateLimitKey } from './plugins/rate-key';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
 import type { ReadinessCheck } from './readiness';
@@ -89,6 +91,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   app.setSerializerCompiler(serializerCompiler);
 
   registerRequestIdHeader(app);
+  registerMetrics(app);
   registerErrorHandling(app, { exposeErrors: deps.env.nodeEnv !== 'production' });
 
   await app.register(helmet);
@@ -124,6 +127,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   const now = deps.now ?? (() => new Date());
   registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
   registerPeopleRoutes(app, { db: deps.db, env: deps.env, now });
+  registerSystemRoutes(app, { db: deps.db, env: deps.env, now, version: deps.version });
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
   registerRegistryRoutes(app, { db: deps.db, now });

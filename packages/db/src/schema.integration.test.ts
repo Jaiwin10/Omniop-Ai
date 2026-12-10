@@ -18,6 +18,8 @@ const GLOBAL_TABLES = [
   'consent_events',
   // Suspensions belong to a person, not a workspace (Slice 12).
   'user_suspensions',
+  // Feedback belongs to a person and is deleted with them (Slice 12).
+  'feedback_notes',
   // Registry (Slice 3): public market facts, not anyone's workspace data.
   'registry_sources',
   'registry_providers',
