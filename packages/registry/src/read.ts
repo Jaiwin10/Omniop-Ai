@@ -277,7 +277,8 @@ export async function resolveDispute(
     value: string;
     evidenceUrl: string;
     note?: string;
-    userId: string;
+    /** The admin who checked it; null for a check recorded in the repository (verified.ts). */
+    userId: string | null;
     now: Date;
   },
 ): Promise<'resolved' | 'not_found' | 'not_open'> {

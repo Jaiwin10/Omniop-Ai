@@ -5,7 +5,13 @@ import { readFile } from 'node:fs/promises';
 import { loadDatabaseEnv } from '@omniop/config';
 import { createDatabase } from '@omniop/db';
 import { createLogger } from '@omniop/observability';
-import { CATALOG_SOURCES, fetchSourceJson, ingestAll } from '@omniop/registry';
+import {
+  applyVerifiedValues,
+  CATALOG_SOURCES,
+  fetchSourceJson,
+  ingestAll,
+  VERIFIED_PRICES,
+} from '@omniop/registry';
 
 const args = process.argv.slice(2);
 const files = new Map<string, string>();
@@ -49,6 +55,11 @@ try {
       logger.info({ source: outcome.sourceId, ...outcome.summary }, 'ingested');
     else logger.error({ source: outcome.sourceId, reason: outcome.reason }, 'failed');
   }
+  // Settle the disputes that were checked on official pages (ADR-045); counts only.
+  logger.info(
+    await applyVerifiedValues(database.db, VERIFIED_PRICES, new Date()),
+    'checked prices applied',
+  );
   process.exitCode = outcomes.every((outcome) => outcome.status === 'succeeded') ? 0 : 1;
 } finally {
   await database.close();

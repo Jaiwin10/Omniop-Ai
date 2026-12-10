@@ -47,3 +47,11 @@ export {
 export { parseLiteLlm } from './sources/litellm';
 export { parseModelsDev } from './sources/models-dev';
 export { applyRun, ensureSource, type RunSummary, recordFailedRun } from './store';
+export {
+  applyVerifiedValues,
+  planVerification,
+  VERIFIED_MAX_AGE_DAYS,
+  VERIFIED_PRICES,
+  type VerificationReport,
+  type VerifiedValue,
+} from './verified';
