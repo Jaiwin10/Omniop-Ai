@@ -2,6 +2,30 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 12 · Commercial private beta (2026-12-10): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 468 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages) |
+| Unit and component tests | `pnpm test` | **422/422 pass**, 3 skipped (opt-in live tests) |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **152/152 pass**, including the threat-model suite (`apps/api/src/security.integration.test.ts`), admin people and system, feedback, plans and quotas |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **64/64 pass**: security headers on every page with no CSP errors, the smoke script against the running app, feedback from the header, and every earlier journey |
+| Container images | CI job `containers` | **Success** (run 48497484330): `api`, `worker`, `web` and `migrate` built; the API image refuses to start without configuration |
+| Production builds | `pnpm build` | Pass: API 352.0 KB, worker 109.7 KB, web |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the two moderate advisories are unchanged (KI-26, KI-57) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `d3176ef`, the whole slice (run 48509179219: checks, containers and audit) |
+
+### What the tests prove
+- **Threat model:** every `/v1/admin/*` route refuses a signed-in non-admin even with an invalid body (guards before validation); cross-site changes and oversized bodies are refused; signing out of other devices ends them; a suspended person is signed out, cannot get a sign-in code, and can be restored; admins cannot be suspended.
+- **Web headers:** CSP (`default-src 'self'`, no framing, no objects, `base-uri 'self'`), nosniff, referrer and permissions policies on every page, and pages load with no CSP violations.
+- **Admin:** people with join date, last activity (which survives suspension), projects, AI spend this month, plan and status; system status with request counts, errors and p95 by route pattern only (never paths); feedback inbox.
+- **Feedback:** saved with its page, refused when empty or signed out, never logged, in the export, deleted with the account.
+- **Plans:** each limit (projects, designs, test runs, handoffs per day) refuses with a plain message and starts nothing; project analysis follows `AI_EXTRACTION_MODEL` when set.
+- **Operations:** the smoke script passes against a running Omniop and fails against nothing; CI builds all four images.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: guards ran after input validation, so a non-admin got 400 instead of 403 (now before, for every route); suspension deleted sessions and with them the "last active" date (now also from projects and AI use); project analysis tests broke when analysis got its own model setting (the test harness now follows configuration); the new smoke test overwrote the existing status-page test (restored as `status.spec.ts`). Process notes: the smoke script and its test were written together; containers were verified in CI because this workspace has no container engine. No model calls; no money spent; nothing deployed.
+
 ## Slice 11 · Build Handoff (2026-12-10): passing
 | Check | Command | Result |
 |---|---|---|

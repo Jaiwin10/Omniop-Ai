@@ -97,6 +97,10 @@ export const ExportDocument = z.object({
     history: z.array(z.object({ granted: z.boolean(), at: timestamp })),
   }),
   waitlist: z.object({ joinedAt: timestamp, note: z.string().nullable() }).nullable(),
+  /** Feedback you sent from the app. */
+  feedback: z.array(
+    z.object({ message: z.string(), page: z.string().nullable(), sentAt: timestamp }),
+  ),
   invites: z.array(z.object({ createdAt: timestamp, acceptedAt: timestamp.nullable() })),
 });
 export type ExportDocument = z.infer<typeof ExportDocument>;

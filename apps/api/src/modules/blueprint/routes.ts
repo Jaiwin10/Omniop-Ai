@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
 import { viewerOf } from '../auth/viewer';
+import type { Quotas } from '../plans/quotas';
 import { getProject } from '../projects/store';
 import {
   costliest,
@@ -29,7 +30,10 @@ const view = (stored: StoredGeneration, currentVersion: number): BlueprintView =
 });
 
 /** Architecture options from a confirmed brief and registry facts; no model call. */
-export function registerBlueprintRoutes(app: App, deps: { db: Database; now: () => Date }): void {
+export function registerBlueprintRoutes(
+  app: App,
+  deps: { db: Database; now: () => Date; quotas: Quotas },
+): void {
   const { requireViewer, requireSameOrigin } = app.guards;
   const notFound = (request: FastifyRequest, reply: FastifyReply) =>
     reply.code(404).send(errorBody('not_found', 'Not found.', request.id));
@@ -52,6 +56,8 @@ export function registerBlueprintRoutes(app: App, deps: { db: Database; now: () 
             ),
           );
       }
+      const quota = await deps.quotas.check('designsPerDay', viewer.workspaceId);
+      if (quota) return reply.code(409).send(errorBody('quota_reached', quota.message, request.id));
       const now = deps.now();
       const pool = await candidateModels(deps.db, {}, now);
       const blueprint = buildBlueprint({

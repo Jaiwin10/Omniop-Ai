@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
 import { viewerOf } from '../auth/viewer';
+import type { Quotas } from '../plans/quotas';
 import { getProject } from '../projects/store';
 import { assembleSnapshot } from './snapshot';
 
@@ -37,7 +38,10 @@ function summaryOf(row: {
 }
 
 /** Approved options as numbered, immutable handoff packages, viewable and downloadable. */
-export function registerHandoffRoutes(app: App, deps: { db: Database; now: () => Date }): void {
+export function registerHandoffRoutes(
+  app: App,
+  deps: { db: Database; now: () => Date; quotas: Quotas },
+): void {
   const { requireViewer, requireSameOrigin } = app.guards;
   const notFound = (request: FastifyRequest, reply: FastifyReply) =>
     reply.code(404).send(errorBody('not_found', 'Not found.', request.id));
@@ -84,6 +88,8 @@ export function registerHandoffRoutes(app: App, deps: { db: Database; now: () =>
             ),
           );
       }
+      const quota = await deps.quotas.check('handoffsPerDay', viewer.workspaceId);
+      if (quota) return reply.code(409).send(errorBody('quota_reached', quota.message, request.id));
       const [last] = await deps.db
         .select({ version: max(handoffs.version) })
         .from(handoffs)

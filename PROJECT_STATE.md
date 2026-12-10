@@ -18,7 +18,8 @@ _Last updated: 2026-12-03_
 - **Slice 9 (ProofLab) complete:** people add their own Google, Anthropic or OpenAI key (checked, encrypted, never shown again), save up to 20 private examples with how to check each answer, and run the models from their options (or any runnable priced model) under strict caps with cost confirmation; Omniop measures what passed, how fast, tokens and **cost per correct answer**, and people can override each verdict (ADR-040, KI-52–57). Checked live on Gemini.
 - **Slice 10 (Stack Watch) complete:** a project watches one architecture option; after every daily catalog update (or "Check now") Omniop compares only that option's models with what was saved and explains each change that touches it (price up or down, price unconfirmed, retiring, retired, removed) with the parts affected, whether it still works, monthly cost at saved and today's prices, and what the same rule picks today; people keep the new prices or design again; unrelated changes raise nothing (ADR-041, KI-58–61).
 - **Slice 11 (Build Handoff) complete:** approving an option creates a numbered, unchangeable package for developers and AI coding tools: a plain-language Decision Receipt, requirements, architecture, a Mermaid diagram, tech stack, implementation plan, API inventory, data design, cost assumptions with sourced evidence, testing strategy, and instructions for Claude Code, Codex and Cursor. It downloads as a zip or JSON, with a printable receipt (save as PDF). Nothing is invented: unknowns are marked "To decide" (ADR-042, KI-62–65).
-- **Next: Slice 12 (Commercial private beta):** security hardening, observability, admin tools, onboarding, feedback, quotas, staging preparation and billing foundations; every paid service needs the founder's approval with costs shown first.
+- **Slice 12 (Commercial private beta) complete:** security hardening (strict web headers, guards before validation, sign out of other devices, suspension), admin tools (people, system status with request metrics, feedback inbox), a first-run guide and in-app feedback, one free "Private beta" plan with daily limits (nothing charges anyone), container images built in CI, a smoke check, and a sourced staging plan awaiting approval (ADR-043, KI-66–70).
+- **All twelve planned slices are built.** Omniop is ready for a private beta **once the founder approves and creates staging** (about USD 21 a month, `docs/operations/staging-plan.md`). It is not ready for the public: that needs real users, legal pages, payments, an email provider and the items in KNOWN_ISSUES.
 - **Before real ProofLab use:** set `KEY_ENCRYPTION_KEY` in production; ideally run the opt-in live test with Anthropic and OpenAI keys you approve (KI-56).
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
@@ -39,7 +40,7 @@ _Last updated: 2026-12-03_
 | 9 | ProofLab | **Done** (2026-12-03) |
 | 10 | Stack Watch | **Done** (2026-12-10) |
 | 11 | Build Handoff | **Done** (2026-12-10) |
-| 12 | Commercial private beta | Not started |
+| 12 | Commercial private beta | **Done** (2026-12-10) |
 
 ## What exists now
 - Monorepo (pnpm + Turborepo) with shared packages: `config` (validated environment), `observability` (redacting logger), `contracts` (health and error schemas), `db` (PostgreSQL client, health checks, lock-serialized migrations).
@@ -57,6 +58,7 @@ _Last updated: 2026-12-03_
 - ProofLab (Slice 9): key vault (envelope encryption), Anthropic and OpenAI adapters, `@omniop/prooflab` (checks, run planning, summaries), keys, examples and runs APIs with a bounded in-process runner, and the "Test on your own examples" section.
 - Stack Watch (Slice 10): `@omniop/watch` (change detection, cost impact, watched options and alerts), catalog facts per offering, the worker re-check after each ingest, `/v1/projects/:id/watch`, and the "Watch for changes" section.
 - Build Handoff (Slice 11): `@omniop/handoff` (deterministic documents from a frozen snapshot), `handoffs` versions, `/v1/projects/:id/handoffs` with zip and JSON downloads, the "Hand off to build" section and the printable receipt page.
+- Private beta operations (Slice 12): suspension and session controls, admin people/system/feedback, plans and quotas, request metrics, Dockerfile (api, worker, web, migrate), `scripts/smoke.sh`, `docs/operations/staging-plan.md`.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments

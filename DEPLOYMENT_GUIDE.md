@@ -66,7 +66,7 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 |---|---|---|
 | Local | Development and tests | Slice 0 |
 | CI | Automated checks on every push | Slice 0 |
-| Staging | Pre-release validation on managed hosting | Slice 13 (cost approval required first) |
+| Staging | Pre-release validation on managed hosting | Ready to provision: see `docs/operations/staging-plan.md` (about USD 21 a month; founder approval required first) |
 | Production | Private beta for invited users | After staging validation and founder approval |
 
 ## Managed hosting plan (not yet provisioned)
@@ -74,7 +74,15 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 - **API and worker:** a managed container host: Render, Railway or Fly, chosen on value.
 - **Database:** Neon PostgreSQL (with pgvector).
 
-**No paid service is provisioned without an itemized monthly cost estimate approved by the founder.** The estimate will be added here before staging is created.
+**No paid service is provisioned without an itemized monthly cost estimate approved by the founder.** The sourced estimate, approval checklist and runbook are in [`docs/operations/staging-plan.md`](docs/operations/staging-plan.md).
+
+### Containers and smoke check
+- `Dockerfile` targets: `api` (port 4000), `worker`, `web` (port 3000) and `migrate` (applies migrations, then exits). CI builds all four on every push. No secret is baked into an image.
+- After any deploy: `scripts/smoke.sh <web-url> <api-url>` checks health, readiness, the web app, the web-to-API proxy and the security headers.
+
+### Operating the beta
+- `/admin` shows the System panel (database, catalog freshness, Stack Watch, running tests, open feedback, month's AI spend, request counts by route), People (suspend and restore), Feedback, invites and the AI pause switch.
+- Plan limits are in `packages/contracts/src/plans.ts`; `AI_EXTRACTION_MODEL` routes project analysis to its own model.
 
 ## Accounts in production (before the first real sign-in)
 Each item needs the founder; none costs money until an email provider is chosen.

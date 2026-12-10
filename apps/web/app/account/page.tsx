@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { DeleteAccount } from '../../components/account/delete-account';
 import { PrivacyToggle } from '../../components/account/privacy-toggle';
+import { OtherSessions } from '../../components/account/sessions';
 import { en } from '../../lib/i18n/en';
 import { getViewer } from '../../lib/server-session';
 
@@ -32,6 +33,14 @@ export default async function AccountPage() {
             <li key={promise}>{promise}</li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="account-sessions" className={card}>
+        <h2 id="account-sessions" className={heading}>
+          {t.sessions.title}
+        </h2>
+        <p className="mb-4 text-muted text-sm">{t.sessions.help}</p>
+        <OtherSessions />
       </section>
 
       <section aria-labelledby="account-data" className={card}>

@@ -224,6 +224,23 @@ describe('AI configuration', () => {
     expect(short.message).not.toContain(Buffer.alloc(16).toString('base64'));
   });
 
+  it('routes project analysis to its own model, else the chat model', () => {
+    const base = { DATABASE_URL, NODE_ENV: 'test', AI_CHAT_MODEL: 'google/gemini-2.5-flash' };
+    expect(loadServerEnv(base).aiExtractionModel).toEqual({
+      provider: 'google',
+      model: 'gemini-2.5-flash',
+    });
+    expect(
+      loadServerEnv({ ...base, AI_EXTRACTION_MODEL: 'anthropic/claude-haiku-4-5' })
+        .aiExtractionModel,
+    ).toEqual({
+      provider: 'anthropic',
+      model: 'claude-haiku-4-5',
+    });
+    const bad = captureError(() => loadServerEnv({ ...base, AI_EXTRACTION_MODEL: 'no slash' }));
+    expect(bad.issues.map((issue) => issue.variable)).toEqual(['AI_EXTRACTION_MODEL']);
+  });
+
   it('allows the scripted fake provider only in development and tests', () => {
     expect(loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', AI_PROVIDER: 'fake' }).aiProvider).toBe(
       'fake',

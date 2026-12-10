@@ -5,6 +5,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { errorBody } from '../../plugins/errors';
 import type { OmniopAuth } from './auth';
+import { isSuspended } from './auth';
 import { personalWorkspaceId } from './workspace';
 
 /** Who is asking, resolved from the session. Workspace ids never come from the client. */
@@ -46,6 +47,8 @@ export function createGuards(deps: { auth: OmniopAuth; db: Database; env: Server
   async function resolveViewer(request: FastifyRequest): Promise<Viewer | null> {
     const session = await deps.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
     if (!session) return null;
+    // A session that outlived a suspension is not honoured.
+    if (await isSuspended(deps.db, session.user.id)) return null;
     return {
       userId: session.user.id,
       email: session.user.email,
