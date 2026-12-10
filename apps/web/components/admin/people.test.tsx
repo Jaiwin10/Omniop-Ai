@@ -78,6 +78,11 @@ describe('SystemPanel', () => {
           proofRunsRunning: 0,
           openFeedback: 3,
           aiUsdThisMonth: '0.060000000',
+          checks: {
+            database: { status: 'pass', latencyMs: 2 },
+            vectorExtension: { status: 'pass', latencyMs: 3, detail: '0.8.0' },
+          },
+          keyVault: 'missing',
           requests: [
             {
               route: 'GET /v1/projects/:id',
@@ -96,5 +101,7 @@ describe('SystemPanel', () => {
     expect(screen.getByText(t.system.openFeedback(3))).toBeTruthy();
     const row = screen.getByText('GET /v1/projects/:id').closest('tr') as HTMLElement;
     expect(row.textContent).toContain('42 ms');
+    expect(screen.getByText(t.system.check('vectorExtension', true, '0.8.0'))).toBeTruthy();
+    expect(screen.getByText(t.system.keyVaultMissing)).toBeTruthy();
   });
 });

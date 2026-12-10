@@ -152,6 +152,47 @@ describe('api', () => {
     await app.close();
   });
 
+  it('in production, readiness says only pass or fail per check (KI-14)', async () => {
+    const app = await build(
+      {
+        readinessChecks: {
+          database: async () => ({ status: 'pass', latencyMs: 3 }),
+          vectorExtension: async () => ({ status: 'pass', latencyMs: 4, detail: '0.8.0' }),
+        },
+      },
+      { nodeEnv: 'production' },
+    );
+    const response = await app.inject({ method: 'GET', url: '/v1/health/ready' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      status: 'ready',
+      checks: { database: { status: 'pass' }, vectorExtension: { status: 'pass' } },
+    });
+    await app.close();
+  });
+
+  it('in production, a failing check still reports not ready without its detail', async () => {
+    const app = await build(
+      { readinessChecks: { database: () => new Promise<CheckResult>(() => {}) } },
+      { nodeEnv: 'production', readinessTimeoutMs: 20 },
+    );
+    const response = await app.inject({ method: 'GET', url: '/v1/health/ready' });
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      status: 'not_ready',
+      checks: { database: { status: 'fail' } },
+    });
+    await app.close();
+  });
+
+  it('in production, the API description is not public (KI-14)', async () => {
+    const app = await build({}, { nodeEnv: 'production' });
+    const response = await app.inject({ method: 'GET', url: '/v1/openapi.json' });
+    expect(response.statusCode).toBe(404);
+    expect(response.body).not.toContain('paths');
+    await app.close();
+  });
+
   it('serves OpenAPI', async () => {
     const app = await build();
     const response = await app.inject({ method: 'GET', url: '/v1/openapi.json' });
