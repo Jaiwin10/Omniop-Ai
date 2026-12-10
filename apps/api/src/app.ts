@@ -15,6 +15,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { registerAccessRoutes } from './modules/access/routes';
+import { registerPeopleRoutes } from './modules/admin/people';
 import { registerAiRoutes } from './modules/ai/routes';
 import { createAuth } from './modules/auth/auth';
 import { registerAuthRoutes } from './modules/auth/routes';
@@ -56,12 +57,27 @@ export type AppDeps = {
 };
 
 function createInstance(logger: Logger | undefined, trustProxy: false | string[] = false) {
-  return Fastify({
-    trustProxy,
-    ...(logger ? { loggerInstance: logger } : { logger: false }),
-    genReqId: generateRequestId,
-    requestIdHeader: false,
-  }).withTypeProvider<ZodTypeProvider>();
+  return (
+    Fastify({
+      trustProxy,
+      ...(logger ? { loggerInstance: logger } : { logger: false }),
+      genReqId: generateRequestId,
+      requestIdHeader: false,
+    })
+      .withTypeProvider<ZodTypeProvider>()
+      // Guards (sign-in, admin, same origin) run before input validation, so a refused caller
+      // learns nothing about what a route accepts. Every route's preHandler is a guard.
+      .addHook('onRoute', (route) => {
+        if (!route.preHandler) return;
+        const asList = <T>(value: T | T[] | undefined) =>
+          value === undefined ? [] : Array.isArray(value) ? value : [value];
+        route.preValidation = [
+          ...asList(route.preValidation),
+          ...asList(route.preHandler),
+        ] as typeof route.preValidation;
+        route.preHandler = undefined;
+      })
+  );
 }
 
 export type App = ReturnType<typeof createInstance>;
@@ -107,6 +123,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAuthRoutes(app, { auth, env: deps.env, mailer: deps.mailer, guards });
   const now = deps.now ?? (() => new Date());
   registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
+  registerPeopleRoutes(app, { db: deps.db, env: deps.env, now });
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
   registerRegistryRoutes(app, { db: deps.db, now });

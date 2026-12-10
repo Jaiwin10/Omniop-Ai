@@ -97,6 +97,13 @@ export const en = {
   account: {
     title: 'Your account',
     signedInAs: 'Signed in as',
+    sessions: {
+      title: 'Devices',
+      help: 'If you signed in on a device you no longer have or trust, sign it out from here.',
+      signOutOthers: 'Sign out of all other devices',
+      done: 'Every other device is signed out.',
+      failed: "That didn't work. Please try again.",
+    },
     privacy: {
       title: 'Privacy',
       usageLearning: 'Help improve Omniop with how I use it',

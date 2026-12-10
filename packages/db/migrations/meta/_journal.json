@@ -85,6 +85,13 @@
       "when": 1796882074486,
       "tag": "0011_handoffs",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796886994440,
+      "tag": "0012_suspensions",
+      "breakpoints": true
     }
   ]
 }

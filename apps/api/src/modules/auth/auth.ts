@@ -1,6 +1,14 @@
 import type { ServerEnv } from '@omniop/config';
 import { normalizeEmail } from '@omniop/contracts';
-import { accounts, type Database, invites, sessions, users, verifications } from '@omniop/db';
+import {
+  accounts,
+  type Database,
+  invites,
+  sessions,
+  userSuspensions,
+  users,
+  verifications,
+} from '@omniop/db';
 import { type Mailer, signInCodeEmail } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
 import { betterAuth } from 'better-auth';
@@ -31,6 +39,24 @@ export type AuthDeps = {
  * The invite gate and first-sign-in setup. Every account creation passes through `before`,
  * including Google and GitHub sign-ups, so it is the gate that cannot be bypassed.
  */
+/** Whether an admin has suspended this person. */
+export async function isSuspended(db: Database, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: userSuspensions.userId })
+    .from(userSuspensions)
+    .where(eq(userSuspensions.userId, userId));
+  return Boolean(row);
+}
+
+async function isSuspendedEmail(db: Database, email: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: userSuspensions.userId })
+    .from(userSuspensions)
+    .innerJoin(users, eq(users.id, userSuspensions.userId))
+    .where(eq(users.email, email));
+  return Boolean(row);
+}
+
 export function registrationHooks(deps: { db: Database; env: ServerEnv; now: () => Date }) {
   return {
     async before(user: { email: string }): Promise<void> {
@@ -109,12 +135,35 @@ export function createAuth(deps: AuthDeps) {
           });
         }
         const body = ctx.body as { email?: unknown } | undefined;
+        if (
+          EMAIL_PATHS.has(ctx.path) &&
+          typeof body?.email === 'string' &&
+          (await isSuspendedEmail(db, normalizeEmail(body.email)))
+        ) {
+          throw new APIError('FORBIDDEN', {
+            code: 'ACCOUNT_SUSPENDED',
+            message: 'This account is suspended.',
+          });
+        }
         if (EMAIL_PATHS.has(ctx.path) && typeof body?.email === 'string') {
           return { context: { body: { ...body, email: normalizeEmail(body.email) } } };
         }
       }),
     },
     databaseHooks: {
+      // Every sign-in method creates a session here: a suspended person never gets one.
+      session: {
+        create: {
+          before: async (session) => {
+            if (await isSuspended(db, session.userId)) {
+              throw new APIError('FORBIDDEN', {
+                code: 'ACCOUNT_SUSPENDED',
+                message: 'This account is suspended.',
+              });
+            }
+          },
+        },
+      },
       user: {
         create: {
           before: async (user) => {
