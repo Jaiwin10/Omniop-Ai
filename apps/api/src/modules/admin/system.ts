@@ -1,5 +1,5 @@
 import type { ServerEnv } from '@omniop/config';
-import { normalizeEmail } from '@omniop/contracts';
+import { normalizeEmail, type Plans } from '@omniop/contracts';
 import { type Database, feedbackNotes, proofRuns, watches } from '@omniop/db';
 import { count, eq, isNull, max, sql } from 'drizzle-orm';
 import type { App } from '../../app';
@@ -9,7 +9,7 @@ const monthStart = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.ge
 /** People and system health for admins: counts and dates only, never anyone's content. */
 export function registerSystemRoutes(
   app: App,
-  deps: { db: Database; env: ServerEnv; now: () => Date; version?: string },
+  deps: { db: Database; env: ServerEnv; now: () => Date; version?: string; plans: Plans },
 ): void {
   const { requireViewer, requireAdmin } = app.guards;
   const admin = [requireViewer, requireAdmin];
@@ -25,6 +25,7 @@ export function registerSystemRoutes(
       projects: number;
       ai_usd: string;
       suspended: boolean;
+      plan: string | null;
     }>(sql`
       select u.id, u.email, u.name, u.created_at,
         -- Sessions end on sign-out or suspension, so their work and AI use count too.
@@ -38,7 +39,9 @@ export function registerSystemRoutes(
            join workspace_members m on m.workspace_id = p.workspace_id where m.user_id = u.id) as projects,
         (select coalesce(sum(coalesce(l.actual_usd, l.reserved_usd)), 0)::numeric(20,9)::text from ai_spend_ledger l
            where l.user_id = u.id and l.created_at >= ${since} and l.status <> 'failed') as ai_usd,
-        exists (select 1 from user_suspensions x where x.user_id = u.id) as suspended
+        exists (select 1 from user_suspensions x where x.user_id = u.id) as suspended,
+        (select w.plan from workspaces w join workspace_members m on m.workspace_id = w.id
+           where m.user_id = u.id order by w.created_at limit 1) as plan
       from users u
       order by u.created_at desc
       limit 500`);
@@ -52,6 +55,7 @@ export function registerSystemRoutes(
         projects: r.projects,
         aiUsdThisMonth: r.ai_usd,
         suspended: r.suspended,
+        plan: r.plan ? (deps.plans[r.plan]?.name ?? r.plan) : null,
         isAdmin: deps.env.adminEmails.includes(normalizeEmail(r.email)),
       })),
     };

@@ -1,5 +1,6 @@
 // Test-only helpers for integration tests that need signed-in people. Not imported by the server.
 import { loadServerEnv, type ServerEnv } from '@omniop/config';
+import type { Plans } from '@omniop/contracts';
 import type { DatabaseHandle } from '@omniop/db';
 import { createDevMailbox, type Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
@@ -20,6 +21,10 @@ export function testEnv(databaseUrl: string, overrides: Partial<ServerEnv> = {})
     ...loadServerEnv({ DATABASE_URL: databaseUrl, NODE_ENV: 'test', ADMIN_EMAILS: ADMIN }),
     webOrigin: WEB_ORIGIN,
     ...overrides,
+    // As in configuration: project analysis follows the chat model unless routed elsewhere.
+    ...(overrides.aiChatModel && !overrides.aiExtractionModel
+      ? { aiExtractionModel: overrides.aiChatModel }
+      : {}),
   };
 }
 
@@ -42,6 +47,8 @@ export async function createHarness(
     provider?: ModelProvider | null;
     /** Adapters for people's own keys; defaults to an instant fake. */
     byokProvider?: ByokFactory;
+    /** Plans and their limits (small ones make quotas testable). */
+    plans?: Plans;
   } = {},
 ) {
   const mailbox = createDevMailbox();
@@ -57,6 +64,7 @@ export async function createHarness(
     provider:
       options.provider === undefined ? createFakeProvider({ delayMs: 0 }) : options.provider,
     byokProvider: options.byokProvider ?? (() => createFakeProvider({ delayMs: 0 })),
+    ...(options.plans ? { plans: options.plans } : {}),
   });
   app.get('/test/viewer', { preHandler: app.guards.requireViewer }, async (request) => ({
     ...request.viewer,

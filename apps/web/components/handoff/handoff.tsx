@@ -3,7 +3,7 @@
 import { type BlueprintView, HandoffSummary, HandoffView } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { Markdown } from './markdown';
 
@@ -52,7 +52,12 @@ export function BuildHandoff({ projectId, view }: { projectId: string; view: Blu
     );
     setBusy(false);
     if (!result.ok) {
-      setStatus(t.errors[result.code] ?? t.errors.generic ?? '');
+      setStatus(
+        (result.code === 'quota_reached' ? serverMessage(result) : null) ??
+          t.errors[result.code] ??
+          t.errors.generic ??
+          '',
+      );
       return;
     }
     const { files: _files, ...summary } = result.data;

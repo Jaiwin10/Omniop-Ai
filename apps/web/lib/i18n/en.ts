@@ -195,6 +195,7 @@ export const en = {
       title: 'People',
       lede: 'Everyone with an account: when they joined, when they were last active, their projects and AI spend this month.',
       email: 'Email',
+      plan: 'Plan',
       joined: 'Joined',
       lastActive: 'Last active',
       projects: 'Projects',
