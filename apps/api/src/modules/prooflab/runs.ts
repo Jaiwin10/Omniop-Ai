@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
 import { viewerOf } from '../auth/viewer';
+import type { Quotas } from '../plans/quotas';
 import { getProject } from '../projects/store';
 import type { Runner } from './runner';
 import { viewRun } from './runner';
@@ -19,7 +20,7 @@ const RunId = z.object({ id: z.uuid(), runId: z.uuid() });
 /** ProofLab runs of a project: start (with limits and confirmation), watch, cancel, review. */
 export function registerRunRoutes(
   app: App,
-  deps: { db: Database; runner: Runner; now: () => Date },
+  deps: { db: Database; runner: Runner; now: () => Date; quotas: Quotas },
 ): void {
   const { requireViewer, requireSameOrigin } = app.guards;
   const notFound = (id: string) => errorBody('not_found', 'Not found.', id);
@@ -31,6 +32,8 @@ export function registerRunRoutes(
       const viewer = viewerOf(request);
       const project = await getProject(deps.db, viewer.workspaceId, request.params.id);
       if (!project) return reply.code(404).send(notFound(request.id));
+      const quota = await deps.quotas.check('proofRunsPerDay', viewer.workspaceId);
+      if (quota) return reply.code(409).send(errorBody('quota_reached', quota.message, request.id));
       const taskSet = await getTaskSet(deps.db, viewer.workspaceId, project.id);
       if (!taskSet) {
         return reply

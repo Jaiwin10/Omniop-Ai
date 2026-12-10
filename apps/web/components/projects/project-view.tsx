@@ -2,10 +2,11 @@
 
 import { type BlueprintView, ProjectView } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
 import { UnitEconomics } from '../economics/simulator';
+import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
 import { ProofLab } from '../prooflab/section';
 import { StackWatch } from '../watch/watch';
@@ -187,7 +188,11 @@ export function ProjectsHome() {
     });
     setBusy(false);
     if (!result.ok) {
-      setStatus(t.errors[result.code] ?? t.errors.generic ?? '');
+      setStatus(
+        result.code === 'quota_reached'
+          ? (serverMessage(result) ?? '')
+          : (t.errors[result.code] ?? t.errors.generic ?? ''),
+      );
       return;
     }
     window.location.assign(`/projects/${result.data.project.id}`);
@@ -195,6 +200,7 @@ export function ProjectsHome() {
 
   return (
     <div className="space-y-8">
+      {projects && projects.length === 0 ? <GettingStarted /> : null}
       <form
         className="space-y-3 rounded-2xl border border-line bg-surface p-5 sm:p-6"
         onSubmit={(event) => {

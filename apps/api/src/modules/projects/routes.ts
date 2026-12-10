@@ -23,6 +23,7 @@ import { GuardRefusal, guardedGenerate } from '../ai/guarded';
 import { REFUSALS } from '../ai/refusals';
 import { viewerOf } from '../auth/viewer';
 import { appendMessage, createConversation } from '../chat/store';
+import type { Quotas } from '../plans/quotas';
 import {
   addBriefVersion,
   createProject,
@@ -79,6 +80,7 @@ export function registerProjectRoutes(
     provider: ModelProvider | null;
     guard: SpendGuard;
     model: { provider: string; model: string };
+    quotas: Quotas;
   },
 ): void {
   const { requireViewer, requireSameOrigin } = app.guards;
@@ -106,6 +108,8 @@ export function registerProjectRoutes(
     },
     async (request, reply) => {
       const viewer = viewerOf(request);
+      const quota = await deps.quotas.check('projects', viewer.workspaceId);
+      if (quota) return reply.code(409).send(errorBody('quota_reached', quota.message, request.id));
       if (!deps.provider) {
         return reply
           .code(503)

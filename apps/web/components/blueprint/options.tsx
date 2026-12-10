@@ -2,7 +2,7 @@
 
 import { BlueprintView } from '@omniop/contracts';
 import { type KeyboardEvent, useEffect, useState } from 'react';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
 import { DecisionTable } from './decision-table';
@@ -53,7 +53,12 @@ export function BlueprintSection({
       setView(result.data);
       setStatus('');
     } else {
-      setStatus(t.errors[result.code] ?? t.errors.generic ?? '');
+      setStatus(
+        (result.code === 'quota_reached' ? serverMessage(result) : null) ??
+          t.errors[result.code] ??
+          t.errors.generic ??
+          '',
+      );
     }
   }
 

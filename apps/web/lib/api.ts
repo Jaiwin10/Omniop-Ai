@@ -34,3 +34,10 @@ export async function apiRequest<T = unknown>(
     return { ok: false, status: 0, code: 'network_error' };
   }
 }
+
+/** The API's own plain-language explanation of a refusal (e.g. a reached limit), if it sent one. */
+export function serverMessage(result: ApiResult<unknown>): string | null {
+  if (result.ok) return null;
+  const message = (result.body as { error?: { message?: unknown } } | undefined)?.error?.message;
+  return typeof message === 'string' ? message : null;
+}

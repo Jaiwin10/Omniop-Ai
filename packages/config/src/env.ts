@@ -76,6 +76,10 @@ const schema = z.object({
     .string()
     .regex(/^[a-z0-9-]+\/[A-Za-z0-9._:-]+$/)
     .default('google/gemini-3.5-flash-lite'),
+  AI_EXTRACTION_MODEL: z
+    .string()
+    .regex(/^[a-z0-9-]+\/[A-Za-z0-9._:-]+$/)
+    .optional(),
 });
 
 type Variable = keyof typeof schema.shape;
@@ -114,6 +118,7 @@ const EXPECTATIONS: Record<Variable, string> = {
   AI_EXTRACTION_DAILY: 'must be a positive integer',
   AI_CHAT_MODEL:
     'must be provider/model as the registry names it, e.g. google/gemini-3.5-flash-lite',
+  AI_EXTRACTION_MODEL: 'must be provider/model as the registry names it, like AI_CHAT_MODEL',
 };
 
 const OAUTH_PAIRS = [
@@ -167,6 +172,8 @@ export type ServerEnv = {
   aiExtractionDaily: number;
   /** The model chat uses, as the registry names it; it must have registry prices. */
   aiChatModel: { provider: string; model: string };
+  /** Project analysis; the chat model unless AI_EXTRACTION_MODEL routes it elsewhere. */
+  aiExtractionModel: { provider: string; model: string };
   rateLimitMax: number;
   /** Proxies whose X-Forwarded-For is trusted for the client address; false trusts none. */
   trustProxy: false | string[];
@@ -206,6 +213,11 @@ export class EnvValidationError extends Error {
  * so a copied `.env.example` falls back to defaults. Throws EnvValidationError listing every
  * invalid variable without revealing any received value.
  */
+const modelRef = (value: string) => ({
+  provider: value.split('/')[0] ?? '',
+  model: value.split('/').slice(1).join('/'),
+});
+
 export function loadServerEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
   const input: Record<string, string> = {};
   for (const variable of Object.keys(schema.shape)) {
@@ -250,10 +262,8 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     aiUserDailyLimitUsd: env.AI_USER_DAILY_LIMIT_USD,
     aiChatDailyMessages: env.AI_CHAT_DAILY_MESSAGES,
     aiExtractionDaily: env.AI_EXTRACTION_DAILY,
-    aiChatModel: {
-      provider: env.AI_CHAT_MODEL.split('/')[0] ?? '',
-      model: env.AI_CHAT_MODEL.split('/').slice(1).join('/'),
-    },
+    aiChatModel: modelRef(env.AI_CHAT_MODEL),
+    aiExtractionModel: modelRef(env.AI_EXTRACTION_MODEL ?? env.AI_CHAT_MODEL),
     rateLimitMax: env.RATE_LIMIT_MAX,
     trustProxy: env.TRUST_PROXY
       ? env.TRUST_PROXY.split(',')

@@ -2,6 +2,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import type { ServerEnv } from '@omniop/config';
+import type { Plans } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
@@ -15,6 +16,9 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { registerAccessRoutes } from './modules/access/routes';
+import { registerFeedbackRoutes } from './modules/admin/feedback';
+import { registerPeopleRoutes } from './modules/admin/people';
+import { registerSystemRoutes } from './modules/admin/system';
 import { registerAiRoutes } from './modules/ai/routes';
 import { createAuth } from './modules/auth/auth';
 import { registerAuthRoutes } from './modules/auth/routes';
@@ -26,6 +30,7 @@ import { registerEconomicsRoutes } from './modules/economics/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerHandoffRoutes } from './modules/handoff/routes';
 import { registerMeRoutes } from './modules/me/routes';
+import { createQuotas } from './modules/plans/quotas';
 import { registerProjectRoutes } from './modules/projects/routes';
 import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
 import { createRunner } from './modules/prooflab/runner';
@@ -34,6 +39,7 @@ import { registerSetRoutes } from './modules/prooflab/sets';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerWatchRoutes } from './modules/watch/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
+import { registerMetrics } from './plugins/metrics';
 import { rateLimitKey } from './plugins/rate-key';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
 import type { ReadinessCheck } from './readiness';
@@ -53,15 +59,32 @@ export type AppDeps = {
   provider?: ModelProvider | null;
   /** Adapters for people's own keys (ProofLab); defaults to the real provider SDKs. */
   byokProvider?: ByokFactory;
+  /** Plans and their limits; tests pass small ones. */
+  plans?: Plans;
 };
 
 function createInstance(logger: Logger | undefined, trustProxy: false | string[] = false) {
-  return Fastify({
-    trustProxy,
-    ...(logger ? { loggerInstance: logger } : { logger: false }),
-    genReqId: generateRequestId,
-    requestIdHeader: false,
-  }).withTypeProvider<ZodTypeProvider>();
+  return (
+    Fastify({
+      trustProxy,
+      ...(logger ? { loggerInstance: logger } : { logger: false }),
+      genReqId: generateRequestId,
+      requestIdHeader: false,
+    })
+      .withTypeProvider<ZodTypeProvider>()
+      // Guards (sign-in, admin, same origin) run before input validation, so a refused caller
+      // learns nothing about what a route accepts. Every route's preHandler is a guard.
+      .addHook('onRoute', (route) => {
+        if (!route.preHandler) return;
+        const asList = <T>(value: T | T[] | undefined) =>
+          value === undefined ? [] : Array.isArray(value) ? value : [value];
+        route.preValidation = [
+          ...asList(route.preValidation),
+          ...asList(route.preHandler),
+        ] as typeof route.preValidation;
+        route.preHandler = undefined;
+      })
+  );
 }
 
 export type App = ReturnType<typeof createInstance>;
@@ -73,6 +96,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   app.setSerializerCompiler(serializerCompiler);
 
   registerRequestIdHeader(app);
+  registerMetrics(app);
   registerErrorHandling(app, { exposeErrors: deps.env.nodeEnv !== 'production' });
 
   await app.register(helmet);
@@ -107,6 +131,16 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAuthRoutes(app, { auth, env: deps.env, mailer: deps.mailer, guards });
   const now = deps.now ?? (() => new Date());
   registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
+  const quotas = createQuotas({ db: deps.db, now, ...(deps.plans ? { plans: deps.plans } : {}) });
+  registerPeopleRoutes(app, { db: deps.db, env: deps.env, now });
+  registerSystemRoutes(app, {
+    db: deps.db,
+    env: deps.env,
+    now,
+    version: deps.version,
+    plans: quotas.plans,
+  });
+  registerFeedbackRoutes(app, { db: deps.db, now });
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
   registerRegistryRoutes(app, { db: deps.db, now });
@@ -124,7 +158,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     now,
   });
   registerAiRoutes(app, { guard });
-  registerBlueprintRoutes(app, { db: deps.db, now });
+  registerBlueprintRoutes(app, { db: deps.db, now, quotas });
   registerEconomicsRoutes(app, { db: deps.db });
   const vault = vaultFrom(deps.env.keyEncryptionKey);
   const byok = deps.byokProvider ?? providerFor;
@@ -137,14 +171,15 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     now,
     ...(deps.logger ? { logger: deps.logger } : {}),
   });
-  registerRunRoutes(app, { db: deps.db, runner, now });
+  registerRunRoutes(app, { db: deps.db, runner, now, quotas });
   registerWatchRoutes(app, { db: deps.db, now });
-  registerHandoffRoutes(app, { db: deps.db, now });
+  registerHandoffRoutes(app, { db: deps.db, now, quotas });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,
     guard,
-    model: deps.env.aiChatModel,
+    model: deps.env.aiExtractionModel,
+    quotas,
   });
   registerChatRoutes(app, {
     db: deps.db,

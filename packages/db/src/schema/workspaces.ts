@@ -11,6 +11,8 @@ export const workspaces = pgTable(
     kind: text('kind', { enum: ['personal', 'team'] })
       .notNull()
       .default('personal'),
+    /** The plan the workspace is on (see PLANS in contracts). Everyone is on the beta plan for now. */
+    plan: text('plan').notNull().default('beta'),
     createdAt: createdAt(),
   },
   (table) => [check('workspaces_kind_check', sql`${table.kind} in ('personal', 'team')`)],

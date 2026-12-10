@@ -57,6 +57,24 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  containers:
+    name: Container images build (api, worker, web, migrate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build every image target (nothing is pushed)
+        run: |
+          for target in api worker web migrate; do
+            docker build --target "$target" --tag "omniop-$target:ci" .
+          done
+      - name: The API image starts and refuses to run without its configuration
+        run: |
+          set +e
+          output="$(docker run --rm omniop-api:ci 2>&1)"
+          status=$?
+          echo "$output" | tail -5
+          test "$status" -ne 0 && echo "$output" | grep -q "DATABASE_URL"
   audit:
     name: Dependency audit (production, high+)
     runs-on: ubuntu-latest
