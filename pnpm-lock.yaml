@@ -403,6 +403,15 @@ importers:
         specifier: workspace:*
         version: link:../brand
 
+  packages/watch:
+    dependencies:
+      '@omniop/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@omniop/spend':
+        specifier: workspace:*
+        version: link:../spend
+
 packages:
 
   '@adobe/css-tools@4.5.0':
