@@ -63,4 +63,8 @@
 | KI-59 | Migration help is limited to "today's pick" and links to ProofLab and to designing again | No step-by-step migration plan or effort estimate | Generate a plan from the graph (parts to change, what to re-test) in Build Handoff |
 | KI-60 | Retirement is known only when a source publishes a date or a deprecated status | A model can be switched off before any source says so | Add official provider deprecation pages as sources |
 | KI-61 | One watched option per project, checked after each daily ingest | Two options cannot be watched side by side; changes can take up to a day to show (or "Check now") | Allow several watches if people ask for it |
+| KI-62 | The handoff does not design tables, endpoints or the app stack | Those sections list what the requirements imply and mark the rest "To decide" | Deliberate (no invented facts); revisit if people want guided choices with stated rules |
+| KI-63 | A handoff can only be made from the latest design | Approving an older option means designing it again | Allow approving any stored generation if people need it |
+| KI-64 | The PDF is the browser's print of the receipt page | Layout depends on the browser's print settings; only the receipt has a print page | Add server-rendered PDFs if a consistent file matters |
+| KI-65 | Wide tables in previews scroll inside their box on phones without a keyboard focus stop | Keyboard users on narrow screens may not reach the hidden columns | Make scrolling regions focusable, or reflow tables into lists on narrow screens |
 

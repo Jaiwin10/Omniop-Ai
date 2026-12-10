@@ -24,6 +24,7 @@ Living document: each slice that adds an entry point or stores new data updates 
 | `/v1/models/*` | Signed-in people | Read-only registry facts |
 | `/v1/prooflab/*`, `/v1/projects/:id/prooflab/*` | Signed-in people | Keys (write-only), examples and runs; scoped to the session's workspace |
 | `/v1/projects/:id/watch*` | Signed-in people | Stack Watch; scoped to the session's workspace; reads public catalog facts only |
+| `/v1/projects/:id/handoffs*` | Signed-in people | Approved packages and downloads; scoped to the session's workspace; never contain keys |
 | `/v1/chat/*` | Signed-in people | Conversations and streaming replies; always scoped to the session's workspace |
 | `/v1/admin/*` | Admins (from `ADMIN_EMAILS`) | Waitlist, invites, registry, AI spend and the pause switch |
 | `/v1/dev/mailbox` | Development and tests only | Not registered in production |
@@ -57,6 +58,7 @@ Living document: each slice that adds an entry point or stores new data updates 
 | A person's provider key leaking | Checked with a free call, envelope-encrypted (AES-256-GCM, bound to workspace and provider), never returned, logged or exported; SDK errors are translated without their messages | `stores a checked key encrypted and never shows, logs or exports it`, vault tests, adapter tests |
 | A run spending more than the person allowed | Worst case checked before starting; before each call, measured spend plus that call's worst case must fit the limit; confirmation above USD 0.50 or 20 calls; 80 calls, 10 minutes | `stops before a call that could pass the spend limit`, `asks before large runs…` |
 | A model reply attacking the page | Replies are untrusted data: compared by deterministic checks, shown as plain text, never as markup | `RunPanel` test renders a reply containing tags as text |
+| A handoff leaking secrets or presenting guesses as facts | Snapshots never read keys; unknowns are listed as To decide; Markdown is rendered as elements, never HTML | `approves an option into an immutable, downloadable version with nothing invented or secret`, `Markdown` test |
 | Test runs wiping a real database | The reset helper refuses any database whose name does not end in `_test`, before connecting | `resetTestDatabase` unit test |
 
 ## Residual risks (accepted for the private beta, with a plan)
