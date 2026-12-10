@@ -99,18 +99,31 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
           <button type="submit" disabled={busy} className={primary}>
             {busy ? t.sending : t.sendCode}
           </button>
+          <p className="text-muted text-xs">
+            {t.agree}{' '}
+            <a href="/terms" className="underline underline-offset-4 hover:text-fg">
+              {t.termsLink}
+            </a>{' '}
+            {t.and}{' '}
+            <a href="/privacy" className="underline underline-offset-4 hover:text-fg">
+              {t.privacyLink}
+            </a>
+            .
+          </p>
         </form>
       ) : (
         <form onSubmit={verify} className="space-y-3">
           <p role="status" className="text-muted text-sm">
             {t.codeSent}
           </p>
-          <p className="text-muted text-sm">
-            {t.noInvite}{' '}
-            <a href="/waitlist" className="text-accent-fg underline underline-offset-4">
-              {t.joinWaitlist}
-            </a>
-          </p>
+          {methods?.signup === 'open' ? null : (
+            <p className="text-muted text-sm">
+              {t.noInvite}{' '}
+              <a href="/waitlist" className="text-accent-fg underline underline-offset-4">
+                {t.joinWaitlist}
+              </a>
+            </p>
+          )}
           <label htmlFor={`${id}-code`} className="block font-medium text-sm">
             {t.codeLabel}
           </label>

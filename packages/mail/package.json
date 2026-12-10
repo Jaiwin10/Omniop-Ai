@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@omniop/brand": "workspace:*",
-    "@omniop/contracts": "workspace:*"
+    "@omniop/contracts": "workspace:*",
+    "resend": "6.40.0"
   }
 }

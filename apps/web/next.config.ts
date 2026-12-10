@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
+import { apiBaseUrl } from './lib/api-base';
 
-const apiInternalUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000';
+// Read when the app is built: the web image must be built with the API's address (deploy/web.Dockerfile).
+const apiInternalUrl = apiBaseUrl();
 
 /**
  * Strict by default. Scripts allow inline code for Next's bootstrap and the no-flash theme

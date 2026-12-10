@@ -58,7 +58,7 @@ jobs:
           retention-days: 7
 
   containers:
-    name: Container images build (api, worker, web, migrate)
+    name: Container images build (api, worker, web, migrate, Render)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -68,6 +68,15 @@ jobs:
           for target in api worker web migrate; do
             docker build --target "$target" --tag "omniop-$target:ci" .
           done
+      - name: Build the Render images (deploy/*.Dockerfile, as render.yaml builds them)
+        run: |
+          for service in api worker; do
+            docker build --file "deploy/$service.Dockerfile" --tag "omniop-render-$service:ci" .
+          done
+          docker build --file deploy/web.Dockerfile --build-arg API_INTERNAL_HOST=omniop-api --tag omniop-render-web:ci .
+          docker run --rm omniop-render-api:ci ls migrations | grep -q '\.sql$'
+          docker run --rm omniop-render-worker:ci ls dist/predeploy.js migrations
+          docker run --rm omniop-render-web:ci grep -q 'http://omniop-api:4000' .next/routes-manifest.json
       - name: The API image starts and refuses to run without its configuration
         run: |
           set +e

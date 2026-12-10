@@ -137,6 +137,49 @@ describe('accounts and mail configuration', () => {
     expect(githubSecretOnly.message).not.toContain('secret-only');
   });
 
+  it('sends real email through Resend only with a key and a sender address', () => {
+    const resend = loadServerEnv({
+      ...PRODUCTION,
+      MAIL_TRANSPORT: 'resend',
+      RESEND_API_KEY: 're_test_key',
+      MAIL_FROM: 'Omniop <hello@omniop.test>',
+    });
+    expect(resend.mailTransport).toBe('resend');
+    expect(resend.resend).toEqual({ apiKey: 're_test_key', from: 'Omniop <hello@omniop.test>' });
+    expect(loadServerEnv(PRODUCTION).resend).toBeUndefined();
+
+    const missing = captureError(() => loadServerEnv({ ...PRODUCTION, MAIL_TRANSPORT: 'resend' }));
+    expect(missing.issues).toEqual([
+      { variable: 'RESEND_API_KEY', problem: 'is required' },
+      { variable: 'MAIL_FROM', problem: 'is required' },
+    ]);
+    const badFrom = captureError(() =>
+      loadServerEnv({
+        ...PRODUCTION,
+        MAIL_TRANSPORT: 'resend',
+        RESEND_API_KEY: 're_secret_value',
+        MAIL_FROM: 'not an address',
+      }),
+    );
+    expect(badFrom.issues.map((issue) => issue.variable)).toEqual(['MAIL_FROM']);
+    expect(badFrom.message).not.toContain('re_secret_value');
+    expect(
+      loadServerEnv({
+        ...PRODUCTION,
+        MAIL_TRANSPORT: 'resend',
+        RESEND_API_KEY: 'k',
+        MAIL_FROM: 'hello@omniop.test',
+      }).resend?.from,
+    ).toBe('hello@omniop.test');
+  });
+
+  it('keeps sign-up invite-only unless it is opened to everyone', () => {
+    expect(loadServerEnv(PRODUCTION).signupMode).toBe('invite');
+    expect(loadServerEnv({ ...PRODUCTION, SIGNUP_MODE: 'open' }).signupMode).toBe('open');
+    const bad = captureError(() => loadServerEnv({ ...PRODUCTION, SIGNUP_MODE: 'everyone' }));
+    expect(bad.issues.map((issue) => issue.variable)).toEqual(['SIGNUP_MODE']);
+  });
+
   it('accepts only an http(s) origin as the web origin', () => {
     expect(
       loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', WEB_ORIGIN: 'https://omniop.test/' })

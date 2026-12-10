@@ -1,7 +1,9 @@
 import { MeResponse } from '@omniop/contracts';
 import { cookies } from 'next/headers';
 
-const API = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000';
+import { apiBaseUrl } from './api-base';
+
+const API = apiBaseUrl();
 
 /** The signed-in person for a server-rendered page, or null. Never throws. */
 export async function getViewer(): Promise<MeResponse | null> {

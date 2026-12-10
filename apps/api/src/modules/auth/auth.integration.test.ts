@@ -77,6 +77,23 @@ describe.skipIf(!databaseUrl)('sign-in (requires DATABASE_URL of a *_test databa
     await h.app.close();
   });
 
+  it('with sign-up open, anyone gets a code and an account, and the methods say so', async () => {
+    const h = await createHarness(database, { env: { signupMode: 'open' } });
+    const stranger = uniqueEmail('open-signup');
+    expect((await h.sendCode(stranger)).statusCode).toBe(200);
+    expect(h.mailbox.messagesFor(stranger)).toHaveLength(1);
+    expect((await h.signIn(stranger, h.latestCode(stranger))).statusCode).toBe(200);
+    expect(await users(stranger)).toBe(1);
+    expect((await h.get('/v1/sign-in-methods')).json()).toMatchObject({ signup: 'open' });
+    await h.app.close();
+  });
+
+  it('invite-only is the default, and the methods say so', async () => {
+    const h = await createHarness(database);
+    expect((await h.get('/v1/sign-in-methods')).json()).toMatchObject({ signup: 'invite' });
+    await h.app.close();
+  });
+
   it('an admin needs no invite', async () => {
     const h = await createHarness(database);
     await h.sendCode(ADMIN);
@@ -182,6 +199,7 @@ describe.skipIf(!databaseUrl)('sign-in (requires DATABASE_URL of a *_test databa
       email: false,
       google: false,
       github: false,
+      signup: 'invite',
     });
     await h.app.close();
   });

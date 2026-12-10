@@ -27,6 +27,8 @@ WORKDIR /app
 COPY --from=api-deps /out/node_modules ./node_modules
 COPY --from=build /repo/apps/api/package.json ./package.json
 COPY --from=build /repo/apps/api/dist ./dist
+# For `node dist/migrate.js` (the pre-deploy step), which reads ../migrations.
+COPY --from=build /repo/packages/db/migrations ./migrations
 USER node
 EXPOSE 4000
 CMD ["node", "dist/server.js"]
@@ -37,6 +39,7 @@ WORKDIR /app
 COPY --from=worker-deps /out/node_modules ./node_modules
 COPY --from=build /repo/apps/worker/package.json ./package.json
 COPY --from=build /repo/apps/worker/dist ./dist
+COPY --from=build /repo/packages/db/migrations ./migrations
 USER node
 CMD ["node", "dist/index.js"]
 

@@ -39,6 +39,30 @@ describe('SignInForm', () => {
     expect(screen.getByRole('link', { name: t.joinWaitlist })).toHaveAttribute('href', '/waitlist');
   });
 
+  it('with sign-up open, mentions no invite or waitlist', async () => {
+    stubApi({
+      [METHODS]: {
+        status: 200,
+        body: { email: true, google: false, github: false, signup: 'open' },
+      },
+      [SEND]: { status: 200, body: { success: true } },
+    });
+    render(<SignInForm next="/" initialEmail="" initialError={null} />);
+    await screen.findByRole('button', { name: t.sendCode });
+    await userEvent.type(screen.getByLabelText(t.emailLabel), 'ana@example.com');
+    await userEvent.click(screen.getByRole('button', { name: t.sendCode }));
+    expect(await screen.findByText(t.codeSent)).toBeInTheDocument();
+    expect(screen.queryByText(t.noInvite)).toBeNull();
+    expect(screen.queryByRole('link', { name: t.joinWaitlist })).toBeNull();
+  });
+
+  it('links the terms and privacy policy before anyone signs in', async () => {
+    stubApi({ [METHODS]: { status: 200, body: { email: true, google: false, github: false } } });
+    render(<SignInForm next="/" initialEmail="" initialError={null} />);
+    expect(screen.getByRole('link', { name: t.termsLink })).toHaveAttribute('href', '/terms');
+    expect(screen.getByRole('link', { name: t.privacyLink })).toHaveAttribute('href', '/privacy');
+  });
+
   it('says honestly when email sign-in is not available', async () => {
     stubApi({
       [METHODS]: { status: 200, body: { email: false, google: false, github: false } },

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the web app sends strict security headers on every page', async ({ request }) => {
-  for (const path of ['/', '/sign-in', '/waitlist', '/status']) {
+  for (const path of ['/', '/sign-in', '/waitlist', '/status', '/privacy', '/terms']) {
     const response = await request.get(path);
     const headers = response.headers();
     expect(headers['x-content-type-options'], path).toBe('nosniff');
@@ -20,7 +20,7 @@ test('pages load without content-security-policy errors', async ({ page }) => {
   page.on('console', (message) => {
     if (/Content Security Policy|Refused to/i.test(message.text())) violations.push(message.text());
   });
-  for (const path of ['/', '/sign-in', '/waitlist', '/status']) {
+  for (const path of ['/', '/sign-in', '/waitlist', '/status', '/privacy', '/terms']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
   }

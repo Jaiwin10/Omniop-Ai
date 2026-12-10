@@ -5,6 +5,8 @@ export const SignInMethods = z.object({
   email: z.boolean(),
   google: z.boolean(),
   github: z.boolean(),
+  /** invite: only invited people and admins can create an account; open: anyone can. */
+  signup: z.enum(['invite', 'open']).default('invite'),
 });
 export type SignInMethods = z.infer<typeof SignInMethods>;
 

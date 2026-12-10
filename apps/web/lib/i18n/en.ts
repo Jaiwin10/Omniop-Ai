@@ -15,8 +15,9 @@ export const en = {
     logo: 'Omniop',
   },
   site: {
-    stage: 'Private beta',
+    stage: 'Beta',
   },
+  footer: { privacy: 'Privacy', terms: 'Terms', status: 'Status' },
   theme: {
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',
@@ -32,15 +33,14 @@ export const en = {
     submit: { plan: 'Plan this project', chat: 'Ask' },
     emptyPrompt: 'Write a sentence or two first. Plain words are perfect.',
     pending: {
-      plan: 'Saved on this device. Project planning opens in an upcoming preview build, and your description will be waiting here.',
-      chat: 'Saved on this device. Chat is open to invited members: sign in to ask, or join the waitlist.',
+      plan: 'Saved on this device. Sign in to turn it into a plan; your description will be waiting.',
+      chat: 'Saved on this device. Sign in to ask; your question will be waiting.',
     },
     pendingSaved: {
-      plan: 'Saved to your workspace. Project planning opens in an upcoming preview build, and your description will be waiting here.',
+      plan: 'Saved to your workspace.',
       chat: 'Saved to your workspace. Open Chat from the account menu to ask it.',
     },
-    inviteOnly: 'Omniop is invite-only for now.',
-    joinWaitlist: 'Join the waitlist',
+    signInToContinue: 'Sign in to continue',
     suggestionsLabel: 'Try an example',
     suggestions: {
       plan: [
@@ -62,7 +62,11 @@ export const en = {
   },
   auth: {
     title: 'Sign in to Omniop',
-    lede: 'Use the email address your invite was sent to.',
+    lede: "Enter your email and we'll send you a 6-digit code.",
+    agree: 'By continuing you agree to the',
+    termsLink: 'Terms of use',
+    and: 'and the',
+    privacyLink: 'Privacy policy',
     emailLabel: 'Email',
     sendCode: 'Email me a code',
     sending: 'Sending…',

@@ -58,7 +58,19 @@ const schema = z.object({
   REGISTRY_INGEST_CRON: z.string().min(1).default('17 3 * * *'),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   ADMIN_EMAILS: EmailList.optional(),
-  MAIL_TRANSPORT: z.enum(['dev', 'disabled']).optional(),
+  MAIL_TRANSPORT: z.enum(['dev', 'disabled', 'resend']).optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  /** "Name <address@domain>" or a bare address, on a domain verified in Resend. */
+  MAIL_FROM: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((value) => {
+      const address = value.match(/<([^<>]+)>$/)?.[1] ?? value;
+      return EmailSchema.safeParse(address).success;
+    })
+    .optional(),
+  SIGNUP_MODE: z.enum(['invite', 'open']).default('invite'),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GITHUB_CLIENT_ID: z.string().min(1).optional(),
@@ -115,7 +127,11 @@ const EXPECTATIONS: Record<Variable, string> = {
   BETTER_AUTH_SECRET: 'must be at least 32 characters (for example: openssl rand -base64 32)',
   ADMIN_EMAILS: 'must be a comma-separated list of email addresses',
   MAIL_TRANSPORT:
-    'must be dev or disabled; dev needs NODE_ENV set explicitly to development or test',
+    'must be dev, disabled or resend; dev needs NODE_ENV set explicitly to development or test',
+  RESEND_API_KEY: 'must be the Resend API key when MAIL_TRANSPORT is resend',
+  MAIL_FROM:
+    'must be a sender address on a domain verified in Resend, e.g. Omniop <hello@your-domain.com>',
+  SIGNUP_MODE: 'must be invite (only invited people and admins) or open (anyone can sign up)',
   GOOGLE_CLIENT_ID: 'must be set together with GOOGLE_CLIENT_SECRET',
   GOOGLE_CLIENT_SECRET: 'must be set together with GOOGLE_CLIENT_ID',
   GITHUB_CLIENT_ID: 'must be set together with GITHUB_CLIENT_SECRET',
@@ -169,6 +185,10 @@ function crossVariableProblems(
   if (!local && input.BETTER_AUTH_SECRET === undefined) problems.push('BETTER_AUTH_SECRET');
   if (!local && input.MAIL_TRANSPORT === 'dev') problems.push('MAIL_TRANSPORT');
   if (!local && input.AI_PROVIDER === 'fake') problems.push('AI_PROVIDER');
+  if (input.MAIL_TRANSPORT === 'resend') {
+    if (input.RESEND_API_KEY === undefined) problems.push('RESEND_API_KEY');
+    if (input.MAIL_FROM === undefined) problems.push('MAIL_FROM');
+  }
   for (const [id, secret] of OAUTH_PAIRS) {
     if (input[id] !== undefined && input[secret] === undefined) problems.push(secret);
     if (input[secret] !== undefined && input[id] === undefined) problems.push(id);
@@ -178,7 +198,7 @@ function crossVariableProblems(
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
 export type OAuthClient = { clientId: string; clientSecret: string };
-export type MailTransport = 'dev' | 'disabled';
+export type MailTransport = 'dev' | 'disabled' | 'resend';
 
 export type ServerEnv = {
   nodeEnv: 'development' | 'test' | 'production';
@@ -217,8 +237,12 @@ export type ServerEnv = {
   betterAuthSecret: string;
   /** Normalized addresses that may sign in without an invite and use the admin pages. */
   adminEmails: string[];
-  /** `dev` keeps mail in an in-memory mailbox; `disabled` until a provider is approved. */
+  /** `dev` keeps mail in an in-memory mailbox; `resend` sends it; `disabled` sends nothing. */
   mailTransport: MailTransport;
+  /** Set when mailTransport is `resend`. */
+  resend?: { apiKey: string; from: string };
+  /** `invite`: only invited people and admins can sign up; `open`: anyone can. */
+  signupMode: 'invite' | 'open';
   /** Sign-in providers that are fully configured; absent means the button is not shown. */
   oauth: { google?: OAuthClient; github?: OAuthClient };
 };
@@ -320,6 +344,10 @@ export function loadServerEnv(
     betterAuthSecret: env.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET,
     adminEmails: env.ADMIN_EMAILS ?? [],
     mailTransport: env.MAIL_TRANSPORT ?? (local ? 'dev' : 'disabled'),
+    ...(env.MAIL_TRANSPORT === 'resend' && env.RESEND_API_KEY && env.MAIL_FROM
+      ? { resend: { apiKey: env.RESEND_API_KEY, from: env.MAIL_FROM } }
+      : {}),
+    signupMode: env.SIGNUP_MODE,
     oauth: { ...(google ? { google } : {}), ...(github ? { github } : {}) },
   };
 }

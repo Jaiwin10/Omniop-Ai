@@ -73,10 +73,13 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 | Staging | Pre-release validation on managed hosting | Ready to provision: see `docs/operations/staging-plan.md` (about USD 21 a month; founder approval required first) |
 | Production | Private beta for invited users | After staging validation and founder approval |
 
-## Managed hosting plan (not yet provisioned)
-- **Web:** Vercel.
-- **API and worker:** a managed container host: Render, Railway or Fly, chosen on value.
-- **Database:** Neon PostgreSQL (with pgvector).
+## Managed hosting (Render Blueprint, not yet provisioned)
+- **How to launch:** the founder's step-by-step guide is [`docs/operations/launch-guide.md`](docs/operations/launch-guide.md).
+- **`render.yaml`:** a public web service (`omniop-web`), a private API (`omniop-api`, reachable only from the web service) and a background worker (`omniop-worker`), all in Singapore, deploying when CI passes. Images come from `deploy/*.Dockerfile` (Render cannot pick a target in the root Dockerfile).
+- **Database setup on deploy:** the API runs `node dist/migrate.js` and the worker `node dist/predeploy.js` (migrations, then a catalog refresh that never blocks the deploy) before starting.
+- **Email:** `MAIL_TRANSPORT=resend` with `RESEND_API_KEY` and `MAIL_FROM` (a sender on a domain verified in Resend).
+- **Sign-up:** `SIGNUP_MODE=open` lets anyone create an account; `invite` (default) keeps the private beta.
+- **Database:** Neon PostgreSQL (with pgvector), Singapore region.
 
 **No paid service is provisioned without an itemized monthly cost estimate approved by the founder.** The sourced estimate, approval checklist and runbook are in [`docs/operations/staging-plan.md`](docs/operations/staging-plan.md).
 

@@ -22,7 +22,7 @@ export function Composer() {
   const signedIn = viewer.status === 'ready' && viewer.viewer !== null;
   const [draft, setDraft] = useDraft(WELCOME_DRAFT_KEY, { signedIn });
   const [status, setStatus] = useState('');
-  const [offerWaitlist, setOfferWaitlist] = useState(false);
+  const [offerSignIn, setOfferSignIn] = useState(false);
 
   // Grow with the text up to the CSS max height, then scroll inside.
   useEffect(() => {
@@ -73,7 +73,7 @@ export function Composer() {
       return;
     }
     setStatus(signedIn ? t.pendingSaved[mode] : t.pending[mode]);
-    setOfferWaitlist(!signedIn);
+    setOfferSignIn(!signedIn);
   }
 
   /** Plan mode, signed in: the description becomes a project; the draft is cleared once it is saved. */
@@ -128,7 +128,7 @@ export function Composer() {
           onChange={(event) => {
             setDraft(event.target.value);
             if (status) setStatus('');
-            setOfferWaitlist(false);
+            setOfferSignIn(false);
           }}
           onKeyDown={onPromptKeyDown}
           className="block max-h-56 min-h-[3.5rem] w-full resize-none overflow-y-auto bg-transparent px-5 pt-4 pb-2 text-[1.0625rem] text-fg leading-relaxed caret-accent placeholder:text-faint focus:outline-none"
@@ -183,11 +183,10 @@ export function Composer() {
       >
         {status}
       </p>
-      {offerWaitlist && status ? (
-        <p className="-mt-1 mb-2 text-center text-muted text-sm">
-          {t.inviteOnly}{' '}
-          <a href="/waitlist" className="text-accent-fg underline underline-offset-4">
-            {t.joinWaitlist}
+      {offerSignIn && status ? (
+        <p className="-mt-1 mb-2 text-center text-sm">
+          <a href="/sign-in" className="text-accent-fg underline underline-offset-4">
+            {t.signInToContinue}
           </a>
         </p>
       ) : null}
