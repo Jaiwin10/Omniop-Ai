@@ -322,6 +322,15 @@ importers:
         specifier: workspace:*
         version: link:../spend
 
+  packages/handoff:
+    dependencies:
+      '@omniop/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@omniop/economics':
+        specifier: workspace:*
+        version: link:../economics
+
   packages/intelligence:
     dependencies:
       '@omniop/contracts':
