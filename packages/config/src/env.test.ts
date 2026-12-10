@@ -224,6 +224,75 @@ describe('AI configuration', () => {
     expect(short.message).not.toContain(Buffer.alloc(16).toString('base64'));
   });
 
+  describe('key-encryption key for the API in production', () => {
+    const PRODUCTION = { DATABASE_URL, NODE_ENV: 'production', BETTER_AUTH_SECRET: 's'.repeat(32) };
+    const key = (fill: number) => Buffer.alloc(32, fill).toString('base64');
+
+    it('is required when the API starts in production, so it cannot launch without it', () => {
+      const missing = captureError(() =>
+        loadServerEnv(PRODUCTION, { requireKeyEncryptionKey: true }),
+      );
+      expect(missing.issues).toContainEqual({
+        variable: 'KEY_ENCRYPTION_KEY',
+        problem: 'is required',
+      });
+      expect(
+        loadServerEnv(
+          { ...PRODUCTION, KEY_ENCRYPTION_KEY: key(1) },
+          { requireKeyEncryptionKey: true },
+        ).keyEncryptionKey,
+      ).toBe(key(1));
+    });
+
+    it('is not required by the worker or outside production', () => {
+      expect(loadServerEnv(PRODUCTION).keyEncryptionKey).toBeUndefined();
+      expect(
+        loadServerEnv({ DATABASE_URL, NODE_ENV: 'test' }, { requireKeyEncryptionKey: true })
+          .keyEncryptionKey,
+      ).toBeUndefined();
+    });
+
+    it('reads retired keys for rotation, each 32 bytes of base64, never echoing them', () => {
+      const env = loadServerEnv({
+        DATABASE_URL,
+        NODE_ENV: 'test',
+        KEY_ENCRYPTION_KEY: key(1),
+        KEY_ENCRYPTION_KEY_PREVIOUS: `${key(2)}, ${key(3)}`,
+      });
+      expect(env.keyEncryptionKeysPrevious).toEqual([key(2), key(3)]);
+      expect(
+        loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', KEY_ENCRYPTION_KEY: key(1) })
+          .keyEncryptionKeysPrevious,
+      ).toEqual([]);
+      const bad = captureError(() =>
+        loadServerEnv({
+          DATABASE_URL,
+          NODE_ENV: 'test',
+          KEY_ENCRYPTION_KEY: key(1),
+          KEY_ENCRYPTION_KEY_PREVIOUS: `${key(2)},short`,
+        }),
+      );
+      expect(bad.issues.map((issue) => issue.variable)).toEqual(['KEY_ENCRYPTION_KEY_PREVIOUS']);
+      expect(bad.message).not.toContain(key(2));
+    });
+
+    it('refuses retired keys without a current key, or the current key listed as retired', () => {
+      const alone = captureError(() =>
+        loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', KEY_ENCRYPTION_KEY_PREVIOUS: key(2) }),
+      );
+      expect(alone.issues.map((issue) => issue.variable)).toEqual(['KEY_ENCRYPTION_KEY']);
+      const same = captureError(() =>
+        loadServerEnv({
+          DATABASE_URL,
+          NODE_ENV: 'test',
+          KEY_ENCRYPTION_KEY: key(1),
+          KEY_ENCRYPTION_KEY_PREVIOUS: key(1),
+        }),
+      );
+      expect(same.issues.map((issue) => issue.variable)).toEqual(['KEY_ENCRYPTION_KEY_PREVIOUS']);
+    });
+  });
+
   it('routes project analysis to its own model, else the chat model', () => {
     const base = { DATABASE_URL, NODE_ENV: 'test', AI_CHAT_MODEL: 'google/gemini-2.5-flash' };
     expect(loadServerEnv(base).aiExtractionModel).toEqual({

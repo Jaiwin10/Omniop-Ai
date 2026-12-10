@@ -50,7 +50,11 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 - **Live provider test (opt-in, tiny spend):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/providers/src/gemini.live.test.ts`.
 
 ### ProofLab (people's own keys)
-- **`KEY_ENCRYPTION_KEY`**: 32 random bytes in base64 (`openssl rand -base64 32`). Without it, people cannot add keys and ProofLab says so. Keep it in the host's secret manager; losing it makes stored keys unreadable (people add them again, KI-54).
+- **`KEY_ENCRYPTION_KEY`** (required by the API in production; it refuses to start without it): 32 random bytes in base64. Let the host generate it (Render: `generateValue: true` in a Blueprint makes "a base64-encoded 256-bit value", exactly this format) or run `openssl rand -base64 32` on your own computer. Never paste it into chat, email or the repository. Keep a backup copy in a password manager: losing it makes stored keys unreadable and people would add them again. The worker does not need it. Admins see "can be stored" or "cannot be stored" on the System panel, never the key.
+- **Rotating the key** (if it may have leaked, or as routine; ADR-044):
+  1. Generate a new key. Set it as `KEY_ENCRYPTION_KEY` and move the old one to `KEY_ENCRYPTION_KEY_PREVIOUS` (comma-separated if there are several). Restart the API: stored keys keep working, new ones use the new key.
+  2. Run `pnpm vault:rewrap` (in the production image: `node dist/rewrap-keys.js`). It prints counts only and moves every stored key onto the new key; it is safe to run again.
+  3. When it says every stored key uses the current key, remove `KEY_ENCRYPTION_KEY_PREVIOUS` and restart. If it reports keys that could not be opened, keep the old keys set and check none is missing.
 - Runs execute in the API process and are marked interrupted if it restarts (KI-55). Calls go to the provider with the person's key, so they are billed to them, not to Omniop's cap.
 - **Live check (opt-in, under USD 0.001):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/prooflab/src/prooflab.live.test.ts`.
 

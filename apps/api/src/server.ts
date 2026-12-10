@@ -11,7 +11,8 @@ import { databaseReadinessChecks } from './readiness';
 
 function loadEnvOrExit(): ServerEnv {
   try {
-    return loadServerEnv();
+    // The API holds people's own provider keys: production must not start without the master key.
+    return loadServerEnv(process.env, { requireKeyEncryptionKey: true });
   } catch (error) {
     if (error instanceof EnvValidationError) {
       console.error(error.message);

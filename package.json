@@ -20,6 +20,7 @@
     "db:migrate": "pnpm --filter @omniop/db migrate",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "registry:ingest": "pnpm --filter @omniop/worker registry:ingest",
+    "vault:rewrap": "pnpm --filter @omniop/api vault:rewrap",
     "registry:refresh": "pnpm --filter @omniop/worker registry:refresh"
   },
   "devDependencies": {
