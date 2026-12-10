@@ -31,6 +31,7 @@ import { createRunner } from './modules/prooflab/runner';
 import { registerRunRoutes } from './modules/prooflab/runs';
 import { registerSetRoutes } from './modules/prooflab/sets';
 import { registerRegistryRoutes } from './modules/registry/routes';
+import { registerWatchRoutes } from './modules/watch/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { rateLimitKey } from './plugins/rate-key';
 import { generateRequestId, registerRequestIdHeader } from './plugins/request-id';
@@ -136,6 +137,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     ...(deps.logger ? { logger: deps.logger } : {}),
   });
   registerRunRoutes(app, { db: deps.db, runner, now });
+  registerWatchRoutes(app, { db: deps.db, now });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,

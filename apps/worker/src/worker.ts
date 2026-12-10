@@ -12,6 +12,8 @@ export type WorkerDeps = {
   registryCron: string;
   /** One ingestion of every registry source; injected so tests never fetch the internet. */
   ingest: () => Promise<IngestOutcome[]>;
+  /** Re-checks watched options after an ingestion (Stack Watch). */
+  afterIngest?: () => Promise<{ checked: number; raised: number; resolved: number }>;
 };
 
 export type WorkerHandle = {
@@ -43,7 +45,11 @@ export async function startWorker(deps: WorkerDeps): Promise<WorkerHandle> {
   await boss.schedule(REGISTRY_QUEUE, deps.registryCron);
   // One at a time: two overlapping ingestions would race on the same observations.
   await boss.work(REGISTRY_QUEUE, { batchSize: 1 }, async () => {
-    await handleRegistryIngest({ ingest: deps.ingest, logger: deps.logger });
+    await handleRegistryIngest({
+      ingest: deps.ingest,
+      ...(deps.afterIngest ? { afterIngest: deps.afterIngest } : {}),
+      logger: deps.logger,
+    });
   });
 
   deps.logger.info({ queues: [HEARTBEAT_QUEUE, REGISTRY_QUEUE] }, 'worker started');
