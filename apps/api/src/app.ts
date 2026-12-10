@@ -115,8 +115,12 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     version: deps.version,
     readinessChecks: deps.readinessChecks,
     readinessTimeoutMs: deps.env.readinessTimeoutMs,
+    publicDetails: deps.env.nodeEnv !== 'production',
   });
-  app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());
+  // The full API description helps attackers more than people; it stays local-only (KI-14).
+  if (deps.env.nodeEnv !== 'production') {
+    app.get('/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());
+  }
 
   const auth = createAuth({
     db: deps.db,
@@ -139,6 +143,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     now,
     version: deps.version,
     plans: quotas.plans,
+    readinessChecks: deps.readinessChecks,
   });
   registerFeedbackRoutes(app, { db: deps.db, now });
   registerMeRoutes(app, { db: deps.db, auth, now });
@@ -160,7 +165,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAiRoutes(app, { guard });
   registerBlueprintRoutes(app, { db: deps.db, now, quotas });
   registerEconomicsRoutes(app, { db: deps.db });
-  const vault = vaultFrom(deps.env.keyEncryptionKey);
+  const vault = vaultFrom(deps.env.keyEncryptionKey, deps.env.keyEncryptionKeysPrevious);
   const byok = deps.byokProvider ?? providerFor;
   registerKeyRoutes(app, { db: deps.db, vault, byok, now });
   registerSetRoutes(app, { db: deps.db });

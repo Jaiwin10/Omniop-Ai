@@ -3,13 +3,22 @@ import { normalizeEmail, type Plans } from '@omniop/contracts';
 import { type Database, feedbackNotes, proofRuns, watches } from '@omniop/db';
 import { count, eq, isNull, max, sql } from 'drizzle-orm';
 import type { App } from '../../app';
+import { type ReadinessCheck, runReadiness } from '../../readiness';
 
 const monthStart = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
 /** People and system health for admins: counts and dates only, never anyone's content. */
 export function registerSystemRoutes(
   app: App,
-  deps: { db: Database; env: ServerEnv; now: () => Date; version?: string; plans: Plans },
+  deps: {
+    db: Database;
+    env: ServerEnv;
+    now: () => Date;
+    version?: string;
+    plans: Plans;
+    /** Full readiness details (latencies, versions) for admins; the public answer has none. */
+    readinessChecks: Record<string, ReadinessCheck>;
+  },
 ): void {
   const { requireViewer, requireAdmin } = app.guards;
   const admin = [requireViewer, requireAdmin];
@@ -88,6 +97,7 @@ export function registerSystemRoutes(
     const spend = await deps.db.execute<{ usd: string }>(sql`
       select coalesce(sum(coalesce(actual_usd, reserved_usd)), 0)::numeric(20,9)::text as usd
       from ai_spend_ledger where created_at >= ${monthStart(deps.now())} and status <> 'failed'`);
+    const readiness = await runReadiness(deps.readinessChecks, deps.env.readinessTimeoutMs);
     return {
       version: deps.version ?? 'unknown',
       uptimeSeconds: Math.round((deps.now().getTime() - app.metrics.startedAt.getTime()) / 1000),
@@ -103,6 +113,9 @@ export function registerSystemRoutes(
       openFeedback: feedback?.n ?? 0,
       aiUsdThisMonth: spend.rows[0]?.usd ?? '0.000000000',
       requests: app.metrics.snapshot(),
+      checks: readiness.checks,
+      /** Whether people's own provider keys can be stored; the key itself is never shown. */
+      keyVault: deps.env.keyEncryptionKey ? 'configured' : 'missing',
     };
   });
 }

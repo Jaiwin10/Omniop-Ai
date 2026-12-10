@@ -73,6 +73,8 @@ describe.skipIf(!databaseUrl)(
         proofRunsRunning: 0,
         openFeedback: 0,
         aiUsdThisMonth: expect.stringMatching(/^\d+\.\d{9}$/),
+        checks: {},
+        keyVault: 'missing',
       });
       expect(body.uptimeSeconds).toBeGreaterThanOrEqual(0);
       const routes = body.requests.map((r: { route: string }) => r.route);
@@ -85,6 +87,16 @@ describe.skipIf(!databaseUrl)(
       );
       expect(project).toMatchObject({ count: 1, clientErrors: 1, serverErrors: 0 });
       expect(project.p95Ms).toBeGreaterThanOrEqual(0);
+      await h.app.close();
+    });
+
+    it('tells admins when the key vault is configured, never the key', async () => {
+      const key = Buffer.alloc(32, 7).toString('base64');
+      const h = await createHarness(database, { env: { keyEncryptionKey: key } });
+      const admin = await h.signInAs(ADMIN);
+      const status = await h.get('/v1/admin/system', admin);
+      expect(status.json().keyVault).toBe('configured');
+      expect(status.body).not.toContain(key);
       await h.app.close();
     });
   },

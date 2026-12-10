@@ -74,7 +74,7 @@ jobs:
           output="$(docker run --rm omniop-api:ci 2>&1)"
           status=$?
           echo "$output" | tail -5
-          test "$status" -ne 0 && echo "$output" | grep -q "DATABASE_URL"
+          test "$status" -ne 0 && echo "$output" | grep -q "DATABASE_URL" && echo "$output" | grep -q "KEY_ENCRYPTION_KEY"
   audit:
     name: Dependency audit (production, high+)
     runs-on: ubuntu-latest

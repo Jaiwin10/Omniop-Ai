@@ -19,6 +19,11 @@ const WebOrigin = z
   })
   .transform((value) => new URL(value).origin);
 
+/** 32 random bytes in canonical base64, as `openssl rand -base64 32` prints them. */
+function isKey32(value: string): boolean {
+  return Buffer.from(value, 'base64').length === 32 && /^[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
 /** Comma-separated email addresses, normalized. */
 const EmailList = z.string().transform((value, ctx) => {
   const emails: string[] = [];
@@ -59,11 +64,17 @@ const schema = z.object({
   GITHUB_CLIENT_ID: z.string().min(1).optional(),
   GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
-  KEY_ENCRYPTION_KEY: z
+  KEY_ENCRYPTION_KEY: z.string().refine(isKey32).optional(),
+  /** Retired master keys, comma-separated, kept only until stored keys are re-wrapped (KI-54). */
+  KEY_ENCRYPTION_KEY_PREVIOUS: z
     .string()
-    .refine(
-      (value) => Buffer.from(value, 'base64').length === 32 && /^[A-Za-z0-9+/]+={0,2}$/.test(value),
+    .transform((value) =>
+      value
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean),
     )
+    .refine((keys) => keys.length > 0 && keys.every(isKey32))
     .optional(),
   AI_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
   AI_USER_DAILY_LIMIT_USD: z
@@ -111,6 +122,8 @@ const EXPECTATIONS: Record<Variable, string> = {
   GITHUB_CLIENT_SECRET: 'must be set together with GITHUB_CLIENT_ID',
   GEMINI_API_KEY: 'must be a non-empty API key',
   KEY_ENCRYPTION_KEY: 'must be 32 random bytes in base64 (openssl rand -base64 32)',
+  KEY_ENCRYPTION_KEY_PREVIOUS:
+    'must list retired keys, each 32 bytes of base64, comma-separated, never the current key',
   AI_PROVIDER: 'must be gemini or fake; fake needs NODE_ENV set explicitly to development or test',
   AI_USER_DAILY_LIMIT_USD:
     'must be a non-negative amount with at most two decimals (for example 0.50)',
@@ -134,9 +147,25 @@ const isExplicitlyLocal = (input: Record<string, string>) =>
   input.NODE_ENV === 'development' || input.NODE_ENV === 'test';
 
 /** Rules that span variables, checked on the raw input so every problem is reported at once. */
-function crossVariableProblems(input: Record<string, string>): Variable[] {
+function crossVariableProblems(
+  input: Record<string, string>,
+  options: ServerEnvOptions,
+): Variable[] {
   const problems: Variable[] = [];
   const local = isExplicitlyLocal(input);
+  const keyMissing = input.KEY_ENCRYPTION_KEY === undefined;
+  if (keyMissing && options.requireKeyEncryptionKey && !local) problems.push('KEY_ENCRYPTION_KEY');
+  if (keyMissing && input.KEY_ENCRYPTION_KEY_PREVIOUS !== undefined) {
+    problems.push('KEY_ENCRYPTION_KEY');
+  }
+  if (
+    !keyMissing &&
+    input.KEY_ENCRYPTION_KEY_PREVIOUS?.split(',')
+      .map((part) => part.trim())
+      .includes(input.KEY_ENCRYPTION_KEY as string)
+  ) {
+    problems.push('KEY_ENCRYPTION_KEY_PREVIOUS');
+  }
   if (!local && input.BETTER_AUTH_SECRET === undefined) problems.push('BETTER_AUTH_SECRET');
   if (!local && input.MAIL_TRANSPORT === 'dev') problems.push('MAIL_TRANSPORT');
   if (!local && input.AI_PROVIDER === 'fake') problems.push('AI_PROVIDER');
@@ -164,6 +193,8 @@ export type ServerEnv = {
   geminiApiKey?: string;
   /** Master key for people's own provider keys (ProofLab); without it they cannot be added. */
   keyEncryptionKey?: string;
+  /** Retired master keys that still open older sealed keys until they are re-wrapped. */
+  keyEncryptionKeysPrevious: string[];
   /** `fake` is a scripted provider for development and tests only. */
   aiProvider: 'gemini' | 'fake';
   aiUserDailyLimitUsd: string;
@@ -194,6 +225,14 @@ export type ServerEnv = {
 
 export type EnvIssue = { variable: string; problem: string };
 
+export type ServerEnvOptions = {
+  /**
+   * The API stores people's own provider keys, so in production it must not start without the
+   * master key; the worker never opens them and does not need it.
+   */
+  requireKeyEncryptionKey?: boolean;
+};
+
 export class EnvValidationError extends Error {
   readonly issues: EnvIssue[];
 
@@ -218,7 +257,10 @@ const modelRef = (value: string) => ({
   model: value.split('/').slice(1).join('/'),
 });
 
-export function loadServerEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
+export function loadServerEnv(
+  source: Record<string, string | undefined> = process.env,
+  options: ServerEnvOptions = {},
+): ServerEnv {
   const input: Record<string, string> = {};
   for (const variable of Object.keys(schema.shape)) {
     const value = source[variable];
@@ -239,7 +281,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
   if (!result.success) {
     for (const issue of result.error.issues) report(String(issue.path[0]) as Variable);
   }
-  for (const variable of crossVariableProblems(input)) report(variable);
+  for (const variable of crossVariableProblems(input, options)) report(variable);
   if (!result.success || issues.length > 0) throw new EnvValidationError(issues);
 
   const env = result.data;
@@ -258,6 +300,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     aiMonthlyHardLimitUsd: env.AI_MONTHLY_HARD_LIMIT_USD,
     ...(env.GEMINI_API_KEY ? { geminiApiKey: env.GEMINI_API_KEY } : {}),
     ...(env.KEY_ENCRYPTION_KEY ? { keyEncryptionKey: env.KEY_ENCRYPTION_KEY } : {}),
+    keyEncryptionKeysPrevious: env.KEY_ENCRYPTION_KEY_PREVIOUS ?? [],
     aiProvider: env.AI_PROVIDER,
     aiUserDailyLimitUsd: env.AI_USER_DAILY_LIMIT_USD,
     aiChatDailyMessages: env.AI_CHAT_DAILY_MESSAGES,
