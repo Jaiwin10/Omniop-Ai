@@ -11,5 +11,6 @@ export * from './privacy';
 export * from './projects';
 export * from './prooflab';
 export * from './registry';
+export * from './suspensions';
 export * from './watches';
 export * from './workspaces';
