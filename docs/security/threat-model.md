@@ -23,6 +23,7 @@ Living document: each slice that adds an entry point or stores new data updates 
 | `/v1/projects/*` | Signed-in people | Project intake (one guarded model call), briefs, answers; scoped to the session's workspace |
 | `/v1/models/*` | Signed-in people | Read-only registry facts |
 | `/v1/prooflab/*`, `/v1/projects/:id/prooflab/*` | Signed-in people | Keys (write-only), examples and runs; scoped to the session's workspace |
+| `/v1/projects/:id/watch*` | Signed-in people | Stack Watch; scoped to the session's workspace; reads public catalog facts only |
 | `/v1/chat/*` | Signed-in people | Conversations and streaming replies; always scoped to the session's workspace |
 | `/v1/admin/*` | Admins (from `ADMIN_EMAILS`) | Waitlist, invites, registry, AI spend and the pause switch |
 | `/v1/dev/mailbox` | Development and tests only | Not registered in production |

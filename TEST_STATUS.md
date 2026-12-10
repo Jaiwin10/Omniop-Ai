@@ -2,6 +2,27 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 10 · Stack Watch (2026-12-10): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 429 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including `@omniop/watch`) |
+| Unit and component tests | `pnpm test` | **405/405 pass**, 3 skipped (opt-in live tests), with 8 detector and impact tests, 2 worker job tests and 3 Stack Watch interface tests |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **142/142 pass** (checker against real registry runs, the Stack Watch API, export and schema checks for `watches` and `watch_alerts`) |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **61/61 pass**; the project journey watches an option, checks it and sees that nothing affects it; axe clean |
+| Production builds | `pnpm build` | Pass: API 290.1 KB, worker 104.3 KB, web |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the two moderate advisories are unchanged (KI-26, KI-57) |
+| CI (GitHub Actions) | workflow `ci` | Recorded at merge below |
+
+### What the tests prove
+- **Detector (golden):** no change, the same price written differently, price up and down per price, a price that can no longer be confirmed, retiring within 90 days (not later), retired, deprecated, removed; stable keys; cost before and after exact (USD 32 → 42 in the golden case), unknown when a price is unknown; conventional parts left out.
+- **Checker (real registry runs):** a new catalog run that raises the watched model's price and an unwatched model's price raises exactly one alert, for the watched model; checking twice still gives one; the price going back resolves it; keeping the new prices re-baselines so the change is not raised again.
+- **API:** watch an option, check now, a doubled price shows the part it affects, that it still works, today's pick and a higher cost; keep closes the alert; a retired model "no longer works" and today's pick is a different model or none; other workspaces get 404; stop watching.
+- **Worker:** re-checks after an ingest that brought new data, logging counts only; skips it when every source failed.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: the stored option record has no graph (it lives in its own tables), so watches read it without one; the "today's rule still picks this model" comparison compared a model key with a display name (now names only). Process note: the API test was written before the routes but not run red in between (ledger ruling). No model calls; no AI spend in this slice.
+
 ## Slice 9 · ProofLab (2026-12-03): passing
 | Check | Command | Result |
 |---|---|---|
