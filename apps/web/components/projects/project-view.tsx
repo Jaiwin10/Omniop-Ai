@@ -6,6 +6,7 @@ import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
 import { UnitEconomics } from '../economics/simulator';
+import { BuildHandoff } from '../handoff/handoff';
 import { ProofLab } from '../prooflab/section';
 import { StackWatch } from '../watch/watch';
 import { BriefView } from './brief-view';
@@ -121,6 +122,15 @@ export function ProjectPage({ id }: { id: string }) {
           </h2>
           <p className="mb-4 text-muted text-sm">{en.prooflab.lede}</p>
           <ProofLab projectId={view.project.id} view={blueprint} />
+        </section>
+      ) : null}
+      {blueprint ? (
+        <section aria-labelledby="project-handoff" className={card}>
+          <h2 id="project-handoff" className="font-medium text-lg">
+            {en.handoff.title}
+          </h2>
+          <p className="mb-4 text-muted text-sm">{en.handoff.lede}</p>
+          <BuildHandoff projectId={view.project.id} view={blueprint} />
         </section>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">

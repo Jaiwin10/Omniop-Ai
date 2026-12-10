@@ -72,6 +72,7 @@ const records: ExportRecords = {
           proofSet: null,
           proofRuns: [],
           watch: null,
+          handoffs: [],
           architectures: [],
         },
       ],
