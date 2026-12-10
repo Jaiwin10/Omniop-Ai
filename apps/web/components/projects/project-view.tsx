@@ -7,6 +7,7 @@ import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
 import { UnitEconomics } from '../economics/simulator';
 import { ProofLab } from '../prooflab/section';
+import { StackWatch } from '../watch/watch';
 import { BriefView } from './brief-view';
 import { ComponentsList } from './components-list';
 import { Questions } from './questions';
@@ -95,6 +96,15 @@ export function ProjectPage({ id }: { id: string }) {
           onView={setBlueprint}
         />
       </section>
+      {blueprint ? (
+        <section aria-labelledby="project-watch" className={card}>
+          <h2 id="project-watch" className="font-medium text-lg">
+            {en.watch.title}
+          </h2>
+          <p className="mb-4 text-muted text-sm">{en.watch.lede}</p>
+          <StackWatch projectId={view.project.id} view={blueprint} />
+        </section>
+      ) : null}
       {blueprint ? (
         <section aria-labelledby="project-economics" className={card}>
           <h2 id="project-economics" className="font-medium text-lg">
