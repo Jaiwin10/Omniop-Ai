@@ -20,6 +20,8 @@ import {
   sessions,
   users,
   waitlistEntries,
+  watchAlerts,
+  watches,
   workspaceMembers,
   workspaces,
 } from '@omniop/db';
@@ -65,6 +67,7 @@ export type ExportRecords = {
       economics: unknown;
       proofSet: unknown;
       proofRuns: unknown[];
+      watch: unknown;
       architectures: {
         generation: number;
         briefVersion: number;
@@ -253,6 +256,30 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .where(inArray(proofResults.workspaceId, workspaceIds))
         .orderBy(asc(proofResults.position))
     : [];
+  const watchRows = projectRows.length
+    ? await db
+        .select({
+          id: watches.id,
+          projectId: watches.projectId,
+          architectureId: watches.architectureId,
+          baseline: watches.baseline,
+          createdAt: watches.createdAt,
+        })
+        .from(watches)
+        .where(inArray(watches.workspaceId, workspaceIds))
+    : [];
+  const alertRows = watchRows.length
+    ? await db
+        .select({
+          watchId: watchAlerts.watchId,
+          change: watchAlerts.change,
+          createdAt: watchAlerts.createdAt,
+          resolvedAt: watchAlerts.resolvedAt,
+        })
+        .from(watchAlerts)
+        .where(inArray(watchAlerts.workspaceId, workspaceIds))
+        .orderBy(asc(watchAlerts.createdAt))
+    : [];
   const keyRows = workspaceIds.length
     ? await db
         .select({
@@ -341,6 +368,22 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
             })),
           economics: economicsRows.find((e) => e.projectId === project.id)?.inputs ?? null,
           proofSet: proofSetRows.find((s) => s.projectId === project.id)?.taskSet ?? null,
+          watch: (() => {
+            const w = watchRows.find((row) => row.projectId === project.id);
+            if (!w) return null;
+            return {
+              architectureId: w.architectureId,
+              baseline: w.baseline,
+              watchedAt: w.createdAt.toISOString(),
+              alerts: alertRows
+                .filter((a) => a.watchId === w.id)
+                .map((a) => ({
+                  change: a.change,
+                  raisedAt: a.createdAt.toISOString(),
+                  resolvedAt: a.resolvedAt?.toISOString() ?? null,
+                })),
+            };
+          })(),
           proofRuns: runRows
             .filter((r) => r.projectId === project.id)
             .map(({ id, projectId: _project, createdAt, ...run }) => ({
