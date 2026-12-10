@@ -18,7 +18,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 - **Checked prices (KI-31):** a check settles only the dispute it was checked against, once, as verified with its page; a source moving afterwards leaves the dispute open; checks older than 90 days are not applied; every entry has an https official page, a date and a canonical value.
 
 ### Review
-Self-review. Found and fixed: a zod refinement threw on bad values instead of failing validation; JSON key order differs in Postgres, so a test compares objects. The DeepInfra promotional/list labels were read from page text without strike-through formatting and inferred from "% off" labels and exact arithmetic. CI not yet run on this branch at the time of writing.
+Self-review. Found and fixed: a zod refinement threw on bad values instead of failing validation; JSON key order differs in Postgres, so a test compares objects. The DeepInfra promotional/list labels were read from page text without strike-through formatting and inferred from "% off" labels and exact arithmetic. CI run 48543015462 on `2af9ddc`: success (checks, containers including the new key check, audit).
 
 ## Slice 12 · Commercial private beta (2026-12-10): passing
 | Check | Command | Result |
