@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import { fixtureSnapshot } from './fixture';
+import { buildHandoff, HANDOFF_FILES } from './index';
+
+const files = (s = fixtureSnapshot()) => new Map(buildHandoff(s).map((f) => [f.path, f.content]));
+const all = (s = fixtureSnapshot()) =>
+  buildHandoff(s)
+    .map((f) => f.content)
+    .join('\n');
+
+describe('buildHandoff', () => {
+  it('produces the full package in a fixed order', () => {
+    expect(buildHandoff(fixtureSnapshot()).map((f) => f.path)).toEqual([...HANDOFF_FILES]);
+    expect(HANDOFF_FILES).toEqual([
+      'README.md',
+      'DECISION_RECEIPT.md',
+      'PROJECT_REQUIREMENTS.md',
+      'ARCHITECTURE.md',
+      'SYSTEM_DIAGRAM.md',
+      'TECH_STACK.md',
+      'IMPLEMENTATION_PLAN.md',
+      'API_INVENTORY.md',
+      'DATABASE_DESIGN.md',
+      'COST_ASSUMPTIONS.md',
+      'TESTING_STRATEGY.md',
+      'CLAUDE.md',
+      'AGENTS.md',
+      '.cursor/rules/omniop.mdc',
+      'omniop-decision.json',
+    ]);
+  });
+
+  it('puts versions in every document and sources with dates beside prices', () => {
+    for (const [path, content] of files()) {
+      if (path.endsWith('.md'))
+        expect(content, path).toContain('requirements v3 · design 2 · handoff v1');
+    }
+    const costs = files().get('COST_ASSUMPTIONS.md') ?? '';
+    expect(costs).toContain('LiteLLM model prices');
+    expect(costs).toContain('2026-12-09');
+  });
+
+  it('names only the integrations the person named, and marks unknowns as to decide', () => {
+    const api = files().get('API_INVENTORY.md') ?? '';
+    expect(api).toContain('Zendesk');
+    expect(api).toMatch(/Zendesk[^\n]*to decide/i);
+    expect(api).toContain('@anthropic-ai/sdk');
+    const db = files().get('DATABASE_DESIGN.md') ?? '';
+    expect(db).toMatch(/Tables and fields: to decide/);
+    expect(db).toContain('sensitive');
+  });
+
+  it('a gap stays a gap, and conventional parts carry no model', () => {
+    const snapshot = fixtureSnapshot();
+    const option = snapshot.design.option;
+    const base = option.choices[2];
+    if (!base) throw new Error('the fixture needs three choices');
+    const gap = {
+      ...base,
+      componentId: 'speech',
+      componentName: 'Spoken replies',
+      capability: 'text_to_speech' as const,
+      verdict: 'ai_needed' as const,
+      kind: 'gap' as const,
+      why: 'No priced model in the registry meets this need yet.',
+    };
+    const text =
+      files({
+        ...snapshot,
+        design: { ...snapshot.design, option: { ...option, choices: [...option.choices, gap] } },
+      }).get('TECH_STACK.md') ?? '';
+    expect(text).toMatch(/Spoken replies[^\n]*No priced option yet/);
+    expect(text).toMatch(/Payments[^\n]*A payment provider/);
+  });
+
+  it('includes measured results only when ProofLab has run', () => {
+    expect(files().get('TESTING_STRATEGY.md')).toContain('Not tested on your own examples yet');
+    const tested = fixtureSnapshot({
+      proof: {
+        finishedAt: '2026-12-08T10:00:00.000Z',
+        cases: [
+          {
+            id: 'refund',
+            input: 'Can I get a refund?',
+            expected: { kind: 'contains', all: ['refund'], none: [] },
+          },
+        ],
+        summary: [
+          {
+            providerId: 'anthropic',
+            modelKey: 'claude-haiku-4-5',
+            displayName: 'Claude Haiku 4.5',
+            cases: 1,
+            passed: 1,
+            failed: 0,
+            needsReview: 0,
+            errors: 0,
+            retries: 0,
+            medianLatencyMs: 800,
+            inputTokens: 30,
+            outputTokens: 20,
+            costUsd: '0.000130000',
+            costPerSuccessUsd: '0.000130000',
+          },
+        ],
+      },
+    });
+    const testing = files(tested).get('TESTING_STRATEGY.md') ?? '';
+    expect(testing).toContain('Can I get a refund?');
+    expect(testing).toContain('1 of 1');
+    expect(files(tested).get('DECISION_RECEIPT.md')).toContain('measured');
+  });
+
+  it('tells coding agents where to read and never to commit secrets', () => {
+    for (const path of ['CLAUDE.md', 'AGENTS.md', '.cursor/rules/omniop.mdc']) {
+      const text = files().get(path) ?? '';
+      expect(text, path).toContain('PROJECT_REQUIREMENTS.md');
+      expect(text, path).toMatch(/environment variables/);
+      expect(text, path).toMatch(/never commit/i);
+      expect(text, path).toMatch(/To decide/);
+    }
+    expect(files().get('.cursor/rules/omniop.mdc')).toMatch(
+      /^---\ndescription: .+\nalwaysApply: true\n---/,
+    );
+    expect(all()).not.toMatch(/sk-[A-Za-z0-9]/);
+  });
+
+  it('the JSON is the frozen snapshot, and the output is deterministic', () => {
+    expect(JSON.parse(files().get('omniop-decision.json') ?? '{}')).toEqual(fixtureSnapshot());
+    expect(buildHandoff(fixtureSnapshot())).toEqual(buildHandoff(fixtureSnapshot()));
+    expect(all()).toMatchSnapshot();
+  });
+});
