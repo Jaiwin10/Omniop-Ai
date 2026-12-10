@@ -18,7 +18,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 - **Legal pages:** every section renders with its date and a contact; the policy keeps the account page's promises (never used for training, learning off unless turned on, logs 30 days, download everything); the terms say estimates are not advice.
 
 ### Review
-Self-review. Found and fixed: the browser tests first ran against a stale build (rebuilt; CI always builds first); the footer links were too narrow to tap on phones; Render cannot choose a Dockerfile target, so each service has its own Dockerfile; the web app's /api proxy is fixed at build time, so the API's private host name is passed as a build argument; an old test expected the sign-in methods without the new sign-up field. Not testable here: the Render images (no container engine; CI builds them) and a live Render deploy (KI-75).
+Self-review. Found and fixed: the browser tests first ran against a stale build (rebuilt; CI always builds first); the footer links were too narrow to tap on phones; Render cannot choose a Dockerfile target, so each service has its own Dockerfile; the web app's /api proxy is fixed at build time, so the API's private host name is passed as a build argument; an old test expected the sign-in methods without the new sign-up field. CI run 48650549172: success, including the Render images and the built-in API address check. Not testable here: a live Render deploy (KI-75).
 
 ## Token-limit checks (2026-12-10, branch `slice/14-token-limits`): passing locally
 | Check | Command | Result |
