@@ -1,7 +1,7 @@
 import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/config';
 import { createDatabase } from '@omniop/db';
 import { createLogger } from '@omniop/observability';
-import { ingestAll } from '@omniop/registry';
+import { applyVerifiedValues, ingestAll, VERIFIED_PRICES } from '@omniop/registry';
 import { checkWatches } from '@omniop/watch';
 import { startWorker } from './worker';
 
@@ -32,7 +32,12 @@ try {
     heartbeatCron: env.workerHeartbeatCron,
     registryCron: env.registryIngestCron,
     ingest: () => ingestAll(database.db),
-    afterIngest: () => checkWatches(database.db, new Date()),
+    afterIngest: async () => {
+      // Checked prices first (ADR-045), so Stack Watch compares settled values.
+      const verified = await applyVerifiedValues(database.db, VERIFIED_PRICES, new Date());
+      logger.info(verified, 'checked prices applied');
+      return checkWatches(database.db, new Date());
+    },
   });
 } catch (error) {
   logger.error({ err: error }, 'worker failed to start');

@@ -2,6 +2,24 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Launch readiness (2026-12-10, branch `slice/13-launch-readiness`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **440/440**, 3 skipped (opt-in live tests) |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **157/157 pass** |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **64/64 pass** |
+| Production refusal | built `node dist/server.js` with `NODE_ENV=production` and no key | Exits 1: "KEY_ENCRYPTION_KEY is required" |
+| Re-wrap command | built `node dist/rewrap-keys.js` | Refuses without a key; reports counts only with one |
+| Checked prices on a fresh ingest | `pnpm registry:ingest` (dev database, live sources, 2026-12-10) | 26 open price disputes before; **23 settled** (`apply: 23`, nothing skipped); 3 Gemini 2.5 Pro left open on purpose |
+
+### What the tests prove
+- **Status details (KI-14):** in production, readiness answers only pass or fail per check, a failing check still gives 503 without detail, and `/v1/openapi.json` is 404; admins see full details and whether the key vault is configured, never the key.
+- **Key-encryption key (KI-54):** the API cannot start in production without it (the worker can); retired keys must be valid and cannot include the current one; sealed keys record a key id (never the key); retired keys open old and pre-rotation secrets; re-wrapping keeps the ciphertext, moves every stored key, is safe to repeat, and leaves keys no known key opens untouched.
+- **Checked prices (KI-31):** a check settles only the dispute it was checked against, once, as verified with its page; a source moving afterwards leaves the dispute open; checks older than 90 days are not applied; every entry has an https official page, a date and a canonical value.
+
+### Review
+Self-review. Found and fixed: a zod refinement threw on bad values instead of failing validation; JSON key order differs in Postgres, so a test compares objects. The DeepInfra promotional/list labels were read from page text without strike-through formatting and inferred from "% off" labels and exact arithmetic. CI not yet run on this branch at the time of writing.
+
 ## Slice 12 · Commercial private beta (2026-12-10): passing
 | Check | Command | Result |
 |---|---|---|
