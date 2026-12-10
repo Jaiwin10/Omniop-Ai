@@ -14,6 +14,7 @@ type Person = {
   aiUsdThisMonth: string;
   suspended: boolean;
   isAdmin: boolean;
+  plan: string | null;
 };
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
@@ -45,17 +46,20 @@ export function PeoplePanel() {
       <table className="w-full min-w-[40rem] text-sm">
         <thead>
           <tr className="border-line border-b text-left">
-            {[t.email, t.joined, t.lastActive, t.projects, t.spend, t.status, ''].map((h) => (
-              <th key={h || 'action'} scope="col" className="py-2 pr-3 font-medium">
-                {h}
-              </th>
-            ))}
+            {[t.email, t.plan, t.joined, t.lastActive, t.projects, t.spend, t.status, ''].map(
+              (h) => (
+                <th key={h || 'action'} scope="col" className="py-2 pr-3 font-medium">
+                  {h}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
           {people.map((p) => (
             <tr key={p.id} className="border-line border-b align-middle">
               <td className="py-2 pr-3 break-all">{p.email}</td>
+              <td className="py-2 pr-3">{p.plan ?? '—'}</td>
               <td className="py-2 pr-3 whitespace-nowrap">{day.format(new Date(p.joinedAt))}</td>
               <td className="py-2 pr-3 whitespace-nowrap">
                 {p.lastActiveAt ? day.format(new Date(p.lastActiveAt)) : t.never}

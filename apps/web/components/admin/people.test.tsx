@@ -18,6 +18,7 @@ const person = (extra = {}) => ({
   aiUsdThisMonth: '0.250000000',
   suspended: false,
   isAdmin: false,
+  plan: 'Private beta',
   ...extra,
 });
 

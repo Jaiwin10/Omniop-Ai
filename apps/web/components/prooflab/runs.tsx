@@ -2,7 +2,7 @@
 
 import { type ProofRun, ProofRun as ProofRunSchema } from '@omniop/contracts';
 import { useCallback, useEffect, useState } from 'react';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
 
@@ -88,7 +88,12 @@ export function RunPanel({
       setPlan((result.body as { plan: Plan }).plan);
       return;
     }
-    setStatus(t.errors[result.code] ?? t.errors.generic ?? '');
+    setStatus(
+      (result.code === 'quota_reached' ? serverMessage(result) : null) ??
+        t.errors[result.code] ??
+        t.errors.generic ??
+        '',
+    );
   }
 
   async function review(resultId: string, humanPass: boolean) {

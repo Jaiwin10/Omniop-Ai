@@ -2,6 +2,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import type { ServerEnv } from '@omniop/config';
+import type { Plans } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
@@ -29,6 +30,7 @@ import { registerEconomicsRoutes } from './modules/economics/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerHandoffRoutes } from './modules/handoff/routes';
 import { registerMeRoutes } from './modules/me/routes';
+import { createQuotas } from './modules/plans/quotas';
 import { registerProjectRoutes } from './modules/projects/routes';
 import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
 import { createRunner } from './modules/prooflab/runner';
@@ -57,6 +59,8 @@ export type AppDeps = {
   provider?: ModelProvider | null;
   /** Adapters for people's own keys (ProofLab); defaults to the real provider SDKs. */
   byokProvider?: ByokFactory;
+  /** Plans and their limits; tests pass small ones. */
+  plans?: Plans;
 };
 
 function createInstance(logger: Logger | undefined, trustProxy: false | string[] = false) {
@@ -127,8 +131,15 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAuthRoutes(app, { auth, env: deps.env, mailer: deps.mailer, guards });
   const now = deps.now ?? (() => new Date());
   registerAccessRoutes(app, { db: deps.db, env: deps.env, mailer: deps.mailer, now });
+  const quotas = createQuotas({ db: deps.db, now, ...(deps.plans ? { plans: deps.plans } : {}) });
   registerPeopleRoutes(app, { db: deps.db, env: deps.env, now });
-  registerSystemRoutes(app, { db: deps.db, env: deps.env, now, version: deps.version });
+  registerSystemRoutes(app, {
+    db: deps.db,
+    env: deps.env,
+    now,
+    version: deps.version,
+    plans: quotas.plans,
+  });
   registerFeedbackRoutes(app, { db: deps.db, now });
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
@@ -147,7 +158,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     now,
   });
   registerAiRoutes(app, { guard });
-  registerBlueprintRoutes(app, { db: deps.db, now });
+  registerBlueprintRoutes(app, { db: deps.db, now, quotas });
   registerEconomicsRoutes(app, { db: deps.db });
   const vault = vaultFrom(deps.env.keyEncryptionKey);
   const byok = deps.byokProvider ?? providerFor;
@@ -160,14 +171,15 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     now,
     ...(deps.logger ? { logger: deps.logger } : {}),
   });
-  registerRunRoutes(app, { db: deps.db, runner, now });
+  registerRunRoutes(app, { db: deps.db, runner, now, quotas });
   registerWatchRoutes(app, { db: deps.db, now });
-  registerHandoffRoutes(app, { db: deps.db, now });
+  registerHandoffRoutes(app, { db: deps.db, now, quotas });
   registerProjectRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,
     guard,
-    model: deps.env.aiChatModel,
+    model: deps.env.aiExtractionModel,
+    quotas,
   });
   registerChatRoutes(app, {
     db: deps.db,

@@ -73,6 +73,7 @@ export {
   PrivacyUpdate,
   ViewerResponse,
 } from './me';
+export { PLANS, type Plan, type PlanId, PlanLimits, type Plans } from './plans';
 export {
   Answer,
   AnswersRequest,

@@ -2,7 +2,7 @@
 
 import { type BlueprintView, ProjectView } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
 import { UnitEconomics } from '../economics/simulator';
@@ -188,7 +188,11 @@ export function ProjectsHome() {
     });
     setBusy(false);
     if (!result.ok) {
-      setStatus(t.errors[result.code] ?? t.errors.generic ?? '');
+      setStatus(
+        result.code === 'quota_reached'
+          ? (serverMessage(result) ?? '')
+          : (t.errors[result.code] ?? t.errors.generic ?? ''),
+      );
       return;
     }
     window.location.assign(`/projects/${result.data.project.id}`);
