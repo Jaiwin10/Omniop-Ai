@@ -6,4 +6,5 @@ export {
   type MailTag,
   MailUnavailableError,
 } from './mailer';
+export { createResendMailer, MailSendError, type ResendClient } from './resend';
 export { inviteEmail, signInCodeEmail, waitlistConfirmationEmail } from './templates';

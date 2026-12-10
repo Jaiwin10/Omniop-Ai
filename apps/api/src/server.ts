@@ -1,6 +1,11 @@
 import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/config';
 import { createDatabase } from '@omniop/db';
-import { createDevMailbox, createDisabledMailer } from '@omniop/mail';
+import {
+  createDevMailbox,
+  createDisabledMailer,
+  createResendMailer,
+  type Mailer,
+} from '@omniop/mail';
 import { createLogger } from '@omniop/observability';
 import { createFakeProvider, createGeminiProvider, type ModelProvider } from '@omniop/providers';
 import packageJson from '../package.json' with { type: 'json' };
@@ -23,6 +28,14 @@ function loadEnvOrExit(): ServerEnv {
 }
 
 const env = loadEnvOrExit();
+
+function mailerFor(config: ServerEnv): Mailer {
+  if (config.mailTransport === 'dev') return createDevMailbox();
+  if (config.mailTransport === 'resend' && config.resend) {
+    return createResendMailer({ apiKey: config.resend.apiKey, from: config.resend.from });
+  }
+  return createDisabledMailer();
+}
 const logger = createLogger({ name: 'api', level: env.logLevel });
 const database = createDatabase(env.databaseUrl, {
   onPoolError: (error) => logger.error({ err: error }, 'database pool error'),
@@ -50,7 +63,7 @@ const app = await buildApp({
   readinessChecks: databaseReadinessChecks(database.pool),
   db: database.db,
   // Configuration guarantees `dev` never reaches production.
-  mailer: env.mailTransport === 'dev' ? createDevMailbox() : createDisabledMailer(),
+  mailer: mailerFor(env),
   provider: chatProvider(),
   // People's own keys run on the real SDKs; development and tests use an echoing fake.
   ...(env.aiProvider === 'fake'
