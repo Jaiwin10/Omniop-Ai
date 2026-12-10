@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
-/** Outcome of one dependency check (database, extension, queue…). `detail` never carries raw errors. */
+/**
+ * Outcome of one dependency check (database, extension, queue…). `detail` never carries raw errors.
+ * In production the public readiness answer carries only `status` (KI-14).
+ */
 export const CheckResult = z.object({
   status: z.enum(['pass', 'fail']),
-  latencyMs: z.number().nonnegative(),
+  latencyMs: z.number().nonnegative().optional(),
   detail: z.string().optional(),
 });
 export type CheckResult = z.infer<typeof CheckResult>;
