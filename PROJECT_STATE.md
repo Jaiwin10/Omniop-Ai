@@ -17,7 +17,8 @@ _Last updated: 2026-12-03_
 - **Slice 8 (Unit Economics) complete:** each option shows its monthly running cost, revenue and margin at 100, 1,000, 10,000 and 100,000 people, and where it breaks even, from the person's own price, paying share, payment fees and hosting (never guessed); what-ifs for twice the usage, AI price changes and cache reuse recalculate instantly with exact maths (ADR-039, KI-50–51).
 - **Slice 9 (ProofLab) complete:** people add their own Google, Anthropic or OpenAI key (checked, encrypted, never shown again), save up to 20 private examples with how to check each answer, and run the models from their options (or any runnable priced model) under strict caps with cost confirmation; Omniop measures what passed, how fast, tokens and **cost per correct answer**, and people can override each verdict (ADR-040, KI-52–57). Checked live on Gemini.
 - **Slice 10 (Stack Watch) complete:** a project watches one architecture option; after every daily catalog update (or "Check now") Omniop compares only that option's models with what was saved and explains each change that touches it (price up or down, price unconfirmed, retiring, retired, removed) with the parts affected, whether it still works, monthly cost at saved and today's prices, and what the same rule picks today; people keep the new prices or design again; unrelated changes raise nothing (ADR-041, KI-58–61).
-- **Next: Slice 11 (Build Handoff):** a coding-agent-ready package from an approved option (architecture, requirements, stack, plan, diagram, cost assumptions, testing strategy).
+- **Slice 11 (Build Handoff) complete:** approving an option creates a numbered, unchangeable package for developers and AI coding tools: a plain-language Decision Receipt, requirements, architecture, a Mermaid diagram, tech stack, implementation plan, API inventory, data design, cost assumptions with sourced evidence, testing strategy, and instructions for Claude Code, Codex and Cursor. It downloads as a zip or JSON, with a printable receipt (save as PDF). Nothing is invented: unknowns are marked "To decide" (ADR-042, KI-62–65).
+- **Next: Slice 12 (Commercial private beta):** security hardening, observability, admin tools, onboarding, feedback, quotas, staging preparation and billing foundations; every paid service needs the founder's approval with costs shown first.
 - **Before real ProofLab use:** set `KEY_ENCRYPTION_KEY` in production; ideally run the opt-in live test with Anthropic and OpenAI keys you approve (KI-56).
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
@@ -37,7 +38,7 @@ _Last updated: 2026-12-03_
 | 8 | Unit Economics | **Done** (2026-12-03) |
 | 9 | ProofLab | **Done** (2026-12-03) |
 | 10 | Stack Watch | **Done** (2026-12-10) |
-| 11 | Build Handoff | Not started |
+| 11 | Build Handoff | **Done** (2026-12-10) |
 | 12 | Commercial private beta | Not started |
 
 ## What exists now
@@ -55,6 +56,7 @@ _Last updated: 2026-12-03_
 - Unit economics (Slice 8): `@omniop/economics` (exact costs, margins, break-even, what-ifs); `project_economics` per project; `/v1/projects/:id/economics`; the "Running costs and margins" section on project pages.
 - ProofLab (Slice 9): key vault (envelope encryption), Anthropic and OpenAI adapters, `@omniop/prooflab` (checks, run planning, summaries), keys, examples and runs APIs with a bounded in-process runner, and the "Test on your own examples" section.
 - Stack Watch (Slice 10): `@omniop/watch` (change detection, cost impact, watched options and alerts), catalog facts per offering, the worker re-check after each ingest, `/v1/projects/:id/watch`, and the "Watch for changes" section.
+- Build Handoff (Slice 11): `@omniop/handoff` (deterministic documents from a frozen snapshot), `handoffs` versions, `/v1/projects/:id/handoffs` with zip and JSON downloads, the "Hand off to build" section and the printable receipt page.
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments

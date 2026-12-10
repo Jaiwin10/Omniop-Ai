@@ -7,6 +7,7 @@ import {
   conversations,
   type Database,
   drafts,
+  handoffs,
   invites,
   messageFeedback,
   messages,
@@ -68,6 +69,7 @@ export type ExportRecords = {
       proofSet: unknown;
       proofRuns: unknown[];
       watch: unknown;
+      handoffs: unknown[];
       architectures: {
         generation: number;
         briefVersion: number;
@@ -280,6 +282,17 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .where(inArray(watchAlerts.workspaceId, workspaceIds))
         .orderBy(asc(watchAlerts.createdAt))
     : [];
+  const handoffRows = projectRows.length
+    ? await db
+        .select({
+          projectId: handoffs.projectId,
+          version: handoffs.version,
+          snapshot: handoffs.snapshot,
+        })
+        .from(handoffs)
+        .where(inArray(handoffs.workspaceId, workspaceIds))
+        .orderBy(asc(handoffs.version))
+    : [];
   const keyRows = workspaceIds.length
     ? await db
         .select({
@@ -368,6 +381,9 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
             })),
           economics: economicsRows.find((e) => e.projectId === project.id)?.inputs ?? null,
           proofSet: proofSetRows.find((s) => s.projectId === project.id)?.taskSet ?? null,
+          handoffs: handoffRows
+            .filter((h) => h.projectId === project.id)
+            .map(({ projectId: _p, ...h }) => h),
           watch: (() => {
             const w = watchRows.find((row) => row.projectId === project.id);
             if (!w) return null;

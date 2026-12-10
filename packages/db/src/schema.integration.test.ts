@@ -83,6 +83,7 @@ describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test databas
       'proof_results',
       'watches',
       'watch_alerts',
+      'handoffs',
     ]) {
       expect(isScoped(chat), chat).toBe(true);
     }

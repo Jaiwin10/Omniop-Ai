@@ -56,6 +56,12 @@ export {
   ModelSummary,
 } from './explorer';
 export { DeleteAccountRequest, ExportDocument } from './export';
+export {
+  HandoffFile,
+  HandoffSnapshot,
+  HandoffSummary,
+  HandoffView,
+} from './handoff';
 export { CheckResult, LivenessResponse, ReadinessResponse } from './health';
 export {
   DRAFT_MAX_LENGTH,

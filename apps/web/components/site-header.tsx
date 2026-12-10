@@ -5,7 +5,7 @@ import { ThemeToggle } from './theme-toggle';
 
 export function SiteHeader() {
   return (
-    <header className="enter-down flex items-center justify-between px-5 pt-4 pb-2 sm:px-10 sm:pt-6 short:sm:pt-4">
+    <header className="enter-down flex print:hidden items-center justify-between px-5 pt-4 pb-2 sm:px-10 sm:pt-6 short:sm:pt-4">
       <a
         href="/"
         aria-label={en.a11y.home}

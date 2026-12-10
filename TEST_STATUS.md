@@ -2,6 +2,26 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Slice 11 · Build Handoff (2026-12-10): passing
+| Check | Command | Result |
+|---|---|---|
+| Lint & format | `pnpm lint` | Pass (Biome, 446 files) |
+| Typecheck | `pnpm typecheck` | Pass (all packages, including `@omniop/handoff`) |
+| Unit and component tests | `pnpm test` | **415/415 pass**, 3 skipped (opt-in live tests), with 7 generator tests (one full snapshot) and 3 interface tests |
+| Integration tests | `DATABASE_URL=<omniop_test> pnpm test:integration` | **143/143 pass** (approve, immutable versions, zip and JSON, no secrets, workspace scoping, export, schema check for `handoffs`) |
+| End-to-end | `DATABASE_URL=<omniop_test> pnpm test:e2e` | **61/61 pass**; the project journey approves an option, reads the receipt, downloads the zip and opens the printable receipt; axe clean |
+| Production builds | `pnpm build` | Pass: API 335.1 KB, worker 107.3 KB, web with `/projects/[id]/handoff/[handoffId]` |
+| Dependency audit | `pnpm audit --prod --audit-level high` | Pass: no high or critical; the two moderate advisories are unchanged (KI-26, KI-57) |
+| CI (GitHub Actions) | workflow `ci` | **Success** on `9b86e6f`, the whole slice (run 48484510001, both jobs) |
+
+### What the tests prove
+- **Generator:** 15 files in a fixed order; every document carries requirements, design and handoff versions; prices appear with their sources and dates; only integrations the person named appear, each "to decide"; tables and fields are "to decide"; a gap stays a gap and conventional parts carry no model; measured results appear only after a ProofLab run; agent files point to the documents, require keys from environment variables, forbid committing secrets and forbid guessing "To decide" items; the JSON equals the snapshot; output is deterministic (snapshot).
+- **API:** drafts are refused; approving creates version 1; later edits leave it unchanged and approving again makes version 2 with the new requirements version; the zip holds every file in one folder and matches the preview; the JSON carries the snapshot; a workspace key never appears in any output; other workspaces get 404.
+- **Web:** approve, see the version line, the files and the download links; Markdown renders as elements (a `<script>` in a cell stays text); the receipt page prints.
+
+### Review
+Self-review (no independent reviewer). Found and fixed: the file preview was a scrolling box without keyboard access (axe; now part of the page flow); the receipt said "the rule below" for a rule above it; an approver without a name appeared as "A workspace member" (now their email); list keys now come from parsing, not array positions. Process note: the API test was written before the routes but not run red in between (ledger ruling). No model calls; no AI spend in this slice.
+
 ## Slice 10 · Stack Watch (2026-12-10): passing
 | Check | Command | Result |
 |---|---|---|
