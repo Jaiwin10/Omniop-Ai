@@ -50,8 +50,10 @@ export { applyRun, ensureSource, type RunSummary, recordFailedRun } from './stor
 export {
   applyVerifiedValues,
   planVerification,
+  VERIFIED_LIMITS,
   VERIFIED_MAX_AGE_DAYS,
   VERIFIED_PRICES,
+  VERIFIED_VALUES,
   type VerificationReport,
   type VerifiedValue,
 } from './verified';

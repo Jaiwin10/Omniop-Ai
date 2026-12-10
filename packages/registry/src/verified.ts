@@ -2,7 +2,7 @@ import { type Database, registryDisputes, registryOfferings } from '@omniop/db';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SourceValue } from './disputes';
-import { PRICE_FIELDS } from './fields';
+import { INTEGER_FIELDS, PRICE_FIELDS } from './fields';
 import { canonicalValue, resolveDispute } from './read';
 
 /**
@@ -15,7 +15,7 @@ export const VerifiedValueSchema = z
   .object({
     provider: z.string().min(1),
     model: z.string().min(1),
-    field: z.enum(PRICE_FIELDS as [string, ...string[]]),
+    field: z.enum([...PRICE_FIELDS, ...INTEGER_FIELDS] as [string, ...string[]]),
     value: z.string().regex(/^\d+(\.\d+)?$/),
     evidenceUrl: z.url({ protocol: /^https$/ }),
     checkedAt: z.iso.date(),
@@ -222,3 +222,52 @@ export const VERIFIED_PRICES: readonly VerifiedValue[] = [
     sourcesSeen: seen('0.165', '0.17'),
   },
 ];
+
+const GOOGLE_MODEL = (model: string) => `https://aistudio.google.com/docs/models/${model}`;
+const GEMINI_4_NOTE =
+  'Default limit for a normal request; the page says up to 1,048,576 with long decode, a separate mode.';
+const google = (model: string, value: string, note: string, sourcesSeen: SourceValue[]) => ({
+  provider: 'google',
+  model,
+  field: 'max_output_tokens',
+  value,
+  evidenceUrl: GOOGLE_MODEL(model),
+  checkedAt: '2026-12-10',
+  note,
+  sourcesSeen,
+});
+
+/**
+ * Token limits checked on 2026-12-10. Most providers state only the total context, not the
+ * output or input limit, so most token-limit disputes have no official answer and stay open (KI-73).
+ */
+export const VERIFIED_LIMITS: readonly VerifiedValue[] = [
+  google(
+    'gemini-3.5-live-translate-preview',
+    '65536',
+    'Output token limit as stated on the model page.',
+    seen('65536', '16384'),
+  ),
+  google(
+    'gemini-4-argon',
+    '65536',
+    `${GEMINI_4_NOTE} Deprecated on the page.`,
+    seen('1048576', '32768'),
+  ),
+  google('gemini-4-carbon', '65536', GEMINI_4_NOTE, seen('1048576', '32768')),
+  google('gemini-4-hydrogen', '65536', GEMINI_4_NOTE, seen('1048576', '65536')),
+  google('gemini-4-neon', '65536', GEMINI_4_NOTE, seen('1048576', '65536')),
+  {
+    provider: 'cerebras',
+    model: 'qwen-3.8-27b',
+    field: 'max_output_tokens',
+    value: '40960',
+    evidenceUrl: 'https://inference-docs.cerebras.ai/models/qwen-3.8-27b',
+    checkedAt: '2026-12-10',
+    note: 'Paid tiers; the free trial is limited to 32,768.',
+    sourcesSeen: seen('32768', '40960'),
+  },
+];
+
+/** Everything applied after each ingestion. */
+export const VERIFIED_VALUES: readonly VerifiedValue[] = [...VERIFIED_PRICES, ...VERIFIED_LIMITS];

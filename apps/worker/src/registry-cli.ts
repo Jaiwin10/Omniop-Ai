@@ -10,7 +10,7 @@ import {
   CATALOG_SOURCES,
   fetchSourceJson,
   ingestAll,
-  VERIFIED_PRICES,
+  VERIFIED_VALUES,
 } from '@omniop/registry';
 
 const args = process.argv.slice(2);
@@ -57,8 +57,8 @@ try {
   }
   // Settle the disputes that were checked on official pages (ADR-045); counts only.
   logger.info(
-    await applyVerifiedValues(database.db, VERIFIED_PRICES, new Date()),
-    'checked prices applied',
+    await applyVerifiedValues(database.db, VERIFIED_VALUES, new Date()),
+    'checked values applied',
   );
   process.exitCode = outcomes.every((outcome) => outcome.status === 'succeeded') ? 0 : 1;
 } finally {

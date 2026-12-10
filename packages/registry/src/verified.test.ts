@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PRICE_FIELDS } from './fields';
+import { INTEGER_FIELDS, PRICE_FIELDS } from './fields';
 import {
   planVerification,
+  VERIFIED_LIMITS,
   VERIFIED_PRICES,
+  VERIFIED_VALUES,
   type VerifiedValue,
   VerifiedValueSchema,
 } from './verified';
@@ -58,14 +60,24 @@ describe('planVerification', () => {
 describe('the verified prices list', () => {
   it('has a valid, https-sourced, dated entry for each price at most once', () => {
     const keys = new Set<string>();
-    for (const item of VERIFIED_PRICES) {
+    for (const item of VERIFIED_PRICES) expect(PRICE_FIELDS).toContain(item.field);
+    for (const item of VERIFIED_LIMITS) expect(INTEGER_FIELDS).toContain(item.field);
+    expect(VERIFIED_VALUES).toEqual([...VERIFIED_PRICES, ...VERIFIED_LIMITS]);
+    for (const item of VERIFIED_VALUES) {
       expect(VerifiedValueSchema.parse(item)).toEqual(item);
-      expect(PRICE_FIELDS).toContain(item.field);
       const key = `${item.provider}/${item.model}/${item.field}`;
       expect(keys.has(key)).toBe(false);
       keys.add(key);
     }
     expect(VERIFIED_PRICES.length).toBeGreaterThan(0);
+    expect(VERIFIED_LIMITS.length).toBeGreaterThan(0);
+  });
+
+  it('accepts token limits only as whole numbers', () => {
+    const limit = { ...entry, field: 'max_output_tokens', value: '65536' };
+    expect(VerifiedValueSchema.safeParse(limit).success).toBe(true);
+    expect(VerifiedValueSchema.safeParse({ ...limit, value: '65536.5' }).success).toBe(false);
+    expect(VerifiedValueSchema.safeParse({ ...entry, field: 'status' }).success).toBe(false);
   });
 
   it('refuses an entry without an https official page or with an unusable value', () => {
