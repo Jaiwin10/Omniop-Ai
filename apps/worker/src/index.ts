@@ -1,7 +1,7 @@
 import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/config';
 import { createDatabase } from '@omniop/db';
 import { createLogger } from '@omniop/observability';
-import { applyVerifiedValues, ingestAll, VERIFIED_PRICES } from '@omniop/registry';
+import { applyVerifiedValues, ingestAll, VERIFIED_VALUES } from '@omniop/registry';
 import { checkWatches } from '@omniop/watch';
 import { startWorker } from './worker';
 
@@ -34,8 +34,8 @@ try {
     ingest: () => ingestAll(database.db),
     afterIngest: async () => {
       // Checked prices first (ADR-045), so Stack Watch compares settled values.
-      const verified = await applyVerifiedValues(database.db, VERIFIED_PRICES, new Date());
-      logger.info(verified, 'checked prices applied');
+      const verified = await applyVerifiedValues(database.db, VERIFIED_VALUES, new Date());
+      logger.info(verified, 'checked values applied');
       return checkWatches(database.db, new Date());
     },
   });

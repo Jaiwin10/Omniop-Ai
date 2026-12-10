@@ -23,7 +23,7 @@ _Last updated: 2026-12-03_
 - **Launch readiness (branch `slice/13-launch-readiness`, 2026-12-10):** technical status details are private in production (KI-14); the API will not start in production without `KEY_ENCRYPTION_KEY`, which can now be rotated (`pnpm vault:rewrap`, KI-54, ADR-044); 23 disputed prices were checked on official pages and settle automatically after every ingest (ADR-045). Ideally run the opt-in live ProofLab test with Anthropic and OpenAI keys you approve (KI-56).
 - **Founder track (not blocking engineering):** the validation programme (10–15 interviews, 5 real project analyses, 3 small teams); Omniop cannot do the outreach itself.
 - **Founder actions before real sign-ins** (none urgent, nothing paid yet): choose an email provider (cost estimate first, KI-22); optionally create Google and GitHub OAuth apps (free, KI-24); see "Accounts in production" in `DEPLOYMENT_GUIDE.md`.
-- **Admin work waiting:** prices are done except Gemini 2.5 Pro, left disputed on purpose (KI-71); 140 token-limit disputes still need checking (KI-31).
+- **Admin work waiting:** prices are done except Gemini 2.5 Pro, left disputed on purpose (KI-71); 6 token limits were settled from official pages; 134 have no official figure and stay disputed (KI-73).
 
 ## Slice status
 | # | Slice | Status |

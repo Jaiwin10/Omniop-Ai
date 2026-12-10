@@ -2,6 +2,15 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Token-limit checks (2026-12-10, branch `slice/14-token-limits`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **441/441**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **157/157 pass** |
+| Fresh ingest with checked values | `pnpm registry:ingest` (dev database, live sources) | `apply: 6` token limits, `no_open_dispute: 23` (prices already settled); 126 output-limit and 8 input-limit disputes remain, none with an official figure (KI-73) |
+
+Pages read on 2026-12-10: Google AI Studio model pages (7), OpenAI model pages (5), Grok docs (4), Mistral docs (6), Perplexity docs (3), Cerebras docs (2), Together serverless list and 3 model pages, Fireworks model pages (10) and serverless docs (4), DeepInfra model pages (26) and docs. Only explicit, model-specific figures were used; recommendations, defaults and upstream model-card text were not.
+
 ## Launch readiness (2026-12-10, branch `slice/13-launch-readiness`): passing locally
 | Check | Command | Result |
 |---|---|---|
