@@ -71,6 +71,7 @@ export function registerAuthRoutes(
       email: mailer.available,
       google: Boolean(env.oauth.google),
       github: Boolean(env.oauth.github),
+      signup: env.signupMode,
     }),
   );
 

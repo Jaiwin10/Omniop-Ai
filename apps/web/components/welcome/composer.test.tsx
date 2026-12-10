@@ -33,6 +33,10 @@ describe('Composer', () => {
     render(<Composer />);
     await userEvent.type(prompt(), 'A booking app for yoga studios{Enter}');
     expect(screen.getByRole('status')).toHaveTextContent(en.welcome.pending.plan);
+    expect(screen.getByRole('link', { name: en.welcome.signInToContinue })).toHaveAttribute(
+      'href',
+      '/sign-in',
+    );
     expect(prompt()).toHaveValue('A booking app for yoga studios');
     expect(window.localStorage.getItem('omniop-draft')).toBe('A booking app for yoga studios');
   });

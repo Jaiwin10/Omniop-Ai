@@ -42,4 +42,16 @@ describe('decideEligibility', () => {
       false,
     );
   });
+
+  it('lets anyone in when sign-up is open', () => {
+    expect(
+      decideEligibility({
+        email: 'new@example.com',
+        adminEmails: [],
+        invites: [],
+        now,
+        open: true,
+      }),
+    ).toBe(true);
+  });
 });
