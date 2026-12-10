@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@omniop/contracts": "workspace:*",
-    "@omniop/spend": "workspace:*"
+    "@omniop/db": "workspace:*",
+    "@omniop/registry": "workspace:*",
+    "@omniop/spend": "workspace:*",
+    "drizzle-orm": "catalog:"
   }
 }
