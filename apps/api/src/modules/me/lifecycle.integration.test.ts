@@ -108,6 +108,7 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       proofSet: null,
       proofRuns: [],
       watch: null,
+      handoffs: [],
       architectures: [],
     });
     expect(document.privacy.history).toHaveLength(1);

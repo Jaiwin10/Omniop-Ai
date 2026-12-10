@@ -67,6 +67,8 @@ export const ExportDocument = z.object({
           proofRuns: z.array(z.unknown()),
           /** The watched option's saved facts and the changes raised for it. */
           watch: z.unknown().nullable(),
+          /** Approved handoff versions (their frozen decision data). */
+          handoffs: z.array(z.unknown()),
           architectures: z.array(
             z.object({
               generation: z.number().int(),
