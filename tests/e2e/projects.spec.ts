@@ -74,6 +74,21 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   expect(
     designed.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
+  // Stack Watch: watch an option; with an unchanged catalog nothing affects it.
+  const watchPanel = page.getByRole('region', { name: 'Watch for changes' });
+  await watchPanel.getByRole('button', { name: 'Watch this option' }).click();
+  await expect(watchPanel.getByText('No changes affect this option.')).toBeVisible();
+  await watchPanel.getByRole('button', { name: 'Check now' }).click();
+  await expect(watchPanel.getByText(/Last checked/)).toBeVisible();
+  await expect(watchPanel.getByText('No changes affect this option.')).toBeVisible();
+  const watchAxe = await new AxeBuilder({ page })
+    .include('#project-watch ~ *')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(
+    watchAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+
   // Unit economics: the person's own price and hosting; break-even recalculates as they type.
   const money = page.getByRole('region', { name: 'Running costs and margins' });
   await money.getByLabel('Price per paying customer each month (USD)').fill('15');
@@ -124,6 +139,7 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await options.screenshot({ path: 'test-results/blueprint-phone.png' });
   await money.screenshot({ path: 'test-results/economics-phone.png' });
+  await watchPanel.screenshot({ path: 'test-results/watch-phone.png' });
   await lab.screenshot({ path: 'test-results/prooflab-phone.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.setViewportSize({ width: 1280, height: 800 });

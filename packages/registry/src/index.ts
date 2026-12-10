@@ -12,6 +12,7 @@ export { normalizeDecimal, perTokenToPerMillion } from './decimal';
 export { diffObservations } from './diff';
 export { PRICE_TOLERANCE, valuesDisagree } from './disputes';
 export { exploreModels, modelDetail } from './explore';
+export { factsFor } from './facts';
 export { type FetchFailure, fetchSourceJson, SourceFetchError } from './fetch';
 export {
   asDate,

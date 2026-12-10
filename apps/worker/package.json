@@ -16,6 +16,7 @@
     "@omniop/db": "workspace:*",
     "@omniop/observability": "workspace:*",
     "@omniop/registry": "workspace:*",
+    "@omniop/watch": "workspace:*",
     "drizzle-orm": "catalog:",
     "pg": "catalog:",
     "pg-boss": "12.40.1",

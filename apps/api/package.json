@@ -26,6 +26,7 @@
     "@omniop/providers": "workspace:*",
     "@omniop/registry": "workspace:*",
     "@omniop/spend": "workspace:*",
+    "@omniop/watch": "workspace:*",
     "better-auth": "1.7.25",
     "drizzle-orm": "catalog:",
     "fastify": "5.12.8",
