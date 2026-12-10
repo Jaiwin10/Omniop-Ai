@@ -518,6 +518,57 @@ export const en = {
       } as Record<string, string>,
     },
   },
+  watch: {
+    title: 'Watch for changes',
+    lede: 'Omniop re-checks the models of one option every day and tells you only about changes that affect it: prices, availability and what they do to your cost.',
+    choose: 'Option to watch',
+    start: 'Watch this option',
+    watching: (title: string, since: string) => `Watching "${title}" since ${since}.`,
+    checked: (when: string) => `Last checked ${when}.`,
+    notChecked: 'Not checked yet; this happens after the next daily catalog update, or now.',
+    check: 'Check now',
+    keep: 'Keep the new prices',
+    stop: 'Stop watching',
+    noChanges: 'No changes affect this option.',
+    cost: (before: string, after: string) =>
+      `Monthly AI cost: ${before} at the saved prices, ${after} at today's.`,
+    costUnknown: (before: string) =>
+      `Monthly AI cost: ${before} at the saved prices; today's cannot be estimated because a price is unknown.`,
+    describe: (c: {
+      kind: string;
+      displayName: string;
+      field?: string | undefined;
+      before?: string | null | undefined;
+      after?: string | null | undefined;
+    }) => {
+      const which = c.field === 'output' ? 'output' : 'input';
+      switch (c.kind) {
+        case 'price_up':
+          return `${c.displayName}: the ${which} price went up from USD ${c.before} to USD ${c.after} per million tokens.`;
+        case 'price_down':
+          return `${c.displayName}: the ${which} price went down from USD ${c.before} to USD ${c.after} per million tokens.`;
+        case 'price_unconfirmed':
+          return `${c.displayName}: the ${which} price can no longer be confirmed (sources disagree or it was removed).`;
+        case 'retiring':
+          return `${c.displayName} is set to retire on ${c.after}.`;
+        case 'retired':
+          return `${c.displayName} has been retired.`;
+        default:
+          return `${c.displayName} is no longer in the catalog.`;
+      }
+    },
+    affects: (parts: string[]) => `Affects: ${parts.join(', ')}.`,
+    stillWorks: 'Still works: yes.',
+    stopsWorking: 'Still works: no. Plan a replacement.',
+    todayPick: (model: string, cost: string) =>
+      `Today the same rule would pick ${model} (${cost} a month).`,
+    todaySame: 'Today the same rule still picks this model.',
+    todayNone: 'No priced model meets this need today.',
+    tryInProofLab: 'Test the alternative on your examples',
+    redesign: 'To compare every option again, use "Design architecture options" above.',
+    earlier: 'Earlier changes',
+    errors: { generic: "That didn't work. Please try again." } as Record<string, string>,
+  },
   models: {
     title: 'Models',
     navLink: 'Models',

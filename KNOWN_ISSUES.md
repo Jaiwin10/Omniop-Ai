@@ -59,4 +59,8 @@
 | KI-55 | ProofLab runs live in the API process | A restart interrupts a run (marked interrupted, spend kept); several API instances could each run one run per workspace | Move runs to the worker queue before running several API instances |
 | KI-56 | Live ProofLab checks cover Gemini only | The Anthropic and OpenAI adapters are tested against their SDK shapes, not live | Run the opt-in live test with founder-approved keys before the beta |
 | KI-57 | `pnpm audit` reports a moderate advisory in `@stablelib/ed25519` (signature malleability), reached through `@anthropic-ai/sdk` → `standardwebhooks` | Only the SDK's webhook-verification helper uses it; Omniop never verifies webhooks, so the code path is not reached. No patched version exists | Update the SDK when it drops or fixes the dependency |
+| KI-58 | Stack Watch alerts appear only on the project page | Nobody is told by email or in a list across projects | Add an alerts list and email notices once an email provider is approved (KI-22) |
+| KI-59 | Migration help is limited to "today's pick" and links to ProofLab and to designing again | No step-by-step migration plan or effort estimate | Generate a plan from the graph (parts to change, what to re-test) in Build Handoff |
+| KI-60 | Retirement is known only when a source publishes a date or a deprecated status | A model can be switched off before any source says so | Add official provider deprecation pages as sources |
+| KI-61 | One watched option per project, checked after each daily ingest | Two options cannot be watched side by side; changes can take up to a day to show (or "Check now") | Allow several watches if people ask for it |
 

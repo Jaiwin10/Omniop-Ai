@@ -2,6 +2,7 @@ import { EnvValidationError, loadServerEnv, type ServerEnv } from '@omniop/confi
 import { createDatabase } from '@omniop/db';
 import { createLogger } from '@omniop/observability';
 import { ingestAll } from '@omniop/registry';
+import { checkWatches } from '@omniop/watch';
 import { startWorker } from './worker';
 
 function loadEnvOrExit(): ServerEnv {
@@ -31,6 +32,7 @@ try {
     heartbeatCron: env.workerHeartbeatCron,
     registryCron: env.registryIngestCron,
     ingest: () => ingestAll(database.db),
+    afterIngest: () => checkWatches(database.db, new Date()),
   });
 } catch (error) {
   logger.error({ err: error }, 'worker failed to start');
