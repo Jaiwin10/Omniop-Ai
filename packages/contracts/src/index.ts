@@ -108,3 +108,11 @@ export {
   ResolveDisputeRequest,
   ResolvedField,
 } from './registry';
+export {
+  Change,
+  ChangeKind,
+  CostImpact,
+  ModelFacts,
+  WatchAlert,
+  WatchView,
+} from './watch';
