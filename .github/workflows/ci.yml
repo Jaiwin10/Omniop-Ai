@@ -77,6 +77,14 @@ jobs:
           docker run --rm omniop-render-api:ci ls migrations | grep -q '\.sql$'
           docker run --rm omniop-render-worker:ci ls dist/predeploy.js migrations
           docker run --rm omniop-render-web:ci grep -q 'http://omniop-api:4000' .next/routes-manifest.json
+      - name: Build the free-hosting image (render.yaml) and check it refuses to start without configuration
+        run: |
+          docker build --file deploy/free.Dockerfile --tag omniop-free:ci .
+          set +e
+          output="$(docker run --rm omniop-free:ci 2>&1)"
+          status=$?
+          echo "$output" | tail -5
+          test "$status" -ne 0 && echo "$output" | grep -q "DATABASE_URL"
       - name: The API image starts and refuses to run without its configuration
         run: |
           set +e

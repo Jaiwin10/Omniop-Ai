@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { en } from '../lib/i18n/en';
-import { privacyPolicy, termsOfUse } from '../lib/legal';
+import { privacyPolicy, privacyPolicyFor, termsOfUse } from '../lib/legal';
 import { LegalPage } from './legal-page';
 
 const text = (doc: typeof privacyPolicy) =>
@@ -24,6 +24,15 @@ describe('legal pages', () => {
   it('fall back to the Feedback button when no contact address is set', () => {
     render(<LegalPage doc={termsOfUse} />);
     expect(screen.getByText(/the Feedback button, once signed in/)).toBeInTheDocument();
+  });
+
+  it('on the free AI plan, say plainly that Google may use what is sent to the AI', () => {
+    const free = text(privacyPolicyFor('free'));
+    expect(free).not.toContain('by us or by the AI providers we use');
+    expect(free).toContain('Omniop never uses your data to train AI models');
+    expect(free).toContain('may use what you send to the AI to improve its products');
+    expect(free).toContain("Don't include sensitive or personal information");
+    expect(privacyPolicyFor('paid')).toEqual(privacyPolicy);
   });
 
   it('keep the same promises the account page makes', () => {

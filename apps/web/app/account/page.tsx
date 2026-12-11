@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { DeleteAccount } from '../../components/account/delete-account';
 import { PrivacyToggle } from '../../components/account/privacy-toggle';
 import { OtherSessions } from '../../components/account/sessions';
+import { aiProviderTier } from '../../lib/ai-tier';
 import { en } from '../../lib/i18n/en';
 import { getViewer } from '../../lib/server-session';
 
@@ -29,9 +30,11 @@ export default async function AccountPage() {
         <PrivacyToggle initial={viewer.privacy.usageLearning} />
         <h3 className="mt-6 mb-2 font-medium text-sm">{t.privacy.promisesTitle}</h3>
         <ul className="space-y-1 text-muted text-sm">
-          {t.privacy.promises.map((promise) => (
-            <li key={promise}>{promise}</li>
-          ))}
+          {(aiProviderTier() === 'free' ? t.privacy.promisesFree : t.privacy.promises).map(
+            (promise) => (
+              <li key={promise}>{promise}</li>
+            ),
+          )}
         </ul>
       </section>
 
