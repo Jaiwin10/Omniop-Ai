@@ -64,6 +64,11 @@ export async function overflowing(page: Page): Promise<string[]> {
       let parent = el.parentElement;
       let contained = false;
       while (parent && parent !== document.body) {
+        // An <svg> clips its own drawing but is not a scroll box: keep looking above it.
+        if (parent instanceof SVGElement) {
+          parent = parent.parentElement;
+          continue;
+        }
         const style = getComputedStyle(parent);
         if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) {
           const own = parent.getBoundingClientRect();

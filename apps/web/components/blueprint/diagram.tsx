@@ -28,12 +28,13 @@ export function Diagram({ option }: { option: BlueprintOption }) {
 
   return (
     <div>
-      <div className="overflow-x-auto">
+      {/* contain-paint: Safari otherwise lets the drawing widen the page past this scroll box. */}
+      <div className="max-w-full overflow-x-auto [contain:paint]">
         <svg
           role="img"
           aria-label={t.diagramLabel}
           viewBox={`0 0 ${width} ${height}`}
-          className="h-auto min-w-[40rem] max-w-full text-fg"
+          className="block h-auto min-w-[40rem] max-w-full text-fg"
         >
           {edges.map((e) => {
             const a = place.get(e.from);

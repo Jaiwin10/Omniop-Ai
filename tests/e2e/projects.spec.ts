@@ -185,7 +185,7 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(
     wide,
-    `the page scrolls sideways; too wide: ${(await overflowing(page)).join(', ')}`,
+    `the page scrolls sideways; too wide: ${(await overflowing(page)).join(', ') || 'only content inside scroll boxes'}`,
   ).toBeLessThanOrEqual(390);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
