@@ -43,6 +43,7 @@ const SearchArgs = z.object({
   toolCall: z.boolean().optional(),
   reasoning: z.boolean().optional(),
   openWeights: z.boolean().optional(),
+  includeFree: z.boolean().optional(),
   sort: z.enum(SORTS).optional(),
   descending: z.boolean().optional(),
   limit: z.number().int().min(1).optional(),
@@ -77,6 +78,11 @@ export const CATALOG_TOOLS: ToolSpec[] = [
         toolCall: { type: 'boolean', description: 'Only models that can call tools.' },
         reasoning: { type: 'boolean', description: 'Only reasoning models.' },
         openWeights: { type: 'boolean', description: 'Only models with open weights.' },
+        includeFree: {
+          type: 'boolean',
+          description:
+            'Also show free (USD 0) listings, which are often limited or promotional tiers resold by third parties. Off by default.',
+        },
         sort: { type: 'string', enum: [...SORTS] },
         descending: { type: 'boolean' },
         limit: { type: 'integer', description: `At most ${SEARCH_LIMIT}.` },
@@ -192,6 +198,7 @@ export function createCatalogTools(lookups: CatalogLookups) {
       ...(a.toolCall === undefined ? {} : { toolCall: a.toolCall }),
       ...(a.reasoning === undefined ? {} : { reasoning: a.reasoning }),
       ...(a.openWeights === undefined ? {} : { openWeights: a.openWeights }),
+      ...(a.includeFree ? {} : { excludeFree: true }),
       sort: a.sort ?? 'name',
       dir: a.descending ? 'desc' : 'asc',
       limit: Math.min(a.limit ?? 8, SEARCH_LIMIT),
@@ -208,6 +215,14 @@ export function createCatalogTools(lookups: CatalogLookups) {
               count: h.count,
               reason: 'its value is disputed between sources or unknown',
             })),
+          }
+        : {}),
+      ...(list.freeHidden
+        ? {
+            freeListingsLeftOut: {
+              count: list.freeHidden,
+              note: 'Free (USD 0) listings, often limited or promotional tiers, were left out; search again with includeFree: true to see them.',
+            },
           }
         : {}),
       models: list.models.map((m) => ({

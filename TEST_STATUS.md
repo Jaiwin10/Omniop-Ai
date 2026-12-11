@@ -2,6 +2,15 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Hide free listings (2026-12-12, branch `slice/17-chat-tools`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **502/502**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **192/192 pass** |
+| Live, real catalogue | `/api/v1/models?sort=input_price&toolCall=true&minContext=200000` with and without `excludeFree=true` | Before: 7,546 matches, the 6 cheapest all USD 0. After: 7,240 matches, **306 free listings hidden**, the cheapest now priced (from USD 0.005 per million input tokens); resellers still lead (KI-86) |
+
+What the tests prove: the search leaves out listings whose input and output prices are both USD 0 and counts them, and keeps listings that are partly free or unpriced. The chat and coding-tool search leave free listings out unless `includeFree` is passed, and say how many they left out. The Model Explorer's "Hide free (USD 0) listings" box sends the filter and shows the count.
+
 ## Omniop in coding tools: MCP and access keys (2026-12-12, branch `slice/17-chat-tools`): passing locally
 | Check | Command | Result |
 |---|---|---|

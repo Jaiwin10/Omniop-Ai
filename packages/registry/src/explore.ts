@@ -86,6 +86,9 @@ function otherFilters(query: Query, today: string): SQL[] {
   return conditions;
 }
 
+/** Both prices are known and USD 0. Disputed or unknown prices never count as free. */
+const FREE = sql`coalesce(ip.number = 0 and op.number = 0, false)`;
+
 const where = (conditions: SQL[]) =>
   conditions.length ? sql`where ${sql.join(conditions, sql` and `)}` : sql``;
 
@@ -97,7 +100,8 @@ export async function exploreModels(db: Database, query: Query, now: Date): Prom
   const today = now.toISOString().slice(0, 10);
   const numeric = numericFilters(query);
   const base = otherFilters(query, today);
-  const conditions = [...base, ...numeric.map((f) => f.passes)];
+  const matching = [...base, ...numeric.map((f) => f.passes)];
+  const conditions = query.excludeFree ? [...matching, sql`not ${FREE}`] : matching;
   const from = sql`from registry_offerings o join registry_providers p on p.id = o.provider_id ${JOINS}`;
   const order = SORTS[query.sort];
   const direction = query.dir === 'desc' ? sql`desc` : sql`asc`;
@@ -125,6 +129,15 @@ export async function exploreModels(db: Database, query: Query, now: Date): Prom
     ).rows;
     if (missing && missing.n > 0) hidden.push({ field: filter.field, count: missing.n });
   }
+  let freeHidden: number | undefined;
+  if (query.excludeFree) {
+    const [free] = (
+      await db.execute<{ n: number }>(
+        sql`select count(*)::int as n ${from} ${where([...matching, FREE])}`,
+      )
+    ).rows;
+    freeHidden = free?.n ?? 0;
+  }
   const fields = await resolvedFields(
     db,
     rows.rows.map((r) => r.id),
@@ -140,6 +153,7 @@ export async function exploreModels(db: Database, query: Query, now: Date): Prom
     })),
     total: count?.n ?? 0,
     hidden,
+    ...(freeHidden === undefined ? {} : { freeHidden }),
   };
 }
 

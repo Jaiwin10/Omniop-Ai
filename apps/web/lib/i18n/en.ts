@@ -784,6 +784,8 @@ export const en = {
     } as Record<string, string>,
     yes: 'Yes',
     no: 'No',
+    freeHiddenNote: (count: number) =>
+      `${count === 1 ? '1 free listing' : `${count.toLocaleString('en')} free listings`} hidden: both prices are USD 0, usually a limited or promotional tier.`,
     hiddenNote: (count: number, field: string) =>
       `${count === 1 ? '1 model' : `${count.toLocaleString('en')} models`} hidden: ${field.toLowerCase()} disputed or not listed.`,
     perMillionShort: 'per million tokens',
@@ -831,6 +833,7 @@ export const en = {
       reasoning: 'Has a reasoning mode',
       openWeights: 'Open weights only',
       includeRetired: 'Include retired models',
+      excludeFree: 'Hide free (USD 0) listings',
       sort: 'Sort by',
       dir: 'Order',
       asc: 'Low to high, A to Z',

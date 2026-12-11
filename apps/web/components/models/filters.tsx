@@ -113,6 +113,7 @@ export function Filters(props: {
         {check('reasoning', t.reasoning)}
         {check('openWeights', t.openWeights)}
         {check('includeRetired', t.includeRetired)}
+        {check('excludeFree', t.excludeFree)}
       </div>
       {field(
         'provider',

@@ -80,6 +80,7 @@ describe('catalogue tools for chat', () => {
           q: 'gemini',
           maxInputPrice: 1,
           toolCall: true,
+          excludeFree: true,
           sort: 'input_price',
           dir: 'asc',
           limit: 10,
@@ -121,6 +122,18 @@ describe('catalogue tools for chat', () => {
           tool_call: expect.objectContaining({ value: 'true' }),
         },
       });
+    });
+
+    it('leaves free (USD 0) listings out unless asked, and says how many it left out', async () => {
+      const { run, explore } = tools({
+        list: { models: [flash], total: 1, hidden: [], freeHidden: 4 },
+      });
+      const result = parse(await run({ id: 'c1', name: 'search_models', args: {} }));
+      expect(explore).toHaveBeenLastCalledWith(expect.objectContaining({ excludeFree: true }));
+      expect(result.freeListingsLeftOut).toMatchObject({ count: 4 });
+      expect(String((result.freeListingsLeftOut as { note: string }).note)).toMatch(/includeFree/);
+      await run({ id: 'c2', name: 'search_models', args: { includeFree: true } });
+      expect(explore).toHaveBeenLastCalledWith(expect.not.objectContaining({ excludeFree: true }));
     });
 
     it('answers bad arguments with an error the model can read, without querying', async () => {

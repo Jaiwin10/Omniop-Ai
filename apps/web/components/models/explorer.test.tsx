@@ -61,6 +61,17 @@ describe('Explorer', () => {
     expect(screen.getByText(t.hiddenNote(505, t.fields.input_price ?? ''))).toBeInTheDocument();
   });
 
+  it('can hide free listings and says how many it hid', async () => {
+    serve(list([model('gemini-a', 'Gemini A', '0.3')]));
+    render(<Explorer />);
+    await screen.findByRole('link', { name: 'Gemini A' });
+    expect(lastQuery().get('excludeFree')).toBeNull();
+    serve({ ...list([model('gemini-a', 'Gemini A', '0.3')]), freeHidden: 12 });
+    await userEvent.click(screen.getByRole('checkbox', { name: t.filters.excludeFree }));
+    await vi.waitFor(() => expect(lastQuery().get('excludeFree')).toBe('true'));
+    expect(await screen.findByText(t.freeHiddenNote(12))).toBeInTheDocument();
+  });
+
   it('a changed filter updates the URL and the results', async () => {
     serve(list([model('gemini-a', 'Gemini A', '0.3')]));
     render(<Explorer />);

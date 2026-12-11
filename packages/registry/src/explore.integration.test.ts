@@ -45,6 +45,20 @@ describe.skipIf(!databaseUrl)('model explorer queries (requires a *_test DATABAS
           modelName: 'Llama 3.1 8B',
           values: { input_price: '0.2', output_price: '0.2', open_weights: 'true' },
         },
+        {
+          providerId: 'freebies',
+          providerName: 'Freebies',
+          modelKey: 'promo-model-free',
+          modelName: 'Promo (free)',
+          values: { input_price: '0', output_price: '0', tool_call: 'true' },
+        },
+        {
+          providerId: 'freebies',
+          providerName: 'Freebies',
+          modelKey: 'free-input-only',
+          modelName: 'Free input, paid output',
+          values: { input_price: '0', output_price: '0.5' },
+        },
       ],
       skipped: 0,
       ignored: 0,
@@ -55,6 +69,21 @@ describe.skipIf(!databaseUrl)('model explorer queries (requires a *_test DATABAS
 
   afterAll(async () => {
     await database.close();
+  });
+
+  it('can hide free (USD 0) listings, counting them, and keeps partly free and unpriced ones', async () => {
+    const all = await explore({ sort: 'input_price' });
+    expect(keys(all.models)[0]).toBe('free-input-only');
+    expect(keys(all.models)).toContain('promo-model-free');
+    const paid = await explore({ sort: 'input_price', excludeFree: true });
+    expect(keys(paid.models)).not.toContain('promo-model-free');
+    expect(keys(paid.models)).toContain('free-input-only');
+    expect(paid.total).toBe(all.total - 1);
+    expect(paid.freeHidden).toBe(1);
+    expect(all.freeHidden).toBeUndefined();
+    // Models with no price at all are not "free": they stay.
+    const unpriced = all.models.filter((m) => !m.fields.input_price).length;
+    expect(paid.models.filter((m) => !m.fields.input_price).length).toBe(unpriced);
   });
 
   it('hides retired models unless asked, by status or a past retirement date', async () => {
