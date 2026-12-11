@@ -2,6 +2,23 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Chat catalogue lookups (2026-12-12, branch `slice/17-chat-tools`, on `fix/known-issues`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **495/495**, 3 skipped (opt-in live tests) |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **182/182 pass** |
+| End-to-end, Chromium | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **69/69 pass** in 3 of 4 runs; one run had the welcome-prompt test fail at random (KI-83) |
+| End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e` | **69/69 pass** |
+| Live Gemini chat with lookups | — | **Not run:** no Gemini key on the development machine (KI-84) |
+
+### What the tests prove
+- **Gemini adapter:** tools are declared as functions with their JSON schema; tool calls in a streamed reply are reported with every part the model sent (thought signatures included) and sent back unchanged; results go back as function responses (parsed JSON, or text).
+- **Tools:** search turns the model's arguments into an explorer query (at most 10 results); each fact carries its status, source names and the date each source last confirmed it; `get_model` lists open disputes; `estimate_cost` is exact (10,000 requests of 1,000 in / 500 out at 0.30 / 2.50 = USD 15.50) and refuses disputed or unknown prices; bad arguments, unknown tools and database failures become readable errors without internal details; results stay under 12 KB.
+- **Chat:** a reply looks a model up in the real catalogue, receives its price with source, shows a "Checking the model catalogue…" note, answers, and the ledger records both rounds' usage; after two lookup rounds the model must answer without tools; more than three lookups at once are refused without running any; the reservation covers every round.
+
+### Review
+Self-review. CI not yet run on this branch.
+
 ## Known-issues fixes (2026-12-11, branch `fix/known-issues`): passing locally
 Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI-25 (device list), KI-36, KI-38, KI-40, KI-45 and KI-55. KI-11 and KI-54 were already resolved on `main`, so those versions were dropped.
 
