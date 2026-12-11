@@ -56,6 +56,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const [loading, setLoading] = useState(conversationId !== null);
   const [missing, setMissing] = useState(false);
   const [streaming, setStreaming] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [listOpen, setListOpen] = useState(false);
@@ -115,7 +116,10 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             if (user) setMessages((list) => list.map((m) => (m.id === `${TEMP}-user` ? user : m)));
             const assistantId = data.assistantMessageId as string | undefined;
             if (assistantId) setAssistant((m) => ({ ...m, id: assistantId }));
+          } else if (event.event === 'lookup') {
+            setLookingUp(true);
           } else if (event.event === 'delta') {
+            setLookingUp(false);
             setAssistant((m) => ({ ...m, content: m.content + String(data.text ?? '') }));
           } else if (event.event === 'done' && data.message) {
             setAssistant(() => data.message as ChatMessage);
@@ -133,6 +137,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
         window.setTimeout(() => void load(id), 400);
       } finally {
         setStreaming(false);
+        setLookingUp(false);
         controller.current = null;
         setRefreshKey((k) => k + 1);
       }
@@ -239,6 +244,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
                 message.role === 'user' ? message.id === lastUser?.id : message.id === last?.id
               }
               streaming={streaming}
+              lookingUp={lookingUp && message.id === last?.id}
               onCopy={(text) => navigator.clipboard.writeText(text)}
               onRegenerate={() => {
                 if (!conversation) return;

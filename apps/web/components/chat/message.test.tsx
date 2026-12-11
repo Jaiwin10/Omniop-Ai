@@ -93,4 +93,14 @@ describe('MessageView', () => {
     );
     expect(screen.queryByRole('button', { name: t.regenerate })).toBeNull();
   });
+
+  it('says when a streaming reply is checking the model catalogue', () => {
+    const live = reply({ status: 'streaming', content: 'Let me check.' });
+    const { rerender } = render(
+      <MessageView message={live} isLast streaming lookingUp {...actions()} />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(t.lookingUp);
+    rerender(<MessageView message={live} isLast streaming {...actions()} />);
+    expect(screen.queryByText(t.lookingUp)).toBeNull();
+  });
 });

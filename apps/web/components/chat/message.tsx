@@ -14,6 +14,8 @@ type Props = {
   isLast: boolean;
   /** A reply is streaming somewhere in this conversation. */
   streaming: boolean;
+  /** This streaming reply is looking facts up in the model catalogue. */
+  lookingUp?: boolean;
   onCopy: (text: string) => Promise<void>;
   onRegenerate: () => void;
   onFeedback: (rating: 'up' | 'down') => void;
@@ -97,7 +99,15 @@ function UserMessage({ message, isLast, streaming, onEdit }: Props) {
   );
 }
 
-function AssistantMessage({ message, isLast, streaming, onCopy, onRegenerate, onFeedback }: Props) {
+function AssistantMessage({
+  message,
+  isLast,
+  streaming,
+  lookingUp,
+  onCopy,
+  onRegenerate,
+  onFeedback,
+}: Props) {
   const t = en.chat;
   const [copied, setCopied] = useState(false);
   const live = message.status === 'streaming';
@@ -117,7 +127,13 @@ function AssistantMessage({ message, isLast, streaming, onCopy, onRegenerate, on
           />
         ) : null}
       </div>
-      {live ? <p className="sr-only">{t.thinking}</p> : null}
+      {live && lookingUp ? (
+        <p role="status" className="mt-2 text-muted text-sm">
+          {t.lookingUp}
+        </p>
+      ) : live ? (
+        <p className="sr-only">{t.thinking}</p>
+      ) : null}
       {note ? <p className="mt-2 text-muted text-sm">{note}</p> : null}
       {!live && !streaming ? (
         <div className="mt-1 flex flex-wrap items-center gap-1">

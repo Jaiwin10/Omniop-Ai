@@ -331,6 +331,7 @@ export const en = {
     you: 'You',
     omniop: 'Omniop',
     thinking: 'Omniop is replying…',
+    lookingUp: 'Checking the model catalogue…',
     copy: 'Copy',
     copied: 'Copied',
     regenerate: 'Regenerate',
