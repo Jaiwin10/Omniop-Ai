@@ -163,3 +163,36 @@ export const termsOfUse: LegalDocument = {
     },
   ],
 };
+
+/**
+ * The privacy policy for the AI plan in use. On Google's free Gemini plan, Google may use what is
+ * sent to improve its products (and people may review it), so the policy says so (ADR-047).
+ */
+export function privacyPolicyFor(tier: 'free' | 'paid'): LegalDocument {
+  if (tier === 'paid') return privacyPolicy;
+  return {
+    ...privacyPolicy,
+    sections: privacyPolicy.sections.map((section) => {
+      if (section.heading === 'What we never do') {
+        return {
+          ...section,
+          list: [
+            'Omniop never uses your data to train AI models.',
+            ...(section.list ?? []).slice(1),
+          ],
+        };
+      }
+      if (section.heading === 'Who else handles your data') {
+        return {
+          ...section,
+          list: (section.list ?? []).map((item) =>
+            item.startsWith('Google (Gemini API')
+              ? "Google (Gemini API, free plan), which answers chats and reads project descriptions. On this free plan Google may use what you send to the AI to improve its products, and people at Google may review it. Don't include sensitive or personal information in chats or project descriptions."
+              : item,
+          ),
+        };
+      }
+      return section;
+    }),
+  };
+}

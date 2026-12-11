@@ -29,6 +29,8 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
   const [busy, setBusy] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(initialError?.toLowerCase() ?? null);
   const [methods, setMethods] = useState<SignInMethods | null>(null);
+  // Until the methods arrive, assume email works (the usual case) so the form doesn't flash.
+  const emailEnabled = methods ? methods.email : true;
 
   useEffect(() => {
     let active = true;
@@ -82,7 +84,7 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
         </div>
       ) : null}
 
-      {step === 'email' ? (
+      {!emailEnabled ? null : step === 'email' ? (
         <form onSubmit={sendCode} className="space-y-3">
           <label htmlFor={`${id}-email`} className="block font-medium text-sm">
             {t.emailLabel}
@@ -99,17 +101,6 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
           <button type="submit" disabled={busy} className={primary}>
             {busy ? t.sending : t.sendCode}
           </button>
-          <p className="text-muted text-xs">
-            {t.agree}{' '}
-            <a href="/terms" className="underline underline-offset-4 hover:text-fg">
-              {t.termsLink}
-            </a>{' '}
-            {t.and}{' '}
-            <a href="/privacy" className="underline underline-offset-4 hover:text-fg">
-              {t.privacyLink}
-            </a>
-            .
-          </p>
         </form>
       ) : (
         <form onSubmit={verify} className="space-y-3">
@@ -159,9 +150,15 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
         </form>
       )}
 
+      {methods && !methods.email && !methods.google && !methods.github ? (
+        <p role="status" className="text-muted text-sm">
+          {t.noMethods}
+        </p>
+      ) : null}
+
       {methods && (methods.google || methods.github) ? (
         <div className="space-y-3">
-          <p className="text-center text-faint text-sm">{t.or}</p>
+          {emailEnabled ? <p className="text-center text-faint text-sm">{t.or}</p> : null}
           {(['google', 'github'] as const)
             .filter((provider) => methods[provider])
             .map((provider) => (
@@ -176,6 +173,18 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
             ))}
         </div>
       ) : null}
+
+      <p className="text-muted text-xs">
+        {t.agree}{' '}
+        <a href="/terms" className="underline underline-offset-4 hover:text-fg">
+          {t.termsLink}
+        </a>{' '}
+        {t.and}{' '}
+        <a href="/privacy" className="underline underline-offset-4 hover:text-fg">
+          {t.privacyLink}
+        </a>
+        .
+      </p>
     </div>
   );
 }

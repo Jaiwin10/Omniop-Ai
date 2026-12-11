@@ -56,6 +56,27 @@ describe('SignInForm', () => {
     expect(screen.queryByRole('link', { name: t.joinWaitlist })).toBeNull();
   });
 
+  it('without email sign-in, offers only GitHub and Google, still with the terms', async () => {
+    stubApi({
+      [METHODS]: {
+        status: 200,
+        body: { email: false, google: true, github: true, signup: 'open' },
+      },
+    });
+    render(<SignInForm next="/" initialEmail="" initialError={null} />);
+    expect(await screen.findByRole('button', { name: t.continueWith.github })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.continueWith.google })).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.emailLabel)).toBeNull();
+    expect(screen.queryByText(t.or)).toBeNull();
+    expect(screen.getByRole('link', { name: t.termsLink })).toBeInTheDocument();
+  });
+
+  it('says so when no way to sign in is set up', async () => {
+    stubApi({ [METHODS]: { status: 200, body: { email: false, google: false, github: false } } });
+    render(<SignInForm next="/" initialEmail="" initialError={null} />);
+    expect(await screen.findByText(t.noMethods)).toBeInTheDocument();
+  });
+
   it('links the terms and privacy policy before anyone signs in', async () => {
     stubApi({ [METHODS]: { status: 200, body: { email: true, google: false, github: false } } });
     render(<SignInForm next="/" initialEmail="" initialError={null} />);
@@ -63,9 +84,9 @@ describe('SignInForm', () => {
     expect(screen.getByRole('link', { name: t.privacyLink })).toHaveAttribute('href', '/privacy');
   });
 
-  it('says honestly when email sign-in is not available', async () => {
+  it('says honestly when sending the code turns out to be unavailable', async () => {
     stubApi({
-      [METHODS]: { status: 200, body: { email: false, google: false, github: false } },
+      [METHODS]: { status: 200, body: { email: true, google: false, github: false } },
       [SEND]: { status: 503, body: { code: 'EMAIL_UNAVAILABLE' } },
     });
     render(<SignInForm next="/" initialEmail="ana@example.com" initialError={null} />);

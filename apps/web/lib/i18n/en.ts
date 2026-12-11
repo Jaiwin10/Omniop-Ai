@@ -18,6 +18,10 @@ export const en = {
     stage: 'Beta',
   },
   footer: { privacy: 'Privacy', terms: 'Terms', status: 'Status' },
+  aiNotice: {
+    free: "Omniop's AI runs on Google's free plan, so Google may use what you send to improve its products. Please don't include sensitive or personal information.",
+    more: 'How your data is used',
+  },
   theme: {
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',
@@ -62,7 +66,8 @@ export const en = {
   },
   auth: {
     title: 'Sign in to Omniop',
-    lede: "Enter your email and we'll send you a 6-digit code.",
+    lede: 'Sign in, or create your account in a few seconds.',
+    noMethods: "Sign-in isn't available right now. Please come back soon.",
     agree: 'By continuing you agree to the',
     termsLink: 'Terms of use',
     and: 'and the',
@@ -115,6 +120,12 @@ export const en = {
         "Off unless you turn it on. We'd learn from how features are used, never from what you write.",
       saveFailed: "That didn't save. Please try again.",
       promisesTitle: 'Always true',
+      promisesFree: [
+        'Omniop never uses your data to train AI models.',
+        "Omniop's AI runs on Google's free plan: Google may use what you send to the AI to improve its products. Don't include sensitive information.",
+        'You can download or delete everything, anytime.',
+        'No paid placements: recommendations are never for sale.',
+      ],
       promises: [
         'Your data is never used to train AI models.',
         'You can download or delete everything, anytime.',
