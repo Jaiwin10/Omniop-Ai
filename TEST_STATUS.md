@@ -2,6 +2,24 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Free hosting (2026-12-11, branch `slice/16-free-hosting`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **463/463**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **159/159 pass** |
+| End-to-end | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **69/69 pass** |
+| Free container, production settings | `NODE_ENV=production PORT=3100 … bash scripts/start-free.sh` (dev database) | Home page 200; `/api/v1/health/ready` ready with no details; sign-in methods `{"email":false,"github":true,"signup":"open"}`; privacy page shows the free-plan wording; OpenAPI 404; memory about 230 MB (API 111 MB, web 116 MB) |
+| Restart on failure | killed the API process | The start script exited so the host restarts the service |
+| Catalog refresh on start | `node apps/worker/dist/refresh.js` | "catalog is fresh; nothing to do" within 20 hours; with the database down, logs and exits without failing |
+
+### What the tests prove
+- **Free-AI privacy copy:** with `AI_PROVIDER_TIER=free` the policy says Omniop never trains on your data but Google's free plan may use what is sent, and asks people not to include sensitive information; `paid` (the default) keeps the original policy; chat and project pages show the notice only on the free plan.
+- **Sign-in without email:** only GitHub and Google are offered (with the terms link), or a plain message when nothing is set up.
+- **Freshness:** the catalog counts as stale with no successful run or after 20 hours.
+
+### Review
+Self-review. Changed an old sign-in test on purpose (the email box now hides when email is off). Not testable here: the free image build (CI builds it) and a live Render deploy (KI-75).
+
 ## Public launch preparation (2026-12-10, branch `slice/15-public-launch`): passing locally
 | Check | Command | Result |
 |---|---|---|

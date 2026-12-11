@@ -1,58 +1,64 @@
-# Launch guide: putting Omniop online
+# Launch guide: putting Omniop online for ₹0
 
-Plain steps for the founder. About an hour. Never paste keys or passwords into chat, email or the repository: only into the service's own settings page.
+Plain steps for the founder. About 45 minutes. Never paste keys or passwords into chat, email or the repository: only into the service's own settings page. Never choose a paid plan or turn on billing anywhere.
 
-Costs to start: Render about USD 21 a month (three services; confirm on [render.com/pricing](https://render.com/pricing)), up to USD 10 a month of AI (Omniop's hard cap), a domain (paid yearly). Neon and Resend free plans.
+What you get: a public site at a free address like `https://omniop.onrender.com`. People sign in with GitHub (and Google, if you set it up). Good to know:
+- **It sleeps.** After 15 minutes with no visitors, the first visit takes about a minute to wake it up.
+- **Free AI plan.** Google may use what people send to the AI to improve its products. Omniop's privacy page and a note next to the chat say so automatically.
+- **No email sign-in** until you own a domain (free email services only send to your own inbox).
 
-## 1. Domain
-Buy a domain from any registrar (for example omniop.app). You need it for email and for the site's address.
+## 1. Database (Neon, free)
+1. Go to **neon.tech** → sign up with GitHub.
+2. **Create project**: name `omniop`, region **AWS Asia Pacific (Singapore)**, Free plan.
+3. Copy the **connection string** (starts with `postgresql://`).
 
-## 2. Database (Neon, free)
-1. Sign up at neon.tech and create a project. Region: **AWS Asia Pacific (Singapore)**, the same region as the Render services.
-2. Copy the **connection string** (starts with `postgresql://`). You paste it into Render in step 5.
+## 2. AI key (Google AI Studio, free)
+1. Go to **aistudio.google.com** → sign in → **Get API key** → **Create API key**.
+2. Copy it. Do **not** turn on billing.
 
-## 3. Email (Resend, free)
-1. Sign up at resend.com → **Domains** → add your domain.
-2. Copy the records Resend shows into your domain's **DNS** settings at your registrar. Wait until Resend shows the domain as verified.
-3. **API Keys** → create a key with sending access. Copy it for step 5.
-4. Decide the sender, for example `Omniop <hello@your-domain>`.
-
-## 4. AI key (Google AI Studio)
-1. At aistudio.google.com → **Get API key** → create a key.
-2. **Turn on billing** for that key's project. On the free tier Google may use the data to improve its products, which breaks Omniop's privacy promise. Omniop never spends more than its USD 10 monthly cap.
-
-## 5. Hosting (Render)
-1. Sign up at render.com, add a card, and connect your GitHub account.
-2. **New → Blueprint** → choose the **Omniop-Ai** repository. Render reads `render.yaml` and shows three services: `omniop-web`, `omniop-api`, `omniop-worker`.
-3. Fill in the values it asks for:
+## 3. Website (Render, free)
+1. Go to **render.com** → sign up with GitHub.
+2. **New → Blueprint** → choose **Omniop-Ai**. It should show **one** service, `omniop`, marked **Free**. If it shows a price, stop and tell me.
+3. Fill in:
 
 | Setting | What to paste |
 |---|---|
 | `DATABASE_URL` | the Neon connection string |
-| `WEB_ORIGIN` | `https://omniop-web.onrender.com` for now (step 6 changes it to your domain) |
-| `ADMIN_EMAILS` | your email address |
+| `WEB_ORIGIN` | `https://omniop.onrender.com` (fix in step 5 if Render picks a different address) |
+| `ADMIN_EMAILS` | the email address on your GitHub account |
 | `GEMINI_API_KEY` | the Google AI Studio key |
-| `RESEND_API_KEY` | the Resend key |
-| `MAIL_FROM` | the sender, e.g. `Omniop <hello@your-domain>` |
-| `CONTACT_EMAIL` | a public contact address for the privacy and terms pages (optional) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | leave blank for now (step 4) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | leave blank (optional, step 6) |
+| `CONTACT_EMAIL` | a public contact address (optional) |
 
-4. Click **Deploy Blueprint**. The first deploy takes about 10–15 minutes. It sets up the database and loads the model catalog by itself.
-5. Render creates `BETTER_AUTH_SECRET` and `KEY_ENCRYPTION_KEY` itself. Open **omniop-api → Environment**, reveal `KEY_ENCRYPTION_KEY` and save a copy in a password manager. If it is ever lost, people's saved API keys cannot be opened.
-6. If Render gave the web service a different address than `omniop-web.onrender.com`, set `WEB_ORIGIN` on **omniop-api** to that address and click **Save, rebuild and deploy**.
+4. Click **Deploy Blueprint**. The first deploy takes 10–15 minutes.
+5. When it's live, look at the address at the top of the service page. If it isn't `https://omniop.onrender.com`, go to **Environment**, set `WEB_ORIGIN` to the real address, and save.
+6. In **Environment**, reveal `KEY_ENCRYPTION_KEY` and save a copy in a password manager.
 
-## 6. Your own address
-1. **omniop-web → Settings → Custom Domains** → add your domain. Copy the records it shows into your DNS.
-2. When Render shows it as verified, set `WEB_ORIGIN` on **omniop-api** to `https://your-domain` and redeploy the API.
+## 4. "Continue with GitHub" (free)
+1. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**.
+2. **Application name** `Omniop`. **Homepage URL**: your site address. **Authorization callback URL**: your site address + `/api/v1/auth/callback/github` (for example `https://omniop.onrender.com/api/v1/auth/callback/github`).
+3. **Register application** → copy the **Client ID** → **Generate a new client secret** → copy it.
+4. In Render: **omniop → Environment** → set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` → **Save, rebuild and deploy**.
 
-## 7. Check it works
-1. Open the site, click **Sign in**, enter your email and use the code that arrives.
-2. Open **Admin → System**: the database should be working, the catalog ingested, and "People's own API keys: can be stored".
-3. Optional technical check (the API is private, so it is checked through the site): `scripts/smoke.sh https://your-domain https://your-domain/api`.
+## 5. Check it works
+1. Open your site (wait up to a minute if it's asleep). Click **Sign in → Continue with GitHub**.
+2. Open **Admin → System**: the database should be working and the model catalog loaded.
+3. Ask the chat a question and create a project.
 
-## 8. Open the doors
-Share the link. Anyone can sign up with their email (`SIGNUP_MODE=open`). To go back to invite-only, set `SIGNUP_MODE` to `invite` on omniop-api.
+## 6. "Continue with Google" (optional, free)
+1. At **console.cloud.google.com**: create a project → **APIs & Services → OAuth consent screen** → External → fill in the app name and your email → publish.
+2. **Credentials → Create credentials → OAuth client ID → Web application**. **Authorized redirect URI**: your site address + `/api/v1/auth/callback/google`.
+3. Copy the client ID and secret into Render (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) and redeploy.
+
+## 7. Share the link
+Anyone can sign up (`SIGNUP_MODE=open`). To go back to invite-only, set `SIGNUP_MODE` to `invite`.
 
 ## If something goes wrong
-- **A deploy fails:** Render keeps the previous version running. Open the service → **Events** → the failed deploy's logs.
-- **AI says it's paused:** the monthly AI cap was reached, or an admin paused AI on the Admin page.
-- **No sign-in email:** check the domain is verified in Resend and `MAIL_FROM` uses that domain.
+- **Deploy failed:** the service page → **Events** → open the failed deploy's logs and send me a screenshot.
+- **"Sign-in isn't available":** the GitHub keys aren't set yet (step 4).
+- **GitHub says "redirect_uri is not associated":** the callback URL in the GitHub app must match your site address exactly.
+- **AI says it's busy or paused:** the free Gemini plan has per-minute and daily limits; try again later.
+
+## Later: the paid setup (always on, email sign-in, private AI)
+When you're ready to spend (about USD 21 a month plus a domain): copy `docs/operations/render-paid.yaml` over `render.yaml`, set up Resend with your domain, turn on Gemini billing and set `AI_PROVIDER_TIER=paid` so the privacy copy goes back to "never used to train AI models". Ask me and I'll switch it over.
