@@ -52,7 +52,9 @@ export default defineConfig({
         // Accounts: sign-in codes go to the development mailbox, read by the tests.
         NODE_ENV: 'test',
         MAIL_TRANSPORT: 'dev',
-        ADMIN_EMAILS: 'admin@omniop.test',
+        // Tests that sign in through the page get their own admin: a new code replaces the last,
+        // so parallel sign-ins to one account cancel each other (KI-83).
+        ADMIN_EMAILS: 'admin@omniop.test,admin-auth@omniop.test,admin-journey@omniop.test',
         WEB_ORIGIN: `http://127.0.0.1:${WEB_PORT}`,
         // The web proxy runs on this machine: trust it for the client address (KI-39).
         TRUST_PROXY: 'loopback',

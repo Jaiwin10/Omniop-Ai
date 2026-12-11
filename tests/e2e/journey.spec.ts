@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { type Browser, expect, type Page, test } from '@playwright/test';
+import { ready, signInAsAdmin } from './helpers';
 
-const ADMIN = 'admin@omniop.test';
 let client = 0;
 
 /** A separate person: own cookies and own client address (code requests are limited per address). */
@@ -24,6 +24,8 @@ async function signInCodes(page: Page, email: string): Promise<string[]> {
 
 async function signIn(page: Page, email: string, next: string) {
   await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
+  // Typing before React takes over can be lost (Firefox is often slower to get there).
+  await ready(page);
   await page.getByLabel('Email').fill(email);
   // The code email is sent after the request answers: wait for the new one rather than reading
   // an older code still in the mailbox (the admin signs in many times across the suite).
@@ -40,6 +42,7 @@ async function signIn(page: Page, email: string, next: string) {
   await page.getByLabel('6-digit code').fill(codes[0] ?? '');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((url) => url.pathname === next);
+  await ready(page);
 }
 
 test('from the waitlist to an account, and gone again', async ({ browser }) => {
@@ -58,7 +61,10 @@ test('from the waitlist to an account, and gone again', async ({ browser }) => {
   await expect(visitor.page.getByText("You're on the list.")).toBeVisible();
 
   // The admin invites them from the waitlist.
-  await signIn(admin.page, ADMIN, '/admin');
+  // Its own admin, so no parallel test's sign-in replaces this one's code (KI-83).
+  await signInAsAdmin(admin.page, '100.64.0', 'admin-journey@omniop.test');
+  await admin.page.goto('/admin');
+  await ready(admin.page);
   await admin.page.getByRole('button', { name: `Invite ${email}` }).click();
   await expect(
     admin.page.getByRole('row', { name: new RegExp(email) }).filter({ hasText: 'Pending' }),

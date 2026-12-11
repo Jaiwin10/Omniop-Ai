@@ -8,7 +8,16 @@ test('first visit: the mint point flies into the prompt, which ends up focused',
 }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-entrance', 'full');
-  await expect(prompt(page)).toBeFocused({ timeout: 4000 });
+  // By design the prompt is focused only with a mouse or trackpad (a touch screen would pop up
+  // its keyboard). Some headless browsers report no such pointer; then nothing may take focus.
+  const finePointer = await page.evaluate(() => window.matchMedia('(pointer: fine)').matches);
+  if (finePointer) {
+    await expect(prompt(page)).toBeFocused({ timeout: 4000 });
+  } else {
+    test.info().annotations.push({ type: 'note', description: 'browser reports no fine pointer' });
+    await page.waitForTimeout(1800);
+    await expect(prompt(page)).not.toBeFocused();
+  }
   await expect(page.locator('[data-caret-flyer]')).toHaveCount(0);
 });
 

@@ -62,6 +62,8 @@ Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI
 | End-to-end, Chromium | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **69/69 pass** in 3 of 5 runs; the other 2 each had one different test fail at random. Unchanged `main` did the same (1 of 3 runs), so this is KI-83, not these changes |
 | End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e` | **69/69 pass**, after Zod's runtime-code probe was switched off in the browser (the security policy blocked it and Firefox reported it) |
 | End-to-end, WebKit | `E2E_BROWSERS=webkit pnpm test:e2e` | **Not run locally:** WebKit crashes on launch on macOS 26 (KI-80); the new CI job covers it |
+| End-to-end after the random-failure fixes (2026-12-12) | `E2E_BROWSERS=chromium` / `firefox`, alternating, fresh AI usage each run | **6 runs in a row at 69/69** (3 Chromium, 3 Firefox); KI-83 resolved |
+| WebKit in CI (2026-12-12) | CI job `e2e (webkit)` | **66 passed, 2 failed, 1 flaky** before these fixes: the welcome mark's mint point stayed invisible after it popped in; the prompt was not focused; the project page was too wide on a phone. Fixes: every entrance animation now states its end (Safari left the SVG point at its start); the focus test follows the rule that only a mouse or trackpad autofocuses; the width check now names text that spills out. Waiting for the next CI run |
 | Live registry ingest (KI-40) | `pnpm registry:ingest` (2026-12-06, before the rebuild) | 254 tool-use and 196 reasoning values agreed by two sources; 7 new tool-use disputes |
 | Live evaluations (KI-45) | `LIVE_PROVIDER_TESTS=1 …` | **Not run:** no Gemini key on the development machine |
 
