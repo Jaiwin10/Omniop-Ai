@@ -26,6 +26,7 @@ export {
   ChatMessage,
   ConversationDetail,
   ConversationList,
+  ConversationProject,
   ConversationQuery,
   ConversationSummary,
   CreateConversationRequest,

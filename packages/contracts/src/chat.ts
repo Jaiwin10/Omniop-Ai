@@ -46,9 +46,18 @@ export const ConversationQuery = z.object({
   cursor: z.string().max(200).optional(),
 });
 
+/** The project a conversation plans, when it belongs to one. */
+export const ConversationProject = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  status: z.enum(['draft', 'confirmed']),
+});
+export type ConversationProject = z.infer<typeof ConversationProject>;
+
 export const ConversationDetail = z.object({
   conversation: ConversationSummary,
   messages: z.array(ChatMessage),
+  project: ConversationProject.nullable().optional(),
 });
 export type ConversationDetail = z.infer<typeof ConversationDetail>;
 

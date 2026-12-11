@@ -105,6 +105,8 @@ export async function streamReply(input: {
   /** The reservation's bounds (replyBounds); a reply that ends unpriced is settled at them. */
   bounds: { inputTokens: number; outputTokens: number };
   tools?: ReplyTools;
+  /** The system prompt (default SYSTEM_PROMPT); a project conversation adds planning instructions. */
+  system?: string;
   spendId: string;
   assistantMessageId: string;
   start: Record<string, unknown>;
@@ -160,7 +162,7 @@ export async function streamReply(input: {
       let roundUsage: Usage | null = null;
       for await (const event of input.provider.stream({
         model: input.model,
-        system: SYSTEM_PROMPT,
+        system: input.system ?? SYSTEM_PROMPT,
         turns,
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         ...(offered ? { tools: offered.specs } : {}),

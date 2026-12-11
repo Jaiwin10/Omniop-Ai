@@ -79,16 +79,18 @@ export function Composer() {
   /** Plan mode, signed in: the description becomes a project; the draft is cleared once it is saved. */
   async function startProject(description: string) {
     setStatus(en.projects.analysing);
-    const result = await apiRequest<{ project: { id: string } }>('/v1/projects', {
-      method: 'POST',
-      json: { description },
-    });
+    const result = await apiRequest<{ project: { id: string; conversationId: string | null } }>(
+      '/v1/projects',
+      { method: 'POST', json: { description } },
+    );
     if (!result.ok) {
       setStatus(en.projects.errors[result.code] ?? en.projects.errors.generic ?? '');
       return;
     }
     setDraft('');
-    goTo(`/projects/${result.data.project.id}`);
+    // Planning carries on as a conversation; the project page stays one click away.
+    const { id, conversationId } = result.data.project;
+    goTo(conversationId ? `/chat/${conversationId}` : `/projects/${id}`);
   }
 
   function onPromptKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {

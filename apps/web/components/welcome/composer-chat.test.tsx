@@ -35,9 +35,15 @@ describe('Composer in chat mode', () => {
   it('planning mode opens a new project when signed in', async () => {
     const fetchMock = vi.fn(
       async () =>
-        new Response(JSON.stringify({ project: { id: '6f1c2d1e-0000-4000-8000-0000000000aa' } }), {
-          status: 201,
-        }),
+        new Response(
+          JSON.stringify({
+            project: {
+              id: '6f1c2d1e-0000-4000-8000-0000000000aa',
+              conversationId: '6f1c2d1e-0000-4000-8000-0000000000bb',
+            },
+          }),
+          { status: 201 },
+        ),
     );
     vi.stubGlobal('fetch', fetchMock);
     render(
@@ -47,7 +53,8 @@ describe('Composer in chat mode', () => {
     );
     await userEvent.type(screen.getByRole('textbox'), 'A booking app{Enter}');
     await vi.waitFor(() =>
-      expect(goTo).toHaveBeenCalledWith('/projects/6f1c2d1e-0000-4000-8000-0000000000aa'),
+      // Planning carries on in the project's conversation.
+      expect(goTo).toHaveBeenCalledWith('/chat/6f1c2d1e-0000-4000-8000-0000000000bb'),
     );
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/projects',

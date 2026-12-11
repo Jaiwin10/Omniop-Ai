@@ -1,6 +1,11 @@
 'use client';
 
-import { type ChatMessage, ConversationDetail, ConversationSummary } from '@omniop/contracts';
+import {
+  type ChatMessage,
+  ConversationDetail,
+  type ConversationProject,
+  ConversationSummary,
+} from '@omniop/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { startStream } from '../../lib/chat-stream';
@@ -56,7 +61,8 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const [loading, setLoading] = useState(conversationId !== null);
   const [missing, setMissing] = useState(false);
   const [streaming, setStreaming] = useState(false);
-  const [lookingUp, setLookingUp] = useState(false);
+  const [lookingUp, setLookingUp] = useState<boolean | 'project'>(false);
+  const [project, setProject] = useState<ConversationProject | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [listOpen, setListOpen] = useState(false);
@@ -74,6 +80,13 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
     }
     setConversation(result.data.conversation);
     setMessages(result.data.messages);
+    setProject(result.data.project ?? null);
+  }, []);
+
+  /** After a reply that changed the project, show its new state (e.g. options designed). */
+  const refreshProject = useCallback(async (id: string) => {
+    const result = await apiRequest(`/v1/chat/conversations/${id}`, {}, ConversationDetail);
+    if (result.ok) setProject(result.data.project ?? null);
   }, []);
 
   useEffect(() => {
@@ -108,6 +121,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
         if (before.some((m) => m.id.startsWith(TEMP))) await load(id);
         return;
       }
+      let changedProject = false;
       try {
         for await (const event of result.events) {
           const data = event.data;
@@ -117,7 +131,9 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             const assistantId = data.assistantMessageId as string | undefined;
             if (assistantId) setAssistant((m) => ({ ...m, id: assistantId }));
           } else if (event.event === 'lookup') {
-            setLookingUp(true);
+            const forProject = data.tool === 'update_project';
+            if (forProject) changedProject = true;
+            setLookingUp(forProject ? 'project' : true);
           } else if (event.event === 'delta') {
             setLookingUp(false);
             setAssistant((m) => ({ ...m, content: m.content + String(data.text ?? '') }));
@@ -140,9 +156,10 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
         setLookingUp(false);
         controller.current = null;
         setRefreshKey((k) => k + 1);
+        if (changedProject) void refreshProject(id);
       }
     },
-    [load],
+    [load, refreshProject],
   );
 
   const send = useCallback(
@@ -228,6 +245,23 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
           ) : null}
         </div>
 
+        {project ? (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-line px-4 py-3">
+            <p className="min-w-0 text-sm">
+              <span className="text-muted">
+                {project.status === 'confirmed' ? t.planningDone : t.planning}:{' '}
+              </span>
+              <span className="break-words">{project.title}</span>
+            </p>
+            <a
+              href={`/projects/${project.id}`}
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-line-strong px-4 text-sm hover:bg-raised"
+            >
+              {t.openPlan}
+            </a>
+          </div>
+        ) : null}
+
         <div className="flex-1 space-y-6 py-4" aria-live="polite" aria-busy={streaming}>
           {missing ? <p className="text-muted">{t.notFound}</p> : null}
           {!loading && !missing && messages.length === 0 ? (
@@ -287,6 +321,17 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             <p role="alert" className="text-danger-fg text-sm">
               {error}
             </p>
+          ) : null}
+          {project?.status === 'draft' && !streaming && !missing ? (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void send(t.showOptions)}
+                className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm hover:bg-raised"
+              >
+                {t.showOptions}
+              </button>
+            </div>
           ) : null}
           <ChatComposer
             streaming={streaming}
