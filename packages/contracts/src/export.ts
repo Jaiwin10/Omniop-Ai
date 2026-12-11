@@ -16,6 +16,15 @@ export const ExportDocument = z.object({
       ipAddress: z.string().nullable(),
     }),
   ),
+  /** Keys for coding tools: their names and dates, never the keys themselves. */
+  accessKeys: z.array(
+    z.object({
+      name: z.string(),
+      createdAt: timestamp,
+      lastUsedAt: timestamp.nullable(),
+      revokedAt: timestamp.nullable(),
+    }),
+  ),
   workspaces: z.array(
     z.object({
       id: z.uuid(),

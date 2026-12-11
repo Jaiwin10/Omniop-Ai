@@ -64,6 +64,11 @@ export {
 } from './handoff';
 export { CheckResult, LivenessResponse, ReadinessResponse } from './health';
 export {
+  ACCESS_KEYS_MAX,
+  AccessKeySummary,
+  AccessKeysResponse,
+  CreateAccessKeyRequest,
+  CreatedAccessKey,
   DRAFT_MAX_LENGTH,
   DraftKey,
   DraftResponse,

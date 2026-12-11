@@ -33,6 +33,8 @@ const GLOBAL_TABLES = [
   'app_settings',
   // Rate limits: counters for hashed sessions and client addresses, pruned once their window ends.
   'rate_limits',
+  // Access keys belong to a person (their coding tools), not a workspace, and go with them.
+  'access_keys',
 ];
 
 describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test database)', () => {

@@ -2,6 +2,19 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Omniop in coding tools: MCP and access keys (2026-12-12, branch `slice/17-chat-tools`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **500/500**, 3 skipped (opt-in live tests) |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **191/191 pass** (8 new) |
+| End-to-end | — | **Not run locally:** the local demo app was using the test ports; left to CI |
+| Live, through the web proxy | Account page → Make a key, then MCP `initialize`, `tools/list` and `tools/call` with only the key | Pass: 3 tools listed; Google Flash models with tool use found with prices sourced from models.dev (checked 2026-12-11); Gemini 2.5 Flash-Lite at 1M requests × 3,000 in / 500 out = **USD 500.00** a month (checked by hand: 300 + 200); no key → 401 |
+
+### What the tests prove
+- **Keys:** a key is `omk_` plus 43 characters, returned once, stored only as its SHA-256 hash and listed by name and hint only (`no-store`); other sites and visitors cannot make or list keys; at most 10 at once; one person cannot revoke another's key; keys go with the account and appear (names and dates) in the data export.
+- **MCP:** the official SDK client connects over Streamable HTTP, sees Omniop's instructions and three read-only tools, searches the catalogue, gets an exact cost (1M × 1,000 in / 200 out at 0.30 / 2.50 = USD 800.00) and a readable error for an unknown model; last-used is recorded; nothing is added to the AI spend ledger. A missing, wrong, revoked or suspended person's key gets 401 with `WWW-Authenticate: Bearer`; GET and DELETE get 405.
+- **Account page:** making a key shows it once with a Claude Code command and a Cursor config filled in with this site's address; after Done only the hint remains; revoking removes it; the server's refusal (too many keys) is shown.
+
 ## Chat catalogue lookups (2026-12-12, branch `slice/17-chat-tools`, on `fix/known-issues`): passing locally
 | Check | Command | Result |
 |---|---|---|

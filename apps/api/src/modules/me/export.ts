@@ -1,5 +1,6 @@
 import type { ExportDocument } from '@omniop/contracts';
 import {
+  accessKeys,
   accounts,
   aiSpendLedger,
   architectures,
@@ -40,6 +41,7 @@ export type ExportRecords = {
     userAgent: string | null;
     ipAddress: string | null;
   }[];
+  accessKeys: { name: string; createdAt: Date; lastUsedAt: Date | null; revokedAt: Date | null }[];
   workspaces: {
     id: string;
     name: string;
@@ -110,6 +112,12 @@ export function buildExport(records: ExportRecords, now: Date): ExportDocument {
       expiresAt: iso(session.expiresAt),
       userAgent: session.userAgent,
       ipAddress: session.ipAddress,
+    })),
+    accessKeys: records.accessKeys.map((key) => ({
+      name: key.name,
+      createdAt: iso(key.createdAt),
+      lastUsedAt: key.lastUsedAt ? iso(key.lastUsedAt) : null,
+      revokedAt: key.revokedAt ? iso(key.revokedAt) : null,
     })),
     workspaces: records.workspaces.map((workspace) => ({
       ...workspace,
@@ -342,6 +350,16 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
       })
       .from(sessions)
       .where(eq(sessions.userId, userId)),
+    accessKeys: await db
+      .select({
+        name: accessKeys.name,
+        createdAt: accessKeys.createdAt,
+        lastUsedAt: accessKeys.lastUsedAt,
+        revokedAt: accessKeys.revokedAt,
+      })
+      .from(accessKeys)
+      .where(eq(accessKeys.userId, userId))
+      .orderBy(asc(accessKeys.createdAt)),
     workspaces: memberships.map((workspace) => ({
       ...workspace,
       drafts: workspaceDrafts

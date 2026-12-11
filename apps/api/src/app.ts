@@ -2,7 +2,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import type { ServerEnv } from '@omniop/config';
-import type { Plans } from '@omniop/contracts';
+import type { ExploreQuery, Plans } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
@@ -26,6 +26,7 @@ import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
 import { registerBlueprintRoutes } from './modules/blueprint/routes';
 import { registerChatRoutes } from './modules/chat/routes';
+import { registerCodingToolRoutes } from './modules/coding-tools/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerEconomicsRoutes } from './modules/economics/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
@@ -203,17 +204,19 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     model: deps.env.aiExtractionModel,
     quotas,
   });
+  const catalog = {
+    explore: (query: ExploreQuery) => exploreModels(deps.db, query, now()),
+    detail: (provider: string, model: string) => modelDetail(deps.db, provider, model, now()),
+  };
   registerChatRoutes(app, {
     db: deps.db,
     provider: deps.provider ?? null,
     guard,
     model: deps.env.aiChatModel,
     now,
-    catalog: {
-      explore: (query) => exploreModels(deps.db, query, now()),
-      detail: (provider, model) => modelDetail(deps.db, provider, model, now()),
-    },
+    catalog,
   });
+  registerCodingToolRoutes(app, { db: deps.db, now, catalog, version: deps.version });
 
   return app;
 }
