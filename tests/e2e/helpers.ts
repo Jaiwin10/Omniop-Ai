@@ -17,29 +17,29 @@ async function mailFor(page: Page, email: string): Promise<Mail[]> {
  * code replaces the previous one, so a code another test asked for at the same moment can win.
  * Then this asks again (from a new address, so the per-address code limit is not reached).
  */
-export async function signInAsAdmin(page: Page, network: string): Promise<void> {
+export async function signInAsAdmin(page: Page, network: string, email = ADMIN): Promise<void> {
   let failure = '';
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const headers = {
       origin: 'http://127.0.0.1:3000',
       'x-forwarded-for': `${network}.${(++address % 200) + 20}`,
     };
-    const before = (await mailFor(page, ADMIN)).length;
+    const before = (await mailFor(page, email)).length;
     const sent = await page.request.post('/api/v1/auth/email-otp/send-verification-otp', {
       headers,
-      data: { email: ADMIN, type: 'sign-in' },
+      data: { email, type: 'sign-in' },
     });
     let messages: Mail[] = [];
     await expect
       .poll(async () => {
-        messages = await mailFor(page, ADMIN);
+        messages = await mailFor(page, email);
         return messages.length;
       })
       .toBeGreaterThan(before);
     const otp = messages.find((m) => m.tag === 'sign-in-code')?.text.match(/\b(\d{6})\b/)?.[1];
     const signedIn = await page.request.post('/api/v1/auth/sign-in/email-otp', {
       headers,
-      data: { email: ADMIN, otp },
+      data: { email, otp },
     });
     if (signedIn.ok()) return;
     failure = `code ${sent.status()}, sign-in ${signedIn.status()} ${await signedIn.text()}`;
@@ -86,6 +86,32 @@ export async function overflowing(page: Page): Promise<string[]> {
         `${el.tagName.toLowerCase()}${classes ? `.${classes}` : ''} (right edge ${Math.round(box.right)}px)`,
       );
       if (out.length >= 8) break;
+    }
+    // Text can spill out of a box that itself fits (a long word that will not wrap).
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node && out.length < 12; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const box = range.getBoundingClientRect();
+      if (box.width === 0 || box.right <= limit + 0.5) continue;
+      let parent = node.parentElement;
+      let contained = false;
+      while (parent && parent !== document.body) {
+        if (!(parent instanceof SVGElement)) {
+          const style = getComputedStyle(parent);
+          if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) {
+            contained = parent.getBoundingClientRect().right <= limit + 0.5;
+            break;
+          }
+        }
+        parent = parent.parentElement;
+      }
+      if (contained) continue;
+      const text = node.textContent.trim().slice(0, 40);
+      out.push(
+        `text "${text}" in <${node.parentElement?.tagName.toLowerCase()}> (right edge ${Math.round(box.right)}px)`,
+      );
     }
     return out;
   });

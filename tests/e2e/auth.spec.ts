@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const ADMIN = 'admin@omniop.test';
+// Its own admin, so no parallel test's sign-in replaces this one's code (KI-83).
+const ADMIN = 'admin-auth@omniop.test';
 let client = 0;
 
 // Code requests are limited per client address; each test gets its own, as real visitors do.
