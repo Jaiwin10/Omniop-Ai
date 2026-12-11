@@ -18,7 +18,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 - **Freshness:** the catalog counts as stale with no successful run or after 20 hours.
 
 ### Review
-Self-review. Changed an old sign-in test on purpose (the email box now hides when email is off). Not testable here: the free image build (CI builds it) and a live Render deploy (KI-75).
+Self-review. Changed an old sign-in test on purpose (the email box now hides when email is off). CI run 48760975966: success, including the free image build and its refusal to start without configuration. Not testable here: a live Render deploy (KI-75).
 
 ## Public launch preparation (2026-12-10, branch `slice/15-public-launch`): passing locally
 | Check | Command | Result |
