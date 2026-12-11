@@ -5,12 +5,15 @@ import {
   type Finish,
   type ModelProvider,
   ProviderError,
+  type ToolCall,
+  type ToolSpec,
   type Usage,
 } from '@omniop/providers';
 import type { SpendGuard } from '@omniop/spend';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { MAX_OUTPUT_TOKENS, SYSTEM_PROMPT } from './prompt';
 import { getMessage, messageView, updateMessage } from './store';
+import { TOOL_RESULT_MAX_BYTES } from './tools';
 
 export type ErrorCode = 'provider_busy' | 'provider_failed';
 
@@ -20,6 +23,43 @@ const BUSY = new Set(['rate_limited', 'unavailable', 'timeout']);
  * at most this much of the reply is lost; the rest is shown as cut off.
  */
 export const PARTIAL_SAVE_MS = 2_000;
+
+/** Rounds in which the model may look things up before it must answer, and lookups per round. */
+export const MAX_TOOL_ROUNDS = 2;
+export const MAX_CALLS_PER_ROUND = 3;
+const PER_TURN = 16;
+const TOO_MANY = JSON.stringify({
+  error: `At most ${MAX_CALLS_PER_ROUND} lookups at once; ask for fewer.`,
+});
+
+/** The catalogue tools a reply may use (absent: a plain reply). */
+export type ReplyTools = { specs: ToolSpec[]; run: (call: ToolCall) => Promise<string> };
+
+/**
+ * The most a reply can cost, so the spend guard can reserve it before streaming: every round
+ * resends the conversation, the tool definitions, and everything earlier rounds added (the
+ * model's own output, then at most MAX_CALLS_PER_ROUND results of at most TOOL_RESULT_MAX_BYTES).
+ * Bytes stand in for tokens (a token is at least one byte).
+ */
+export function replyBounds(conversationBound: number, tools?: Pick<ReplyTools, 'specs'>) {
+  if (!tools) return { inputTokens: conversationBound, outputTokens: MAX_OUTPUT_TOKENS };
+  const rounds = MAX_TOOL_ROUNDS + 1;
+  const specs = Buffer.byteLength(JSON.stringify(tools.specs));
+  const added =
+    MAX_OUTPUT_TOKENS + 2 * PER_TURN + MAX_CALLS_PER_ROUND * (TOOL_RESULT_MAX_BYTES + PER_TURN);
+  const triangle = (MAX_TOOL_ROUNDS * rounds) / 2;
+  return {
+    inputTokens: rounds * (conversationBound + specs) + triangle * added,
+    outputTokens: rounds * MAX_OUTPUT_TOKENS,
+  };
+}
+
+const addUsage = (a: Usage, b: Usage): Usage => ({
+  inputTokens: a.inputTokens + b.inputTokens,
+  outputTokens: a.outputTokens + b.outputTokens,
+  cachedInputTokens: a.cachedInputTokens + b.cachedInputTokens,
+});
+
 const MESSAGES: Record<ErrorCode, string> = {
   provider_busy: 'The AI provider is busy right now. Please try again in a moment.',
   provider_failed: 'The reply could not be finished. Please try again.',
@@ -62,7 +102,9 @@ export async function streamReply(input: {
   model: string;
   workspaceId: string;
   turns: ChatTurn[];
-  inputBound: number;
+  /** The reservation's bounds (replyBounds); a reply that ends unpriced is settled at them. */
+  bounds: { inputTokens: number; outputTokens: number };
+  tools?: ReplyTools;
   spendId: string;
   assistantMessageId: string;
   start: Record<string, unknown>;
@@ -75,11 +117,7 @@ export async function streamReply(input: {
   input.reply.raw.on('close', () => {
     if (!input.reply.raw.writableFinished) controller.abort();
   });
-  const worstCase: Usage = {
-    inputTokens: input.inputBound,
-    outputTokens: MAX_OUTPUT_TOKENS,
-    cachedInputTokens: 0,
-  };
+  const worstCase: Usage = { ...input.bounds, cachedInputTokens: 0 };
   const finished = async () => {
     const row = await getMessage(db, workspaceId, id);
     return row ? messageView(row) : null;
@@ -111,23 +149,62 @@ export async function streamReply(input: {
   };
   const settled = () => saving;
   try {
-    for await (const event of input.provider.stream({
-      model: input.model,
-      system: SYSTEM_PROMPT,
-      turns: input.turns,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      signal: controller.signal,
-    })) {
-      if (event.type === 'delta') {
-        text += event.text;
-        events.send('delta', { text: event.text });
-        savePartial();
-        continue;
+    const turns = [...input.turns];
+    let total: Usage = { inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
+    let priced = true;
+    for (let round = 0; ; round += 1) {
+      const offered = input.tools && round < MAX_TOOL_ROUNDS ? input.tools : undefined;
+      const roundStart = text.length;
+      let calls: ToolCall[] = [];
+      let replay: unknown;
+      let roundUsage: Usage | null = null;
+      for await (const event of input.provider.stream({
+        model: input.model,
+        system: SYSTEM_PROMPT,
+        turns,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        ...(offered ? { tools: offered.specs } : {}),
+        signal: controller.signal,
+      })) {
+        if (event.type === 'delta') {
+          // Text from an earlier lookup round ("Let me check…") stays, as its own paragraph.
+          const gap = text.length > 0 && text.length === roundStart ? '\n\n' : '';
+          text += gap + event.text;
+          events.send('delta', { text: gap + event.text });
+          savePartial();
+          continue;
+        }
+        if (event.type === 'tool_calls') {
+          calls = event.calls;
+          replay = event.replay;
+          continue;
+        }
+        finish = event.finish;
+        roundUsage = event.usage;
+        break;
       }
-      finish = event.finish;
-      usage = event.usage;
-      break;
+      if (roundUsage) total = addUsage(total, roundUsage);
+      else priced = false;
+      if (!offered || calls.length === 0) break;
+      const results =
+        calls.length > MAX_CALLS_PER_ROUND
+          ? calls.map((call) => ({ id: call.id, name: call.name, content: TOO_MANY }))
+          : await Promise.all(
+              calls.map(async (call) => {
+                events.send('lookup', { tool: call.name });
+                return { id: call.id, name: call.name, content: await offered.run(call) };
+              }),
+            );
+      turns.push(
+        { role: 'assistant', text: text.slice(roundStart), toolCalls: calls, replay },
+        {
+          role: 'user',
+          text: results.map((r) => r.content).join('\n'),
+          toolResults: results,
+        },
+      );
     }
+    usage = priced ? total : null;
     // A stream that ends without reporting how is treated as complete, priced at the worst case.
     await settled();
     await updateMessage(db, workspaceId, id, {

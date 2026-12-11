@@ -7,6 +7,7 @@ import type { Database } from '@omniop/db';
 import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
 import { type ModelProvider, providerFor } from '@omniop/providers';
+import { exploreModels, modelDetail } from '@omniop/registry';
 import { createSpendGuard } from '@omniop/spend';
 import Fastify from 'fastify';
 import {
@@ -208,6 +209,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     guard,
     model: deps.env.aiChatModel,
     now,
+    catalog: {
+      explore: (query) => exploreModels(deps.db, query, now()),
+      detail: (provider, model) => modelDetail(deps.db, provider, model, now()),
+    },
   });
 
   return app;

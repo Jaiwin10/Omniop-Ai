@@ -19,7 +19,7 @@ import { errorBody } from '../../plugins/errors';
 import { rateLimitKey } from '../../plugins/rate-key';
 import { REFUSALS } from '../ai/refusals';
 import { type Viewer, viewerOf } from '../auth/viewer';
-import { historyFor, MAX_OUTPUT_TOKENS, NEW_CHAT_TITLE, SYSTEM_PROMPT, titleFrom } from './prompt';
+import { historyFor, NEW_CHAT_TITLE, SYSTEM_PROMPT, titleFrom } from './prompt';
 import {
   appendMessage,
   createConversation,
@@ -33,7 +33,8 @@ import {
   truncateAfter,
   updateMessage,
 } from './store';
-import { streamReply } from './stream';
+import { replyBounds, streamReply } from './stream';
+import { CATALOG_TOOLS, type CatalogLookups, createCatalogTools } from './tools';
 
 export type ChatDeps = {
   db: Database;
@@ -41,6 +42,8 @@ export type ChatDeps = {
   guard: SpendGuard;
   model: { provider: string; model: string };
   now: () => Date;
+  /** The model catalogue, so replies can look facts up (omitted: replies answer from the conversation only). */
+  catalog?: CatalogLookups;
 };
 
 const Id = z.object({ id: z.uuid() });
@@ -55,6 +58,9 @@ const STREAM_LIMIT = {
 export function registerChatRoutes(app: App, deps: ChatDeps): void {
   const { requireViewer, requireSameOrigin } = app.guards;
   const write = [requireSameOrigin, requireViewer];
+  const tools = deps.catalog
+    ? { specs: CATALOG_TOOLS, run: createCatalogTools(deps.catalog) }
+    : undefined;
   const notFound = (request: FastifyRequest, reply: FastifyReply) =>
     reply.code(404).send(errorBody('not_found', 'Not found.', request.id));
 
@@ -77,15 +83,15 @@ export function registerChatRoutes(app: App, deps: ChatDeps): void {
         .code(503)
         .send(errorBody('ai_unavailable', 'AI is not available right now.', request.id));
     }
-    const bound = inputBound(SYSTEM_PROMPT, input.turns);
+    const bounds = replyBounds(inputBound(SYSTEM_PROMPT, input.turns), tools);
     const reservation = await deps.guard.reserve({
       userId: input.viewer.userId,
       workspaceId: input.viewer.workspaceId,
       workflow: 'chat',
       provider: deps.model.provider,
       model: deps.model.model,
-      inputBound: bound,
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      inputBound: bounds.inputTokens,
+      maxOutputTokens: bounds.outputTokens,
     });
     if (!reservation.ok) {
       const refusal = REFUSALS[reservation.reason];
@@ -114,7 +120,8 @@ export function registerChatRoutes(app: App, deps: ChatDeps): void {
       model: deps.model.model,
       workspaceId: input.viewer.workspaceId,
       turns: input.turns,
-      inputBound: bound,
+      bounds,
+      ...(tools ? { tools } : {}),
       spendId: reservation.id,
       assistantMessageId: assistant.id,
       start: { ...start, assistantMessageId: assistant.id },
