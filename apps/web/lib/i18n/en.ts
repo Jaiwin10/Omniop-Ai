@@ -773,6 +773,7 @@ export const en = {
       reasoning: 'Reasoning mode',
       open_weights: 'Open weights',
       retirement_date: 'Retires',
+      maker: 'Made by',
     } as Record<string, string>,
     modalities: {
       text: 'text',
@@ -834,6 +835,7 @@ export const en = {
       openWeights: 'Open weights only',
       includeRetired: 'Include retired models',
       excludeFree: 'Hide free (USD 0) listings',
+      directOnly: 'Only from the company that made the model',
       sort: 'Sort by',
       dir: 'Order',
       asc: 'Low to high, A to Z',

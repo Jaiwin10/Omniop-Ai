@@ -2,6 +2,17 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Direct from the model maker (2026-12-12, branch `slice/17-chat-tools`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **503/503**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **193/193 pass** |
+| Live import | `pnpm registry:ingest` (omniop_dev) | models.dev 10,077 offerings; **8,975 makers recorded** (89 distinct makers) |
+| Live search | cheapest with tool use and 200k context, free hidden | Without the filter: 7,242 matches, the 10 cheapest all resellers. With it: **208**, led by Qwen (Alibaba), Amazon Nova (on Bedrock) and Meta; 129 ms |
+| Live per seller | `provider=…` with and without `directOnly` | Google 58/58, OpenAI 105/105, Anthropic 20/20, DeepSeek 7/7, xAI 54/54, Mistral 61/65, NVIDIA 18/32, Amazon Bedrock 20/174, OpenRouter 0/353, Google Vertex (Anthropic) 0/13, Azure 0/75 (KI-87) |
+
+What the tests prove: the importer reads the maker from `canonical_model_id` and ignores malformed or unsafe ids. The filter keeps a maker's own listings (named or not) and its own platforms, and leaves out resold copies, a reseller's own models, another maker's model hosted under its id, and a maker's platform reselling someone else's model. The chat and coding tools pass `directOnly` through, and the explorer box sends it.
+
 ## Hide free listings (2026-12-12, branch `slice/17-chat-tools`): passing locally
 | Check | Command | Result |
 |---|---|---|

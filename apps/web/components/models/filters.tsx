@@ -114,6 +114,7 @@ export function Filters(props: {
         {check('openWeights', t.openWeights)}
         {check('includeRetired', t.includeRetired)}
         {check('excludeFree', t.excludeFree)}
+        {check('directOnly', t.directOnly)}
       </div>
       {field(
         'provider',

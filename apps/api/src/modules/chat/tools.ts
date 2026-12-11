@@ -23,6 +23,7 @@ const SEARCH_FIELDS = [
   'reasoning',
   'open_weights',
   'release_date',
+  'maker',
 ] as const;
 const PRICES = 'USD per 1 million tokens';
 
@@ -44,6 +45,7 @@ const SearchArgs = z.object({
   reasoning: z.boolean().optional(),
   openWeights: z.boolean().optional(),
   includeFree: z.boolean().optional(),
+  directOnly: z.boolean().optional(),
   sort: z.enum(SORTS).optional(),
   descending: z.boolean().optional(),
   limit: z.number().int().min(1).optional(),
@@ -78,6 +80,11 @@ export const CATALOG_TOOLS: ToolSpec[] = [
         toolCall: { type: 'boolean', description: 'Only models that can call tools.' },
         reasoning: { type: 'boolean', description: 'Only reasoning models.' },
         openWeights: { type: 'boolean', description: 'Only models with open weights.' },
+        directOnly: {
+          type: 'boolean',
+          description:
+            "Only listings sold by the company that made the model (e.g. Google's own Gemini, not a reseller's copy). Use it when someone wants a provider they can rely on.",
+        },
         includeFree: {
           type: 'boolean',
           description:
@@ -199,6 +206,7 @@ export function createCatalogTools(lookups: CatalogLookups) {
       ...(a.reasoning === undefined ? {} : { reasoning: a.reasoning }),
       ...(a.openWeights === undefined ? {} : { openWeights: a.openWeights }),
       ...(a.includeFree ? {} : { excludeFree: true }),
+      ...(a.directOnly ? { directOnly: true } : {}),
       sort: a.sort ?? 'name',
       dir: a.descending ? 'desc' : 'asc',
       limit: Math.min(a.limit ?? 8, SEARCH_LIMIT),

@@ -45,6 +45,56 @@ describe.skipIf(!databaseUrl)('model explorer queries (requires a *_test DATABAS
           modelName: 'Llama 3.1 8B',
           values: { input_price: '0.2', output_price: '0.2', open_weights: 'true' },
         },
+        // Who sells what, as models.dev describes it: the maker's own listings name no maker
+        // (or themselves); resold ones name the maker.
+        {
+          providerId: 'deepseek',
+          providerName: 'DeepSeek',
+          modelKey: 'deepseek-v9',
+          values: { input_price: '0.27', output_price: '1.1' },
+        },
+        {
+          providerId: 'deepseek',
+          providerName: 'DeepSeek',
+          modelKey: 'deepseek-v9-named',
+          values: { input_price: '0.28', output_price: '1.1', maker: 'deepseek' },
+        },
+        {
+          providerId: 'tinyhost',
+          providerName: 'Tiny Host',
+          modelKey: 'deepseek-v9-cheap',
+          values: { input_price: '0.01', output_price: '0.02', maker: 'deepseek' },
+        },
+        {
+          providerId: 'tinyhost',
+          providerName: 'Tiny Host',
+          modelKey: 'house-finetune',
+          values: { input_price: '0.02', output_price: '0.02' },
+        },
+        {
+          providerId: 'bighost',
+          providerName: 'Big Host',
+          modelKey: 'bighost-own',
+          values: { input_price: '0.5', output_price: '0.5', maker: 'bighost' },
+        },
+        {
+          providerId: 'bighost',
+          providerName: 'Big Host',
+          modelKey: 'deepseek/deepseek-v9-unnamed',
+          values: { input_price: '0.4', output_price: '0.4' },
+        },
+        {
+          providerId: 'deepseek-cn',
+          providerName: 'DeepSeek (China)',
+          modelKey: 'deepseek-v9-cn',
+          values: { input_price: '0.2', output_price: '1', maker: 'deepseek' },
+        },
+        {
+          providerId: 'deepseek-cn',
+          providerName: 'DeepSeek (China)',
+          modelKey: 'resold-from-bighost',
+          values: { input_price: '0.2', output_price: '1', maker: 'bighost' },
+        },
         {
           providerId: 'freebies',
           providerName: 'Freebies',
@@ -69,6 +119,26 @@ describe.skipIf(!databaseUrl)('model explorer queries (requires a *_test DATABAS
 
   afterAll(async () => {
     await database.close();
+  });
+
+  it("can show only listings sold by the model's maker", async () => {
+    const all = keys((await explore({ q: 'deepseek' })).models);
+    expect(all).toContain('deepseek-v9-cheap');
+    const direct = keys((await explore({ directOnly: true })).models);
+    // The maker's own listings, named or not, and its own regional platform.
+    expect(direct).toEqual(
+      expect.arrayContaining(['deepseek-v9', 'deepseek-v9-named', 'deepseek-v9-cn', 'bighost-own']),
+    );
+    // Resold, a reseller's own unnamed model, another maker's model hosted unnamed, and a
+    // maker's platform reselling someone else's model.
+    for (const key of [
+      'deepseek-v9-cheap',
+      'house-finetune',
+      'deepseek/deepseek-v9-unnamed',
+      'resold-from-bighost',
+    ]) {
+      expect(direct).not.toContain(key);
+    }
   });
 
   it('can hide free (USD 0) listings, counting them, and keeps partly free and unpriced ones', async () => {

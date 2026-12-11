@@ -23,6 +23,8 @@ export const ExploreQuery = z.object({
   includeRetired: flag.optional(),
   /** Hide listings whose input and output prices are both USD 0 (free tiers, often resold or limited). */
   excludeFree: flag.optional(),
+  /** Only listings sold by the company that made the model (from models.dev's maker ids). */
+  directOnly: flag.optional(),
   sort: z
     .enum(['name', 'input_price', 'output_price', 'context_window', 'release_date'])
     .default('name'),

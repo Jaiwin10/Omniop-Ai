@@ -24,6 +24,7 @@ const JOINS = sql.join(
     join('tc', 'tool_call'),
     join('rs', 'reasoning'),
     join('ow', 'open_weights'),
+    join('mk', 'maker'),
   ],
   sql` `,
 );
@@ -86,6 +87,25 @@ function otherFilters(query: Query, today: string): SQL[] {
   return conditions;
 }
 
+/** Companies named as a model's maker anywhere in the catalogue. */
+const IS_MAKER = (id: SQL) =>
+  sql`${id} in (select m.value from registry_current m where m.field = 'maker')`;
+
+/**
+ * Sold by the company that made the model. Either the seller is a maker and the listing names
+ * it as the maker or names none (unless the model id starts with another maker's id, as when a
+ * host lists "google/…" without saying so), or the listing's maker runs this seller under its
+ * own name, such as a regional or subscription platform ("amazon-bedrock", "alibaba-cn").
+ */
+const DIRECT = sql`(
+  (${IS_MAKER(sql`o.provider_id`)}
+    and (mk.value is null or mk.value = o.provider_id)
+    and not (position('/' in o.model_key) > 0
+      and split_part(o.model_key, '/', 1) <> o.provider_id
+      and ${IS_MAKER(sql`split_part(o.model_key, '/', 1)`)}))
+  or (mk.value is not null and starts_with(o.provider_id, mk.value || '-'))
+)`;
+
 /** Both prices are known and USD 0. Disputed or unknown prices never count as free. */
 const FREE = sql`coalesce(ip.number = 0 and op.number = 0, false)`;
 
@@ -101,7 +121,11 @@ export async function exploreModels(db: Database, query: Query, now: Date): Prom
   const numeric = numericFilters(query);
   const base = otherFilters(query, today);
   const matching = [...base, ...numeric.map((f) => f.passes)];
-  const conditions = query.excludeFree ? [...matching, sql`not ${FREE}`] : matching;
+  const conditions = [
+    ...matching,
+    ...(query.excludeFree ? [sql`not ${FREE}`] : []),
+    ...(query.directOnly ? [DIRECT] : []),
+  ];
   const from = sql`from registry_offerings o join registry_providers p on p.id = o.provider_id ${JOINS}`;
   const order = SORTS[query.sort];
   const direction = query.dir === 'desc' ? sql`desc` : sql`asc`;
@@ -133,7 +157,7 @@ export async function exploreModels(db: Database, query: Query, now: Date): Prom
   if (query.excludeFree) {
     const [free] = (
       await db.execute<{ n: number }>(
-        sql`select count(*)::int as n ${from} ${where([...matching, FREE])}`,
+        sql`select count(*)::int as n ${from} ${where([...matching, ...(query.directOnly ? [DIRECT] : []), FREE])}`,
       )
     ).rows;
     freeHidden = free?.n ?? 0;

@@ -132,7 +132,8 @@ describe('catalogue tools for chat', () => {
       expect(explore).toHaveBeenLastCalledWith(expect.objectContaining({ excludeFree: true }));
       expect(result.freeListingsLeftOut).toMatchObject({ count: 4 });
       expect(String((result.freeListingsLeftOut as { note: string }).note)).toMatch(/includeFree/);
-      await run({ id: 'c2', name: 'search_models', args: { includeFree: true } });
+      await run({ id: 'c2', name: 'search_models', args: { includeFree: true, directOnly: true } });
+      expect(explore).toHaveBeenLastCalledWith(expect.objectContaining({ directOnly: true }));
       expect(explore).toHaveBeenLastCalledWith(expect.not.objectContaining({ excludeFree: true }));
     });
 

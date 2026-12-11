@@ -70,6 +70,8 @@ describe('Explorer', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: t.filters.excludeFree }));
     await vi.waitFor(() => expect(lastQuery().get('excludeFree')).toBe('true'));
     expect(await screen.findByText(t.freeHiddenNote(12))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: t.filters.directOnly }));
+    await vi.waitFor(() => expect(lastQuery().get('directOnly')).toBe('true'));
   });
 
   it('a changed filter updates the URL and the results', async () => {
