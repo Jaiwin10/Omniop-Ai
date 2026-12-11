@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { signInAsAdmin } from './helpers';
+import { overflowing, ready, signInAsAdmin } from './helpers';
 
 // The API runs the development stand-in for extraction (AI_PROVIDER=fake): a keyword-based brief,
 // never a real model.
@@ -12,6 +12,7 @@ test.use({ reducedMotion: 'reduce' });
 test('a person describes a project, answers, edits and confirms it', async ({ page }) => {
   await signInAsAdmin(page, '100.90.0');
   await page.goto('/');
+  await ready(page);
   await page
     .getByRole('textbox')
     .fill('A support assistant for 2,000 users that summarises tickets and takes payments.');
@@ -181,7 +182,11 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await watchPanel.screenshot({ path: 'test-results/watch-phone.png' });
   await handoff.screenshot({ path: 'test-results/handoff-phone.png' });
   await lab.screenshot({ path: 'test-results/prooflab-phone.png' });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(
+    wide,
+    `the page scrolls sideways; too wide: ${(await overflowing(page)).join(', ')}`,
+  ).toBeLessThanOrEqual(390);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
   await expect(options.getByText('Design 1, from requirements v3.')).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInAsAdmin } from './helpers';
+import { ready, signInAsAdmin } from './helpers';
 
 // The API runs the scripted fake provider (AI_PROVIDER=fake): it answers "You said: <message>",
 // one word every 250 ms. No real model is called by the end-to-end tests.
@@ -88,12 +88,14 @@ test('a person chats: streaming, persistence, stop, retry, edit, copy, feedback,
 
   // Search finds the conversation; delete removes it.
   await page.goto('/chat');
+  await ready(page);
   await page.getByLabel('Search conversations').fill(word);
   await expect(page.getByRole('link', { name: new RegExp(word) })).toBeVisible();
   await page.goto(conversationUrl);
   page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Delete conversation' }).click();
   await expect(page).toHaveURL(/\/chat$/);
+  await ready(page);
   await page.getByLabel('Search conversations').fill(word);
   await expect(page.getByText('Nothing matches that search.')).toBeVisible();
 });
@@ -101,6 +103,7 @@ test('a person chats: streaming, persistence, stop, retry, edit, copy, feedback,
 test('the welcome prompt opens a conversation in chat mode', async ({ page }) => {
   await signInAsAdmin(page, '198.18.0');
   await page.goto('/');
+  await ready(page);
   await page.getByRole('radio', { name: 'Ask anything' }).check({ force: true });
   await page.getByRole('textbox').fill('Do I even need AI for tagging tickets?');
   await page.getByRole('textbox').press('Enter');
