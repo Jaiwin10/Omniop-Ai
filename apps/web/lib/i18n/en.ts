@@ -332,6 +332,7 @@ export const en = {
     omniop: 'Omniop',
     thinking: 'Omniop is replying…',
     lookingUp: 'Checking the model catalogue…',
+    standIn: 'Test stand-in, not a real AI',
     copy: 'Copy',
     copied: 'Copied',
     regenerate: 'Regenerate',

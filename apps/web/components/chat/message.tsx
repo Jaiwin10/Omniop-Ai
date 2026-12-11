@@ -178,7 +178,9 @@ function AssistantMessage({
             </>
           ) : null}
           {message.model ? (
-            <span className="ml-auto px-2 font-mono text-muted text-xs">{message.model}</span>
+            <span className="ml-auto px-2 font-mono text-muted text-xs">
+              {message.model.startsWith('fake/') ? t.standIn : message.model}
+            </span>
           ) : null}
         </div>
       ) : null}

@@ -102,7 +102,8 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
         ['assistant', 'complete'],
       ],
     );
-    expect(saved.messages[1].model).toBe('google/test-chat-model');
+    // The scripted stand-in answered, so the reply says so rather than naming the configured model.
+    expect(saved.messages[1].model).toBe('fake/stand-in');
     const [ledger] = await rows<Record<string, unknown>>(
       `select l.status, l.actual_usd, l.input_tokens, l.output_tokens from ai_spend_ledger l
        join messages m on m.spend_id = l.id where m.id = $1`,
@@ -111,6 +112,15 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
     // The fake reports UTF-8 bytes as tokens: input = system prompt + message, output = reply.
     expect(ledger).toMatchObject({ status: 'settled', output_tokens: 29 });
     expect(Number(ledger?.actual_usd)).toBeGreaterThan(0);
+    await h.app.close();
+  });
+
+  it('a reply from the real provider is labelled with the configured model', async () => {
+    const real = { ...createFakeProvider({ delayMs: 0 }), id: 'google' };
+    const { h, create, say, detail } = await chat({ provider: real });
+    const conversation = await create();
+    await say(conversation.id, 'Hello');
+    expect((await detail(conversation.id)).messages[1].model).toBe('google/test-chat-model');
     await h.app.close();
   });
 

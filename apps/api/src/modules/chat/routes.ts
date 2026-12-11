@@ -105,8 +105,11 @@ export function registerChatRoutes(app: App, deps: ChatDeps): void {
       role: 'assistant',
       content: '',
       status: 'streaming',
-      providerId: deps.model.provider,
-      modelKey: deps.model.model,
+      // Who actually answers: the scripted stand-in (development and tests) is named as such,
+      // never as the configured model it is priced like.
+      ...(deps.provider.id === 'fake'
+        ? { providerId: 'fake', modelKey: 'stand-in' }
+        : { providerId: deps.model.provider, modelKey: deps.model.model }),
     });
     await updateMessage(deps.db, input.viewer.workspaceId, assistant.id, {
       spendId: reservation.id,
