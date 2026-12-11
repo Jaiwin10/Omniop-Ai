@@ -17,7 +17,7 @@ describe.skipIf(!live)('Gemini adapter against the live API', () => {
       maxOutputTokens: 32,
     })) {
       if (event.type === 'delta') deltas.push(event.text);
-      else usage = event.usage;
+      else if (event.type === 'done') usage = event.usage;
     }
     expect(deltas.join('').toLowerCase()).toContain('ready');
     expect(usage).toMatchObject({

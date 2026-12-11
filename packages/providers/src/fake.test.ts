@@ -70,4 +70,26 @@ describe('fake provider', () => {
     const result = await createFakeProvider({ delayMs: 0 }).generate(request('hi'));
     expect(result).toMatchObject({ text: 'You said: hi', finish: 'stop' });
   });
+
+  it('asks for scripted tool calls only when tools are offered', async () => {
+    const call = { id: 'c1', name: 'search_models', args: { query: 'x' } };
+    const provider = createFakeProvider({ delayMs: 0, script: { deltas: [], toolCalls: [call] } });
+    const turns = [{ role: 'user' as const, text: 'hi' }];
+    const types = async (tools?: { name: string; description: string; parameters: object }[]) => {
+      const out: unknown[] = [];
+      for await (const event of provider.stream({
+        model: 'm',
+        turns,
+        maxOutputTokens: 10,
+        ...(tools ? { tools: tools as never } : {}),
+      }))
+        out.push(event.type === 'tool_calls' ? event.calls : event.type);
+      return out;
+    };
+    expect(await types([{ name: 'search_models', description: '', parameters: {} }])).toEqual([
+      [call],
+      'done',
+    ]);
+    expect(await types()).toEqual(['done']);
+  });
 });

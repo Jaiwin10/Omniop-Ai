@@ -8,7 +8,7 @@ export async function collectStream(
   let text = '';
   for await (const event of provider.stream(request)) {
     if (event.type === 'delta') text += event.text;
-    else return { text, finish: event.finish, usage: event.usage };
+    else if (event.type === 'done') return { text, finish: event.finish, usage: event.usage };
   }
   return { text, finish: 'stop', usage: null };
 }

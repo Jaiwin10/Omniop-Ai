@@ -11,5 +11,8 @@ export type {
   GenerateRequest,
   ModelProvider,
   StreamEvent,
+  ToolCall,
+  ToolResult,
+  ToolSpec,
   Usage,
 } from './types';
