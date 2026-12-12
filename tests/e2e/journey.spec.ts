@@ -53,6 +53,7 @@ test('from the waitlist to an account, and gone again', async ({ browser }) => {
 
   // A visitor joins the waitlist.
   await visitor.page.goto('/waitlist');
+  await ready(visitor.page);
   await visitor.page.getByLabel('Email').fill(email);
   await visitor.page
     .getByLabel('What would you like to build? (optional)')
@@ -102,6 +103,7 @@ test('from the waitlist to an account, and gone again', async ({ browser }) => {
   // No new code comes for them, and the admin's lists no longer show them.
   const codesBefore = (await signInCodes(visitor.page, email)).length;
   await visitor.page.goto('/sign-in');
+  await ready(visitor.page);
   await visitor.page.getByLabel('Email').fill(email);
   await visitor.page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(visitor.page.getByText('a 6-digit code is on its way')).toBeVisible();
