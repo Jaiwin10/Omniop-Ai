@@ -1,6 +1,6 @@
 import { en } from '../lib/i18n/en';
 import { AccountMenu } from './auth/account-menu';
-import { FocusLockup } from './brand/focus-mark';
+import { LensLockup } from './brand/lens-mark';
 import { FeedbackButton } from './feedback/feedback';
 import { ThemeToggle } from './theme-toggle';
 
@@ -12,7 +12,7 @@ export function SiteHeader() {
         aria-label={en.a11y.home}
         className="flex min-h-11 items-center rounded-md text-[1.5rem] text-fg"
       >
-        <FocusLockup />
+        <LensLockup />
       </a>
       <div className="flex items-center gap-2 sm:gap-3">
         <p className="hidden items-center gap-2 rounded-full sm:inline-flex border border-line px-3 py-1.5 font-mono text-[length:var(--o-text-label)] text-muted uppercase leading-none tracking-[var(--o-tracking-label)]">

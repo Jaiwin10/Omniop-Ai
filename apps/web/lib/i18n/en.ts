@@ -63,6 +63,44 @@ export const en = {
       'No paid placements',
       'Your data is never used for training',
     ],
+    /** On the free AI plan Google may use prompts, so the strip promises only what stays true. */
+    factsFree: ['Neutral across AI providers', 'No paid placements', 'Your data is never sold'],
+    markLabel: 'Ask Omniop: go to the prompt',
+    greeting: 'How may I help you?',
+    story: {
+      statementLabel: 'Why Omniop',
+      eyebrow: 'Why Omniop',
+      statement:
+        'Most teams pick an AI model on a hunch and learn what it really costs months later. Omniop shows how to *build it, what it will *cost, and whether it *works, before you spend a rupee.',
+      stepsTitle: 'From an idea to a plan you can trust',
+      stepsLede:
+        'Describe what you want to build. Every price has a source and a date, and nothing is guessed.',
+      steps: [
+        {
+          title: 'Understand',
+          text: 'Your idea in plain words becomes clear requirements, and which parts truly need AI.',
+        },
+        {
+          title: 'Design',
+          text: 'Ways to build it, each with its monthly cost range and the evidence behind it.',
+        },
+        {
+          title: 'Prove',
+          text: 'Run models on your own examples and see the real cost of each correct answer.',
+        },
+        {
+          title: 'Price',
+          text: 'Costs and margins from 100 to 100,000 users, in rupees or your currency.',
+        },
+        {
+          title: 'Hand off',
+          text: 'A package your developers and AI coding tools can build from, watched for price changes.',
+        },
+      ],
+      ctaLabel: 'Start planning',
+      ctaTitle: 'Start with one sentence.',
+      cta: 'Describe your idea',
+    },
   },
   auth: {
     title: 'Sign in to Omniop',

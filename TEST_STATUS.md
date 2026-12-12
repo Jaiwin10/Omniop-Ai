@@ -138,6 +138,22 @@ Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI
 ### Review
 Self-review. CI not yet run on this branch.
 
+## Satin home page and Lens mark (2026-12-12, branch `slice/20-satin-home`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **523/523**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **206/206 pass** |
+| End-to-end | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **73/73 pass**, including 4 new home-page tests (greeting and prompt, satin painted, story and call to action, trust strip) |
+| Visual check | screenshots at 1440×900 and 390×844, dark and light | Satin, living mark and greeting, statement, steps; nothing scrolls sideways; no page errors |
+
+### What the tests prove
+- The living mark is a button to the prompt; with reduced motion the lens stays still and the greeting shows at once; otherwise it types after the entrance.
+- The story has five steps and a call to action that focuses the prompt; key words are marked; the trust strip never says "never used for training" on the free AI plan.
+- The Lens mark and lockup render with the generated wordmark layout.
+
+### Review
+Self-review. Found and fixed: the greeting bubble and satin used colour token names that do not exist (`--o-fg`), so the bubble was invisible; the local test database had not received the four migrations from the merged pull requests, which made two older browser tests fail locally (not a code problem; CI starts from a fresh database).
+
 ## Free hosting (2026-12-11, branch `slice/16-free-hosting`): passing locally
 | Check | Command | Result |
 |---|---|---|

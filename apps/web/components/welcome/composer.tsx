@@ -124,6 +124,7 @@ export function Composer() {
         <textarea
           id={id}
           ref={promptRef}
+          data-welcome-prompt
           rows={2}
           value={draft}
           placeholder={t.placeholder[mode]}
