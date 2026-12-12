@@ -12,24 +12,17 @@ test('the living mark greets you and takes you to the prompt', async ({ page }) 
 
 test('the satin draws behind the first screen', async ({ page }) => {
   await page.goto('/');
-  // Painted once the canvas is laid out; WebKit can take a moment longer, so wait for it.
+  // Painted once the canvas is laid out (by the GPU, or the 2D fallback without WebGL); WebKit
+  // can take a moment longer, so wait for it.
   await expect
     .poll(
       () =>
-        page.locator('canvas.satin').evaluate((canvas: HTMLCanvasElement) => {
-          const ctx = canvas.getContext('2d');
-          if (!ctx || canvas.width < 2) return false;
-          const { data } = ctx.getImageData(
-            Math.floor(canvas.width / 2),
-            Math.floor(canvas.height / 2),
-            1,
-            1,
-          );
-          return data[3] === 255;
-        }),
+        page
+          .locator('canvas.satin')
+          .evaluate((canvas: HTMLCanvasElement) => canvas.width > 1 && canvas.dataset.painted),
       { timeout: 5000 },
     )
-    .toBe(true);
+    .toMatch(/^(gl|2d)$/);
 });
 
 test('scrolling down tells the story and ends at the prompt', async ({ page }) => {
