@@ -14,6 +14,25 @@ function toRgb(value: string, fallback: Rgb): Rgb {
   return fallback;
 }
 
+/** A tile of mid-grey noise: drawn with "overlay" it changes nothing on average, only dithers. */
+function makeGrain(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  const tile = document.createElement('canvas');
+  tile.width = 96;
+  tile.height = 96;
+  const t = tile.getContext('2d');
+  if (!t) return null;
+  const noise = t.createImageData(96, 96);
+  for (let i = 0; i < noise.data.length; i += 4) {
+    const v = 128 + (Math.random() - 0.5) * 5;
+    noise.data[i] = v;
+    noise.data[i + 1] = v;
+    noise.data[i + 2] = v;
+    noise.data[i + 3] = 255;
+  }
+  t.putImageData(noise, 0, 0);
+  return ctx.createPattern(tile, 'repeat');
+}
+
 function palette() {
   const css = getComputedStyle(document.documentElement);
   const light = document.documentElement.dataset.theme === 'light';
@@ -43,6 +62,8 @@ export function Satin({ className, ...rest }: { className?: string; 'data-satin-
     let colours = palette();
     let W = 0;
     let H = 0;
+    let dpr = 1;
+    let grain: CanvasPattern | null = null;
     let gw = 0;
     let gh = 0;
     let off: HTMLCanvasElement | null = null;
@@ -62,9 +83,12 @@ export function Satin({ className, ...rest }: { className?: string; 'data-satin-
       const r = cv.getBoundingClientRect();
       W = Math.max(1, Math.round(r.width));
       H = Math.max(1, Math.round(r.height));
-      cv.width = W;
-      cv.height = H;
-      gw = Math.round(Math.max(90, Math.min(200, W / 5.5)));
+      // Sharp on high-density screens, and about twice the earlier detail: a 200-cell field
+      // stretched across a wide screen looked smudged and banded (KI-104).
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      gw = Math.round(Math.max(120, Math.min(420, W / 3.2)));
       gh = Math.max(2, Math.round((gw * H) / W));
       off = document.createElement('canvas');
       off.width = gw;
@@ -72,6 +96,7 @@ export function Satin({ className, ...rest }: { className?: string; 'data-satin-
       octx = off.getContext('2d');
       img = octx?.createImageData(gw, gh) ?? null;
       field = new Float32Array(gw * gh);
+      grain = makeGrain(ctx);
     };
 
     const paint = (time: number) => {
@@ -157,8 +182,15 @@ export function Satin({ className, ...rest }: { className?: string; 'data-satin-
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.globalAlpha = alpha;
-      ctx.drawImage(off, 0, 0, W, H);
+      ctx.drawImage(off, 0, 0, cv.width, cv.height);
       ctx.globalAlpha = 1;
+      // A very fine grain at full resolution breaks up the steps between dark greens.
+      if (grain) {
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillStyle = grain;
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.globalCompositeOperation = 'source-over';
+      }
     };
 
     build();
