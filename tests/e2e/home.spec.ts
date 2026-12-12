@@ -58,6 +58,10 @@ test('a frosted bar slides in once you scroll past the first screen, and Start l
 
 test('press and hold on the first screen glides into the story', async ({ page }) => {
   await page.goto('/');
+  // Wait until the page has started (hold listens once React runs); on a busy machine that can
+  // take a moment after load.
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', 'true');
+  await expect(page.locator('canvas.satin')).toHaveAttribute('data-painted', /^(gl|2d)$/);
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.move(80, 300);
   await page.mouse.down();
@@ -68,6 +72,8 @@ test('press and hold on the first screen glides into the story', async ({ page }
 
 test('the satin stays behind the whole page and headings wipe in', async ({ page }) => {
   await page.goto('/');
+  // Wait until it is painted: the fallback may swap in a fresh canvas first.
+  await expect(page.locator('canvas.satin')).toHaveAttribute('data-painted', /^(gl|2d)$/);
   const position = await page
     .locator('canvas.satin')
     .evaluate((c) => getComputedStyle(c.parentElement as Element).position);

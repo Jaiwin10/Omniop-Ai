@@ -25,16 +25,25 @@ export function HoldToEnter({ target }: { target: string }) {
       cancelAnimationFrame(frame);
       setRing(null);
     };
+    const enter = () => {
+      stop();
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     const tick = (now: number) => {
       if (!start) return;
       const p = Math.min(1, (now - start) / HOLD_MS);
       setRing({ ...origin, p });
       if (p >= 1) {
-        stop();
-        document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        enter();
         return;
       }
       frame = requestAnimationFrame(tick);
+    };
+    // Letting go after holding long enough counts, even if a busy device has not drawn the
+    // closing frame yet.
+    const onUp = () => {
+      if (start && performance.now() - start >= HOLD_MS) enter();
+      else stop();
     };
     const onDown = (event: PointerEvent) => {
       if ((event.target as Element).closest('button, a, input, textarea')) return;
@@ -47,14 +56,14 @@ export function HoldToEnter({ target }: { target: string }) {
     };
     el.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', stop);
     window.addEventListener('scroll', stop, { passive: true });
     return () => {
       stop();
       el.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', stop);
       window.removeEventListener('scroll', stop);
     };

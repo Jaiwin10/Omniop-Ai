@@ -77,7 +77,9 @@ function start2d(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D): () => vo
     dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
-    gw = Math.round(Math.max(120, Math.min(420, W / 3.2)));
+    // The fallback runs where there is no graphics chip (the slowest machines), so it stays
+    // light: the grain hides most of the softness.
+    gw = Math.round(Math.max(100, Math.min(240, W / 5)));
     gh = Math.max(2, Math.round((gw * H) / W));
     off = document.createElement('canvas');
     off.width = gw;
@@ -315,12 +317,18 @@ void main() {
 function startGl(cv: HTMLCanvasElement): (() => void) | null {
   // The canvas keeps its context for its whole life (React may start this effect twice), so it
   // is never thrown away here.
+  // Only on a real graphics chip: without one (software rendering, as on CI machines and some
+  // older computers) a full-screen shader would slow the whole page, so the light 2D grid draws.
   const gl = cv.getContext('webgl', {
     antialias: false,
     alpha: false,
     preserveDrawingBuffer: false,
+    failIfMajorPerformanceCaveat: true,
   });
   if (!gl || gl.isContextLost()) return null;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) return null;
   const compile = (type: number, source: string) => {
     const shader = gl.createShader(type);
     if (!shader) return null;
@@ -368,12 +376,15 @@ function startGl(cv: HTMLCanvasElement): (() => void) | null {
   let lastY = window.scrollY;
   let alpha = 1;
   let t = 4;
+  /** Drops (1 → 0.7 → 0.5) if frames keep taking too long, so a slow graphics chip stays smooth. */
+  let quality = 1;
+  let slowFrames = 0;
 
   const size = () => {
     const r = cv.getBoundingClientRect();
     // Device pixels up to 2x, kept under about 4.5 million so large screens stay smooth.
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const scale = Math.min(dpr, Math.sqrt(4_500_000 / Math.max(1, r.width * r.height)));
+    const scale = Math.min(dpr, Math.sqrt(4_500_000 / Math.max(1, r.width * r.height))) * quality;
     cv.width = Math.max(1, Math.round(r.width * scale));
     cv.height = Math.max(1, Math.round(r.height * scale));
     gl.viewport(0, 0, cv.width, cv.height);
@@ -441,9 +452,17 @@ function startGl(cv: HTMLCanvasElement): (() => void) | null {
     frame = requestAnimationFrame(loop);
     // Up to 60 frames a second on the GPU; nothing in a background tab.
     if (document.hidden) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    const spent = now - last;
+    const dt = Math.min(0.05, spent / 1000 || 0.016);
     last = now;
     t += dt;
+    if (spent > 28 && spent < 1000) slowFrames += 1;
+    else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames > 30 && quality > 0.5) {
+      quality = quality > 0.7 ? 0.7 : 0.5;
+      slowFrames = 0;
+      size();
+    }
     const y = window.scrollY;
     flow += (y - lastY) * 0.0016;
     lastY = y;
