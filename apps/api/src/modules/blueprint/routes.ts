@@ -1,4 +1,5 @@
 import type { Database } from '@omniop/db';
+import { latestRates } from '@omniop/registry';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { App } from '../../app';
@@ -43,7 +44,8 @@ export function registerBlueprintRoutes(
       const project = await getProject(deps.db, viewer.workspaceId, request.params.id);
       if (!project) return notFound(request, reply);
       const stored = await latestGeneration(deps.db, viewer.workspaceId, project.id);
-      return stored ? blueprintView(stored, project.version) : notFound(request, reply);
+      if (!stored) return notFound(request, reply);
+      return blueprintView(stored, project, await latestRates(deps.db));
     },
   );
 

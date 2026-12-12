@@ -1,0 +1,7 @@
+# Builds the free one-container image (deploy/free.Dockerfile) on Cloud Build's free machine type
+# (e2-standard-2, 2,500 free build-minutes a month per billing account). Used by deploy/cloud-run.sh.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "deploy/free.Dockerfile", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]
+timeout: 1800s

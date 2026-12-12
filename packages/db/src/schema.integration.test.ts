@@ -35,6 +35,8 @@ const GLOBAL_TABLES = [
   'rate_limits',
   // Access keys belong to a person (their coding tools), not a workspace, and go with them.
   'access_keys',
+  // Exchange rates (ECB reference rates): public market facts, like the registry.
+  'exchange_rates',
 ];
 
 describe.skipIf(!databaseUrl)('schema (requires DATABASE_URL of a *_test database)', () => {

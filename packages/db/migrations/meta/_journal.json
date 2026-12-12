@@ -127,6 +127,13 @@
       "when": 1797018728168,
       "tag": "0017_access_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797061214890,
+      "tag": "0018_exchange_rates",
+      "breakpoints": true
     }
   ]
 }

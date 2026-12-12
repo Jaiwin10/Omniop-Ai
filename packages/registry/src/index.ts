@@ -28,6 +28,17 @@ export {
   type SourceRecord,
   TEXT_FIELDS,
 } from './fields';
+export {
+  BUDGET_CURRENCIES,
+  type BudgetInUsd,
+  budgetInUsd,
+  ECB_SOURCE,
+  latestRates,
+  parseEcbDaily,
+  type Rates,
+  refreshRates,
+  saveRates,
+} from './fx';
 export { type IngestOutcome, ingestAll, type Loader } from './ingest';
 export { LITELLM_PROVIDER_ALIASES } from './providers';
 export {

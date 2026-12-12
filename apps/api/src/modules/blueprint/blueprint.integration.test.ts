@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createDatabase } from '@omniop/db';
 import { resetTestDatabase } from '@omniop/db/testing';
-import { applyRun, CATALOG_SOURCES } from '@omniop/registry';
+import { applyRun, CATALOG_SOURCES, saveRates } from '@omniop/registry';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, createHarness, uniqueEmail } from '../../testing/harness';
 import { addBriefVersion, createProject, setStatus } from '../projects/store';
@@ -117,6 +117,50 @@ describe.skipIf(!databaseUrl)('blueprint API (requires a *_test DATABASE_URL)', 
     });
     const again = (await h.send('POST', `/v1/projects/${project.id}/blueprint`, {}, cookie)).json();
     expect(again).toMatchObject({ generation: 2, briefVersion: 2, briefChanged: false });
+    await h.app.close();
+  });
+
+  it('compares each option with a rupee budget through the dated official rate', async () => {
+    const { h, cookie, viewer, project } = await setup();
+    await setStatus(database.db, viewer.workspaceId, project.id, 'confirmed');
+    const designed = (
+      await h.send('POST', `/v1/projects/${project.id}/blueprint`, {}, cookie)
+    ).json();
+    expect(designed.budget).toBeUndefined();
+    expect(designed.options.every((o: { budgetFit?: string }) => !o.budgetFit)).toBe(true);
+
+    await addBriefVersion(
+      database.db,
+      viewer.workspaceId,
+      project.id,
+      viewer.userId,
+      { ...brief, budget: { value: { amount: 1500, currency: 'INR' }, origin: 'answered' } },
+      'answered',
+    );
+    // No rate known yet: nothing is said about fit rather than guess.
+    expect(
+      (await h.get(`/v1/projects/${project.id}/blueprint`, cookie)).json().budget,
+    ).toBeUndefined();
+
+    await saveRates(
+      database.db,
+      { date: '2026-12-11', perEur: { EUR: '1', USD: '1.082', INR: '100.004' } },
+      new Date(),
+    );
+    const view = (await h.get(`/v1/projects/${project.id}/blueprint`, cookie)).json();
+    expect(view.budget).toEqual({
+      amount: 1500,
+      currency: 'INR',
+      usd: '16.23',
+      rate: '1 USD = 92.43 INR',
+      rateDate: '2026-12-11',
+      source: 'European Central Bank euro reference rates',
+    });
+    for (const option of view.options) {
+      const low = Number(option.rangeUsd.low);
+      const high = Number(option.rangeUsd.high);
+      expect(option.budgetFit).toBe(high <= 16.23 ? 'within' : low > 16.23 ? 'over' : 'may_exceed');
+    }
     await h.app.close();
   });
 

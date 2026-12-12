@@ -5,7 +5,7 @@
 import { EnvValidationError, loadDatabaseEnv } from '@omniop/config';
 import { createDatabase, registryRuns } from '@omniop/db';
 import { createLogger } from '@omniop/observability';
-import { applyVerifiedValues, ingestAll, VERIFIED_VALUES } from '@omniop/registry';
+import { applyVerifiedValues, ingestAll, refreshRates, VERIFIED_VALUES } from '@omniop/registry';
 import { checkWatches } from '@omniop/watch';
 import { eq, max } from 'drizzle-orm';
 import { catalogIsStale } from './jobs/freshness';
@@ -38,6 +38,7 @@ try {
       'checked values applied',
     );
     logger.info(await checkWatches(database.db, new Date()), 'watched options re-checked');
+    logger.info(await refreshRates(database.db, new Date()), 'exchange rates refreshed');
   }
 } catch (error) {
   logger.warn({ err: error }, 'catalog refresh failed; will try again on the next start');

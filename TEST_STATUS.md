@@ -13,6 +13,26 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | `pnpm check` | All packages | Pass |
 | Linux WebKit | CI only (KI-80) | Pending the CI run on this commit |
 
+## Budgets in other currencies (2026-12-12, branch `slice/19-cloud-run`, KI-92)
+| Check | How | Result |
+|---|---|---|
+| Reading the official rates | Unit tests on the ECB file; a maintenance page, no rates or a zero give nothing | Pass (5) |
+| Saving rates | Integration: only budget currencies, newest day, a day is never rewritten, a failed download keeps the saved rates | Pass (3) |
+| Fit on the options | Unit (within / may go over / over) and the options route with an INR budget, before and after a rate exists | Pass |
+| Plan page | UI tests: budget line with rate, source and date; labels per option; nothing without a budget | Pass |
+| Live, real rates and real AI | Downloaded today's ECB rates (11 Dec 2026); bakery project with INR 1,500 | Pass: "INR 1,500, about USD 16.23 (1 USD = 92.43 INR, European Central Bank euro reference rates, 11 Dec 2026)"; USD 1.84–7.36 **within**, USD 560–2,240 **over**, on the plan page and in the chat |
+| `pnpm check` | All packages | 514 passed, 3 skipped |
+
+## The real AI, live (2026-12-12, branch `slice/19-cloud-run`, Gemini 3.5 Flash-Lite, free-tier key)
+| Check | How | Result |
+|---|---|---|
+| Chat looks facts up | "Cheapest Google Gemini with tool calling; cost of 100,000 requests at 2,000 in / 400 out?" | Pass: Gemini 2.5 Flash-Lite (USD 0.10 / 0.40, matches the catalogue), sources and date named, **USD 36.00** (checked by hand: 20 + 16) |
+| Understanding a description | Home page, "A WhatsApp bot for my bakery that answers customer questions about the menu and takes cake orders" | Pass: summary and parts (conversational assistant, scheduling, data storage); the chat opened with the first two questions |
+| Planning in the chat | Casual answers: "maybe 2k customers a month, budget around 1500 rupees", "yes phone numbers and addresses. english and hindi", "live, while they wait. ok show me the options" | Pass: one or two questions at a time; saved as answered facts (2,000; INR 1,500; sensitive; English, Hindi; interactive), checked in the database; options designed in the chat with models, prices and monthly costs, and a plan link |
+| Bug found and fixed | The cheapest option used a USD 0 listing | Option candidates leave out USD 0/0 listings (new test); redesigned: Gemma 4 E2B on Amazon Bedrock, **USD 3.68 a month** (range 1.84–7.36) |
+| Not yet | — | Options over a budget in another currency are not flagged (KI-92) |
+| Cost of the live tests | Spend ledger | USD 0.014 at list prices (8 calls); the free-tier key is not billed |
+
 ## Safari fixes (2026-12-12, branch `fix/known-issues`): checked locally
 | Check | Command | Result |
 |---|---|---|
@@ -21,6 +41,14 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | End-to-end, Chromium | `E2E_BROWSERS=chromium pnpm test:e2e --workers=2` | **69/69 pass** |
 | End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e --workers=2` | 68/69; the one failure, the long journey running out of its 60 s while another program used the Mac's CPU, **passed 2/2** when rerun with the entrance tests |
 | CI's WebKit job | — | Not yet seen for this commit |
+
+## Free hosting on Google Cloud Run (2026-12-12, branch `slice/19-cloud-run`): checked locally
+| Check | Command | Result |
+|---|---|---|
+| Scheduled refresh address | `DATABASE_URL=<omniop_test> vitest --project integration apps/api/src/modules/ops` | **3/3 pass**: off without a token (404), missing or wrong token refused (401 with `WWW-Authenticate`), a fresh catalogue left alone |
+| Through the web proxy | `curl -X POST localhost:3000/api/v1/internal/catalog-refresh` | Reaches the API; Cloud Scheduler's default `application/octet-stream` is refused (415), so the scheduler sends JSON |
+| Setup script, dry run | `bash deploy/cloud-run.sh` with a stand-in `gcloud` that records calls | Pass: enables 4 services, creates the image store with a keep-two cleanup policy, builds, deploys with request-based billing (0–2 instances, 1 CPU, 1 GB, 900 s), writes 11 settings to a private file (skipped optional ones left out), creates and runs the daily scheduler job; no secret printed |
+| Real Google Cloud project | — | **Not run** (KI-91) |
 
 ## Projects planned in the chat (2026-12-12, branch `slice/18-chat-planning`): passing locally
 | Check | Command | Result |

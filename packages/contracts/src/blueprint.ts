@@ -75,6 +75,25 @@ export const Blueprint = z.object({
 export type Blueprint = z.infer<typeof Blueprint>;
 
 /** A saved generation of options, as the project page shows it. */
+/**
+ * The person's budget in US dollars, through an official dated exchange rate (ECB) when it is in
+ * another currency. Absent when there is no budget or no rate: then nothing is said about fit.
+ */
+export const BudgetView = z.object({
+  amount: z.number(),
+  currency: z.string(),
+  usd: z.string().regex(/^\d+\.\d{2}$/),
+  /** Plain words, e.g. "1 USD = 92.43 INR"; null for a USD budget. */
+  rate: z.string().nullable(),
+  rateDate: z.iso.date().nullable(),
+  source: z.string().nullable(),
+});
+export type BudgetView = z.infer<typeof BudgetView>;
+
+/** within: even the high estimate fits · may_exceed: the range crosses it · over: even the low one doesn't. */
+export const BudgetFit = z.enum(['within', 'may_exceed', 'over']);
+export type BudgetFit = z.infer<typeof BudgetFit>;
+
 export const BlueprintView = z.object({
   generation: z.number().int(),
   briefVersion: z.number().int(),
@@ -82,6 +101,9 @@ export const BlueprintView = z.object({
   briefChanged: z.boolean(),
   createdAt: z.iso.datetime(),
   assumptions: z.array(Assumption),
-  options: z.array(BlueprintOption.extend({ id: z.uuid() })).min(1),
+  budget: BudgetView.optional(),
+  options: z
+    .array(BlueprintOption.extend({ id: z.uuid(), budgetFit: BudgetFit.optional() }))
+    .min(1),
 });
 export type BlueprintView = z.infer<typeof BlueprintView>;

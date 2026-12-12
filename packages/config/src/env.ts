@@ -79,6 +79,8 @@ const schema = z.object({
   GITHUB_CLIENT_ID: z.string().min(1).optional(),
   GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
+  /** Lets a scheduler (Cloud Scheduler) refresh the catalogue on hosts that sleep when idle. */
+  CATALOG_REFRESH_TOKEN: z.string().min(32).max(200).optional(),
   KEY_ENCRYPTION_KEY: z.string().refine(isKey32).optional(),
   /** Retired master keys, comma-separated, kept only until stored keys are re-wrapped (KI-54). */
   KEY_ENCRYPTION_KEY_PREVIOUS: z
@@ -154,6 +156,7 @@ const EXPECTATIONS: Record<Variable, string> = {
   AI_CHAT_MODEL:
     'must be provider/model as the registry names it, e.g. google/gemini-3.5-flash-lite',
   AI_EXTRACTION_MODEL: 'must be provider/model as the registry names it, like AI_CHAT_MODEL',
+  CATALOG_REFRESH_TOKEN: 'must be a random secret of 32 to 200 characters',
 };
 
 const OAUTH_PAIRS = [
@@ -217,6 +220,8 @@ export type ServerEnv = {
   aiMonthlyHardLimitUsd: string;
   /** Gemini API key; without it, Omniop's AI features say they are unavailable. */
   geminiApiKey?: string;
+  /** Secret a scheduler sends to refresh the catalogue; without it the refresh address is off. */
+  catalogRefreshToken?: string;
   /** Master key for people's own provider keys (ProofLab); without it they cannot be added. */
   keyEncryptionKey?: string;
   /** Retired master keys that still open older sealed keys until they are re-wrapped. */
@@ -338,6 +343,7 @@ export function loadServerEnv(
     webOrigin: env.WEB_ORIGIN,
     aiMonthlyHardLimitUsd: env.AI_MONTHLY_HARD_LIMIT_USD,
     ...(env.GEMINI_API_KEY ? { geminiApiKey: env.GEMINI_API_KEY } : {}),
+    ...(env.CATALOG_REFRESH_TOKEN ? { catalogRefreshToken: env.CATALOG_REFRESH_TOKEN } : {}),
     ...(env.KEY_ENCRYPTION_KEY ? { keyEncryptionKey: env.KEY_ENCRYPTION_KEY } : {}),
     keyEncryptionKeysPrevious: env.KEY_ENCRYPTION_KEY_PREVIOUS ?? [],
     aiProvider: env.AI_PROVIDER,

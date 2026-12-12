@@ -61,6 +61,8 @@ export async function candidateModels(db: Database, needs: Needs, now: Date): Pr
       sql`, `,
     )})`,
     sql`ip.number is not null and op.number is not null`,
+    // USD 0 for both is a free tier or a missing price, not what running it costs (KI-86).
+    sql`not (ip.number = 0 and op.number = 0)`,
     sql`coalesce(st.value, '') <> 'deprecated' and (rt.value is null or rt.value > ${today})`,
     ...(needs.inputModalities ?? []).map((m) => has('im', m)),
     ...(needs.outputModalities ?? []).map((m) => has('om', m)),
