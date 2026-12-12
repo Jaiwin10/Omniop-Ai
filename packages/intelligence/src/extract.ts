@@ -31,6 +31,9 @@ Fact<T> = { "value": T, "origin": "stated" | "assumed", "quote"?: string }
 Use "stated" only when the description says it, and copy the exact words into "quote".
 Use "assumed" for reasonable inferences, without a quote.
 Example of a list: "integrations": [{ "value": "GitHub", "origin": "stated", "quote": "on GitHub" }]
+Always include the capability for the product's main job: what it does that makes it worth using
+(for example ranking candidates, answering questions, writing drafts). Never reduce a product to
+only accounts, storage and search when its description names a job those cannot do.
 Also list capabilities the product clearly needs even if the description does not name them
 (for example, a booking system with payments needs user accounts), marked "assumed".
 

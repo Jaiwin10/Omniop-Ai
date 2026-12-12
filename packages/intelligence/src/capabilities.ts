@@ -143,7 +143,8 @@ export const CAPABILITIES: Record<CapabilityId, CapabilityRule> = {
   },
   classification: {
     name: 'Sorting into categories',
-    description: 'Labelling items, such as tickets by topic or urgency.',
+    description:
+      'Labelling items, such as tickets by topic or urgency, or applications as a fit or not.',
     verdict: 'ai_optional',
     reason:
       'Rules or keywords work when categories are few and wording is predictable; a model helps with free-form text and many categories.',
@@ -213,8 +214,9 @@ export const CAPABILITIES: Record<CapabilityId, CapabilityRule> = {
     risks: ['Rights and content-safety rules'],
   },
   recommendations: {
-    name: 'Recommendations',
-    description: 'Suggesting items people may want.',
+    name: 'Ranking and recommendations',
+    description:
+      'Ranking, scoring or matching items or people against what someone needs, such as suggesting products or ranking job candidates.',
     verdict: 'ai_optional',
     reason:
       'Popularity and simple rules are a strong start; learned models help with lots of interaction data.',

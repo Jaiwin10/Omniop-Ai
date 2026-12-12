@@ -4,6 +4,15 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## Understanding the main job (2026-12-12, branch `fix/understand-core-job`, KI-100)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 530 passed, 3 skipped |
+| Database | `pnpm test:integration` (`--no-file-parallelism`) | 207/207 |
+| Retry | `packages/spend/src/guarded.test.ts` | busy call retried and recorded once; gives up after 3 retries; other errors not retried |
+| Real AI, before the retry | `LIVE_PROVIDER_TESTS=1` extraction evaluation, 14 descriptions, gemini-3.5-flash-lite (free key) | 5 failed with "unavailable"; detailed hiring description 5/5 |
+| Real AI, after | same | 0 failed, recall 0.90, precision 0.72; "A hiring tool that ranks candidates" 3/3 (includes ranking); USD 0.013 at list prices |
+
 ## Safari pickers, second fix (2026-12-12, branch `fix/known-issues`, KI-89)
 | Check | How | Result |
 |---|---|---|

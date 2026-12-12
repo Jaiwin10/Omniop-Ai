@@ -17,6 +17,29 @@ export class GuardRefusal extends Error {
   }
 }
 
+const BUSY = new Set(['rate_limited', 'unavailable', 'timeout']);
+/**
+ * Waits before trying a busy call again (KI-100). Google's free plan often answers "unavailable"
+ * for a moment; giving up at once failed whole project plans. After these, the error stands.
+ */
+export const BUSY_RETRY_DELAYS_MS = process.env.VITEST ? [0, 0, 0] : [2_000, 5_000, 15_000];
+
+async function collectWithRetry(
+  provider: Pick<ModelProvider, 'stream'>,
+  request: GenerateRequest,
+): ReturnType<typeof collectStream> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await collectStream(provider, request);
+    } catch (error) {
+      const delay = BUSY_RETRY_DELAYS_MS[attempt];
+      const busy = error instanceof ProviderError && BUSY.has(error.kind);
+      if (!busy || delay === undefined || request.signal?.aborted) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
 /**
  * A `generate` whose every call reserves its worst case first and records the real cost after;
  * a provider failure is recorded as failed and rethrown as the original ProviderError. The app's
@@ -44,7 +67,7 @@ export function guardedGenerate(deps: {
     });
     if (!reservation.ok) throw new GuardRefusal(reservation.reason);
     try {
-      const reply = await collectStream(deps.provider, { ...request, model: deps.model.model });
+      const reply = await collectWithRetry(deps.provider, { ...request, model: deps.model.model });
       const worstCase = {
         inputTokens: inputBound(request.system, request.turns),
         outputTokens: request.maxOutputTokens,
