@@ -142,11 +142,21 @@ for (const viewport of [
   test.describe(`laptop ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport, reducedMotion: 'reduce' });
 
-    test('the prompt and its examples are above the fold', async ({ page }) => {
+    // The prompt sits at the end of the story (ADR-058); the name, the mark and the way to it
+    // are on the first screen, and one click brings the prompt and its examples into view.
+    test('the name, the mark and Start planning are above the fold', async ({ page }) => {
       await openSettled(page);
-      const examples = await page.getByRole('list', { name: 'Try an example' }).boundingBox();
-      expect(examples).not.toBeNull();
-      expect((examples?.y ?? 0) + (examples?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
+      for (const locator of [
+        page.getByRole('heading', { level: 1, name: 'omniop' }),
+        page.getByRole('button', { name: 'Ask Omniop: go to the prompt' }),
+        page.getByRole('button', { name: 'Start planning' }),
+      ]) {
+        const box = await locator.boundingBox();
+        expect(box).not.toBeNull();
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
+      }
+      await page.getByRole('button', { name: 'Start planning' }).click();
+      await expect(page.getByRole('list', { name: 'Try an example' })).toBeInViewport();
     });
   });
 }

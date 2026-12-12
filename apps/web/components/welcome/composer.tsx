@@ -13,7 +13,11 @@ import { useViewer } from '../viewer-provider';
 type Mode = 'plan' | 'chat';
 const MODES: Mode[] = ['plan', 'chat'];
 
-export function Composer() {
+/**
+ * `focusOnArrival`: on a first visit the mint point flies into the prompt and focuses it. Off on
+ * the home page, where the prompt sits at the end of the story (focusing it would jump the page).
+ */
+export function Composer({ focusOnArrival = false }: { focusOnArrival?: boolean } = {}) {
   const t = en.welcome;
   const id = useId();
   const promptRef = useRef<HTMLTextAreaElement>(null);
@@ -35,7 +39,7 @@ export function Composer() {
   // Signature moment: on a first visit the mint point flies into the prompt and becomes its caret.
   useEffect(() => {
     const prompt = promptRef.current;
-    if (!prompt) return;
+    if (!prompt || !focusOnArrival) return;
     const finePointer = window.matchMedia?.('(pointer: fine)').matches ?? false;
     if (!shouldAutofocus({ finePointer })) return;
     if (currentEntranceMode() !== 'full') {
@@ -49,7 +53,7 @@ export function Composer() {
       void flyToCaret(dot, prompt);
     }, CARET_FLIGHT_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [focusOnArrival]);
 
   function submit() {
     if (!draft.trim()) {

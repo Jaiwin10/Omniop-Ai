@@ -1,0 +1,42 @@
+# Working together on Omniop
+
+Two founders, each working with their own AI coding session, on one repository. These rules keep
+us from undoing each other's work. Humans and AI sessions follow the same rules.
+
+## The one rule
+**`main` on GitHub is the only truth.** The live site is built from `main` and nothing else. Never
+change the live site by hand, and never deploy a branch.
+
+## How a change travels
+1. **Start from the latest `main`:** `git checkout main && git pull origin main`, then make a
+   branch named `<kind>/<short-name>` (for example `fix/budget-words`, `slice/22-payments`).
+2. **Say what you are starting** in "In progress" below, in your first commit, so the other person
+   (and their AI session) sees it before building the same thing.
+3. **Keep it small.** One idea per pull request. Several small pull requests beat one large one.
+4. **Open a pull request into `main`.** Write what changed for a person, what you tested, and
+   anything you are unsure about. No AI credit lines in commits or pull requests.
+5. **The other founder reviews** (or asks their AI session to review) and merges once every check
+   is green. If a check fails, the author fixes it; a failure that also happens on `main` is noted
+   in the pull request, not ignored.
+6. **After merging, deploy** from Cloud Shell:
+   `cd ~/Omniop-Ai && git pull origin main && bash deploy/cloud-run.sh`
+   (until deploys run automatically), and remove your line from "In progress".
+
+## Numbers in the records
+`DECISIONS.md` (ADR-…) and `KNOWN_ISSUES.md` (KI-…) are numbered. Two branches can pick the same
+number. **Right before merging, pull `main` and renumber yours to the next free number** if it is
+taken. Never renumber someone else's entry.
+
+## Things that are decided (ask before changing them)
+- **The home page is an experience, not a chatbot** (ADR-058, ADR-059: satin behind the whole page, frosted bar, hold to enter, ripples): satin first screen with the living
+  Lens mark and the name, the story as you scroll, and the prompt at the end. New features add to
+  the story or the app pages; they don't put a chat box back on the first screen.
+- **The Lens mark** is the logo everywhere (ADR-056). Monochrome plus mint, at most two typefaces,
+  reduced motion always respected (see CLAUDE.md, "Design work").
+- **Honest copy:** while `AI_PROVIDER_TIER=free`, nothing may say "never used for training".
+- Everything in CLAUDE.md's "Non-negotiable rules".
+
+## In progress
+One line each: who, branch, what, date. Remove it when merged.
+
+- (nothing yet)

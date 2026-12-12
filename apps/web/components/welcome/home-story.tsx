@@ -1,11 +1,24 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { AiProviderTier } from '../../lib/ai-tier';
 import { en } from '../../lib/i18n/en';
 import { focusWelcomePrompt } from './living-mark';
 
-/** The trust strip on the first screen. On the free AI plan it never claims "never used for training". */
+/** Takes you down to the prompt at the end of the page and focuses it. */
+export function StartButton() {
+  return (
+    <button
+      type="button"
+      onClick={focusWelcomePrompt}
+      className="inline-flex min-h-11 items-center rounded-full bg-accent px-6 font-medium text-on-accent"
+    >
+      {en.welcome.start}
+    </button>
+  );
+}
+
+/** The trust strip. On the free AI plan it never claims "never used for training". */
 export function HomeFacts({ tier }: { tier: AiProviderTier }) {
   const facts = tier === 'free' ? en.welcome.factsFree : en.welcome.facts;
   return (
@@ -34,10 +47,10 @@ export function HomeFacts({ tier }: { tier: AiProviderTier }) {
 
 /**
  * Below the first screen: a statement that lights up word by word as you scroll, the five steps
- * rising in with a mint line drawing across them, and a way back to the prompt. Motion only when
+ * rising in with a mint line drawing across them. Motion only when
  * allowed; the rest state (everything visible and lit) is the default without JavaScript.
  */
-export function HomeStory() {
+export function HomeStory({ children }: { children?: ReactNode }) {
   const t = en.welcome.story;
   const root = useRef<HTMLDivElement>(null);
   const words = t.statement.split(' ');
@@ -86,7 +99,7 @@ export function HomeStory() {
             (entries) => {
               for (const entry of entries) {
                 if (entry.isIntersecting) {
-                  entry.target.setAttribute('data-in', '');
+                  (wipeOf.get(entry.target) ?? entry.target).setAttribute('data-in', '');
                   observer?.unobserve(entry.target);
                 }
               }
@@ -94,7 +107,15 @@ export function HomeStory() {
             { threshold: 0.15, rootMargin: '0px 0px -6% 0px' },
           )
         : null;
-    for (const r of el.querySelectorAll('.reveal')) observer?.observe(r);
+    // A wiping heading is clipped to nothing until it wipes in, so it never "intersects": watch
+    // its section instead.
+    const wipeOf = new Map<Element, Element>();
+    for (const w of el.querySelectorAll('.wipe')) {
+      const parent = w.parentElement;
+      if (parent) wipeOf.set(parent, w);
+    }
+    for (const r of [...el.querySelectorAll('.reveal, .rise'), ...wipeOf.keys()])
+      observer?.observe(r);
 
     return () => {
       window.removeEventListener('scroll', onScroll);
@@ -106,7 +127,11 @@ export function HomeStory() {
 
   return (
     <div ref={root} className="home-story">
-      <section aria-label={t.statementLabel} className="px-5 py-20 sm:px-10 sm:py-28">
+      <section
+        id="why"
+        aria-label={t.statementLabel}
+        className="scroll-mt-24 px-5 py-20 sm:px-10 sm:py-28"
+      >
         <div className="reveal mx-auto max-w-4xl rounded-3xl border border-line bg-surface/70 p-8 backdrop-blur-xl sm:p-14">
           <p className="mb-5 font-mono text-[length:var(--o-text-label)] text-accent-fg uppercase tracking-[var(--o-tracking-label)]">
             {t.eyebrow}
@@ -127,11 +152,15 @@ export function HomeStory() {
         </div>
       </section>
 
-      <section aria-labelledby="story-steps-title" className="px-5 pb-20 sm:px-10 sm:pb-28">
+      <section
+        id="how"
+        aria-labelledby="story-steps-title"
+        className="scroll-mt-24 px-5 pb-20 sm:px-10 sm:pb-28"
+      >
         <div className="mx-auto max-w-6xl">
           <h2
             id="story-steps-title"
-            className="reveal font-medium text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.05] tracking-[-0.035em]"
+            className="wipe font-medium text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.05] tracking-[-0.035em]"
           >
             {t.stepsTitle}
           </h2>
@@ -166,24 +195,7 @@ export function HomeStory() {
           </ol>
         </div>
       </section>
-
-      <section aria-label={t.ctaLabel} className="px-5 pb-24 text-center sm:px-10">
-        <div className="reveal mx-auto max-w-2xl">
-          <p className="font-medium text-[clamp(1.6rem,3vw,2.4rem)] tracking-[-0.03em]">
-            {t.ctaTitle}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              window.scrollTo?.({ top: 0, behavior: 'smooth' });
-              focusWelcomePrompt();
-            }}
-            className="mt-6 inline-flex min-h-11 items-center rounded-full bg-accent px-6 font-medium text-on-accent"
-          >
-            {t.cta}
-          </button>
-        </div>
-      </section>
+      {children}
     </div>
   );
 }

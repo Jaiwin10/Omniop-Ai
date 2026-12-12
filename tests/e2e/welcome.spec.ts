@@ -4,22 +4,18 @@ import { ready } from './helpers';
 const prompt = (page: import('@playwright/test').Page) =>
   page.getByRole('textbox', { name: 'Describe what you want to build' });
 
-test('first visit: the mint point flies into the prompt, which ends up focused', async ({
+test('first visit: nothing steals focus; Start planning brings the prompt into view', async ({
   page,
 }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-entrance', 'full');
-  // By design the prompt is focused only with a mouse or trackpad (a touch screen would pop up
-  // its keyboard). Some headless browsers report no such pointer; then nothing may take focus.
-  const finePointer = await page.evaluate(() => window.matchMedia('(pointer: fine)').matches);
-  if (finePointer) {
-    await expect(prompt(page)).toBeFocused({ timeout: 4000 });
-  } else {
-    test.info().annotations.push({ type: 'note', description: 'browser reports no fine pointer' });
-    await page.waitForTimeout(1800);
-    await expect(prompt(page)).not.toBeFocused();
-  }
+  // The prompt is at the end of the page now (ADR-058), so nothing jumps there on arrival.
+  await page.waitForTimeout(1800);
+  await expect(prompt(page)).not.toBeFocused();
   await expect(page.locator('[data-caret-flyer]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start planning' }).click();
+  await expect(prompt(page)).toBeFocused();
+  await expect(prompt(page)).toBeInViewport();
 });
 
 test('the draft survives a reload', async ({ page }) => {
