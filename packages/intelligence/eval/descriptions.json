@@ -1,7 +1,7 @@
 [
   {
     "id": "support-multilingual",
-    "description": "I want to build a multilingual AI customer-support system for 20,000 users. It should understand uploaded documents, retrieve relevant information, classify tickets and generate support responses. My budget is ₹30,000 per month.",
+    "description": "I want to build a multilingual AI customer-support system for 20,000 users. It should understand uploaded documents, retrieve relevant information, classify tickets and generate support responses. My budget is \u20b930,000 per month.",
     "expected": [
       "chat_assistant",
       "document_parsing",
@@ -72,5 +72,21 @@
     "id": "marketing-images",
     "description": "Marketers type a campaign idea and get three banner images plus short ad copy variations to test.",
     "expected": ["image_generation", "text_generation"]
+  },
+  {
+    "id": "hiring-ranker",
+    "description": "A hiring tool that ranks candidates for a small team",
+    "expected": ["recommendations", "user_accounts", "data_storage"]
+  },
+  {
+    "id": "hiring-cv-ranker",
+    "description": "A hiring tool where a small team uploads CVs as PDFs and it ranks candidates for each job",
+    "expected": [
+      "recommendations",
+      "file_upload",
+      "document_parsing",
+      "user_accounts",
+      "data_storage"
+    ]
   }
 ]

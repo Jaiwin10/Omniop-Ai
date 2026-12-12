@@ -106,6 +106,15 @@ describe('extractBrief', () => {
     expect(request.turns[0]?.text).toContain(`<description>\n${DESCRIPTION}\n</description>`);
   });
 
+  it('asks for the product’s main job, and names ranking people as one (KI-100)', () => {
+    // Seen live: "a hiring tool that ranks candidates" came back as only sign-in, storage and search.
+    const { system } = buildExtractionRequest('x', 'gemini-3.5-flash-lite');
+    expect(system).toMatch(/always include the capability for the product's main job/i);
+    expect(system).toMatch(
+      /- recommendations: Ranking, scoring or matching .*ranking job candidates/,
+    );
+  });
+
   it('returns the brief from one valid reply', async () => {
     const { generate, requests } = scripted([JSON.stringify(valid)]);
     const result = await extractBrief(generate, DESCRIPTION, 'm');
