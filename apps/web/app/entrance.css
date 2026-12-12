@@ -107,3 +107,101 @@
     transform: none;
   }
 }
+
+/* --- Home page: satin, living mark, scroll story (ADR-048) ----------------------------------- */
+.satin {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 14%,
+    #000 72%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 72%, transparent 100%);
+}
+
+.living-mark {
+  cursor: pointer;
+}
+.living-mark:focus-visible {
+  outline: 2px solid var(--o-focus, var(--o-accent));
+  outline-offset: 6px;
+}
+
+/* The greeting sits beside the mark and never takes layout space. */
+.lens-say {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 4%;
+  width: max-content;
+  max-width: min(14rem, calc(50vw - 3.5rem));
+  padding: 0.4rem 0.8rem;
+  border-radius: 1rem 1rem 1rem 0.3rem;
+  background: var(--o-fg);
+  color: var(--o-bg);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+}
+.lens-say[data-on] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lens-say {
+    transition: opacity 0.35s ease;
+  }
+}
+
+/* Rest state: everything visible and lit. Motion styles apply only once the story turns motion on. */
+.home-story .story-words i {
+  font-style: normal;
+}
+.home-story .story-words .k {
+  color: var(--o-accent-fg, var(--o-accent));
+}
+.home-story .story-steps {
+  position: relative;
+}
+.home-story .story-steps::before,
+.home-story .story-steps::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1px;
+}
+.home-story .story-steps::before {
+  right: 0;
+  background: var(--o-line, currentColor);
+  opacity: 0.6;
+}
+.home-story .story-steps::after {
+  width: calc(var(--line, 1) * 100%);
+  background: var(--o-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-story[data-motion="on"] .story-words i {
+    color: color-mix(in srgb, var(--o-fg) 22%, transparent);
+    transition: color 0.5s ease;
+  }
+  .home-story[data-motion="on"] .story-words i[data-lit] {
+    color: var(--o-fg);
+  }
+  .home-story[data-motion="on"] .story-words i.k[data-lit] {
+    color: var(--o-accent-fg, var(--o-accent));
+  }
+  .home-story[data-motion="on"] .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition:
+      opacity 0.9s var(--o-ease-out) var(--d, 0ms),
+      transform 1s var(--o-ease-out) var(--d, 0ms);
+  }
+  .home-story[data-motion="on"] .reveal[data-in] {
+    opacity: 1;
+    transform: none;
+  }
+}

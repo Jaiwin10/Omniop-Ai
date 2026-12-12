@@ -117,12 +117,18 @@ for (const size of SIZES) {
     }
 
     if (size.name !== 'phone') {
+      // The home page scrolls on purpose to its story sections (ADR-048); the first screen fits.
       test('the welcome screen fits the viewport without a stray scrollbar', async ({ page }) => {
         await openSettled(page);
-        const extra = await page.evaluate(
-          () => document.documentElement.scrollHeight - window.innerHeight,
+        const overflow = await page.evaluate(() => {
+          const hero = document.querySelector('[data-welcome-hero]');
+          return hero ? Math.round(hero.getBoundingClientRect().bottom - window.innerHeight) : 999;
+        });
+        expect(overflow).toBeLessThanOrEqual(1);
+        const sideways = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
         );
-        expect(extra).toBeLessThanOrEqual(0);
+        expect(sideways).toBeLessThanOrEqual(0);
       });
     }
   });
