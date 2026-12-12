@@ -68,7 +68,12 @@ export const en = {
     markLabel: 'Ask Omniop: go to the prompt',
     name: 'omniop',
     tagline: 'Know how to build it before you build it.',
-    hint: 'Move to shape the silk · scroll to begin',
+    hint: 'Move to shape the silk · scroll or hold to enter',
+    nav: { label: 'Home sections', why: 'Why', how: 'How it works', ask: 'Ask', start: 'Start' },
+    mark: {
+      title: 'The mark',
+      text: 'A solid circle with a liquid lens inside: seeing clearly through the noise. On screen the lens is alive. It follows you, stretches as it moves, and asks how it can help.',
+    },
     start: 'Start planning',
     askTitle: 'Ask Omniop',
     greeting: 'How may I help you?',

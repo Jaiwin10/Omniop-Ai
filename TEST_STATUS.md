@@ -147,6 +147,16 @@ Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI
 ### Review
 Self-review. CI not yet run on this branch.
 
+## Full home experience (2026-12-12, branch `slice/21-immersive-home`, ADR-059): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **533/533**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **207/207 pass** |
+| End-to-end | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **76/76 pass**, including new tests: the frosted bar appears after the first screen and Start focuses the prompt; press and hold glides into the story; the satin is fixed behind the page and headings wipe in |
+
+### Review
+Found and fixed: the page-wide satin was painted under the body's background (invisible) until the body became see-through on the home page; at full resolution it slowed parallel browser tests (and would slow weak phones), so it now draws at a modest resolution at about 24 frames a second; the theme test now reads the page colour from `<html>`; two older chat tests failed locally only because today's many runs had used up the local test user's daily AI limit (the spending guard working), cleared by resetting the local test database.
+
 ## Home page as an experience (2026-12-12, branch `slice/21-immersive-home`): passing locally
 | Check | Command | Result |
 |---|---|---|

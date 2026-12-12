@@ -228,3 +228,94 @@
     border-radius: 1rem;
   }
 }
+
+/* --- Full experience (ADR-059): progress line, frosted bar, wipes and rises ----------------- */
+.home-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  background: var(--o-accent);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+  pointer-events: none;
+}
+.home-nav {
+  position: fixed;
+  z-index: 55;
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.3rem 0.3rem 0.3rem 0.6rem;
+  border: 1px solid var(--o-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--o-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  white-space: nowrap;
+  transform: translate(-50%, -160%);
+  visibility: hidden;
+}
+.home-nav[data-shown] {
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-nav {
+    transition:
+      transform 0.7s var(--o-ease-out),
+      visibility 0s linear 0.7s;
+  }
+  .home-nav[data-shown] {
+    transition:
+      transform 0.7s var(--o-ease-out),
+      visibility 0s;
+  }
+}
+.home-nav-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  color: var(--o-text-muted);
+  font-size: 0.875rem;
+}
+.home-nav-link:hover {
+  color: var(--o-text);
+}
+@media (max-width: 639px) {
+  .home-nav-link {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-story[data-motion="on"] .wipe {
+    clip-path: inset(-0.25em 100% -0.25em 0);
+    transition: clip-path 1.2s cubic-bezier(0.75, 0, 0.15, 1);
+  }
+  .home-story[data-motion="on"] .wipe[data-in] {
+    clip-path: inset(-0.25em -0.1em -0.25em 0);
+  }
+  .home-story[data-motion="on"] .rise {
+    opacity: 0;
+    transform: translateY(70px) scale(0.94);
+    transition:
+      opacity 1s var(--o-ease-out),
+      transform 1.2s var(--o-ease-out);
+  }
+  .home-story[data-motion="on"] .rise[data-in] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The page-wide satin sits behind the content but above the page colour: on the home page the
+   colour is painted by <html> alone, so the body does not cover the satin. */
+body:has([data-satin-page]) {
+  background: transparent;
+}

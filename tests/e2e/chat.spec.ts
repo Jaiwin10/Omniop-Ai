@@ -104,7 +104,11 @@ test('the welcome prompt opens a conversation in chat mode', async ({ page }) =>
   await signInAsAdmin(page, '198.18.0');
   await page.goto('/');
   await ready(page);
-  await page.getByRole('radio', { name: 'Ask anything' }).check({ force: true });
+  // The prompt is at the end of the home page (ADR-058): go there as a person would.
+  await page.getByRole('button', { name: 'Start planning' }).click();
+  await expect(page.getByRole('textbox')).toBeInViewport();
+  await page.getByText('Ask anything', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Ask anything' })).toBeChecked();
   await page.getByRole('textbox').fill('Do I even need AI for tagging tickets?');
   await page.getByRole('textbox').press('Enter');
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);

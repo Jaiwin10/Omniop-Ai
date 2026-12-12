@@ -50,3 +50,35 @@ test('the trust strip makes no "never used for training" promise on the free AI 
   await page.goto('/');
   await expect(page.getByText('Neutral across AI providers')).toBeVisible();
 });
+
+test('a frosted bar slides in once you scroll past the first screen, and Start leads to the prompt', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Home sections' });
+  await expect(nav).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight * 1.2));
+  await expect(nav).toBeVisible();
+  await nav.getByRole('button', { name: 'Start' }).click();
+  await expect(prompt(page)).toBeFocused();
+});
+
+test('press and hold on the first screen glides into the story', async ({ page }) => {
+  await page.goto('/');
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(80, 300);
+  await page.mouse.down();
+  await page.waitForTimeout(1600);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 200);
+});
+
+test('the satin stays behind the whole page and headings wipe in', async ({ page }) => {
+  await page.goto('/');
+  const position = await page
+    .locator('canvas.satin')
+    .evaluate((c) => getComputedStyle(c.parentElement as Element).position);
+  expect(position).toBe('fixed');
+  await page.getByRole('heading', { name: 'The mark' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('heading', { name: 'The mark' })).toHaveAttribute('data-in', '');
+});

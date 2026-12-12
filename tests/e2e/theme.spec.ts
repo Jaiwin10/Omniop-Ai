@@ -4,8 +4,10 @@ test('a stored light theme is applied on the first painted frame', async ({ page
   await page.addInitScript(() => {
     window.localStorage.setItem('omniop-theme', 'light');
     requestAnimationFrame(() => {
+      // The page colour is on <html>: on the home page the body is see-through so the satin
+      // behind the content shows (ADR-059).
       (window as unknown as { firstPaintBg: string }).firstPaintBg = getComputedStyle(
-        document.body,
+        document.documentElement,
       ).backgroundColor;
     });
   });

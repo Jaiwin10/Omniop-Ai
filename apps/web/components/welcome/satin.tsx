@@ -26,12 +26,13 @@ function palette() {
 }
 
 /**
- * Dark satin in slow motion behind the home page's first screen: a field of soft folds lit by a
- * broad light and a narrow mint sheen, with a gentle swell that follows the pointer. It follows
- * the light or dark theme, draws at low resolution, runs at most 30 frames a second, pauses
- * off screen or in a background tab, and is a still image with reduced motion. Decorative.
+ * Satin in slow motion behind the whole home page: soft folds lit by a broad light and a narrow
+ * mint sheen, a swell that follows the pointer, ripples where you click, and folds that flow
+ * forward and dim a little as you scroll so the sections read clearly. It follows the light or
+ * dark theme, runs at about 24 frames a second, pauses in a background tab, and is a still image
+ * with reduced motion. Decorative.
  */
-export function Satin({ className }: { className?: string }) {
+export function Satin({ className, ...rest }: { className?: string; 'data-satin-page'?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -50,6 +51,12 @@ export function Satin({ className }: { className?: string }) {
     let field = new Float32Array(0);
     const E = { x: 0.5, y: 0.45, k: 0.35 };
     const P = { x: -1, y: -1, at: 0 };
+    /** Ripples from clicks: where, and when (in satin time). At most three at once. */
+    const ripples: { x: number; y: number; t0: number }[] = [];
+    let flow = 0;
+    let lastY = window.scrollY;
+    let alpha = 1;
+    let t = 4;
 
     const build = () => {
       const r = cv.getBoundingClientRect();
@@ -57,7 +64,7 @@ export function Satin({ className }: { className?: string }) {
       H = Math.max(1, Math.round(r.height));
       cv.width = W;
       cv.height = H;
-      gw = Math.round(Math.max(90, Math.min(220, W / 5)));
+      gw = Math.round(Math.max(90, Math.min(200, W / 5.5)));
       gh = Math.max(2, Math.round((gw * H) / W));
       off = document.createElement('canvas');
       off.width = gw;
@@ -87,6 +94,30 @@ export function Satin({ className }: { className?: string }) {
             Math.sin(v * 1.6 - u * 0.32 - time * 0.14) * 0.42 +
             Math.sin((u + v) * 0.58 + time * 0.1) * 0.32 +
             bump * Math.exp(-(dx * dx + dy * dy) / sig);
+        }
+      }
+      // Ripples: a ring that travels outwards and fades, like a drop on water.
+      for (const r of ripples) {
+        const age = time - r.t0;
+        if (age < 0 || age > 3) continue;
+        const front = age * gw * 0.32;
+        const fade = Math.exp(-age * 1.1) * 0.9;
+        const rx = r.x * gw;
+        const ry = r.y * gh;
+        const reach = front + gw * 0.12;
+        const x0 = Math.max(0, Math.floor(rx - reach));
+        const x1 = Math.min(gw - 1, Math.ceil(rx + reach));
+        const y0 = Math.max(0, Math.floor(ry - reach));
+        const y1 = Math.min(gh - 1, Math.ceil(ry + reach));
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const dist = Math.hypot(x - rx, y - ry);
+            const off = dist - front;
+            if (Math.abs(off) > gw * 0.12) continue;
+            const at = y * gw + x;
+            field[at] =
+              (field[at] ?? 0) + fade * Math.cos(off * 0.55) * Math.exp(-(off * off) / (gw * 1.2));
+          }
         }
       }
       const { bg, fg, accent, light } = colours;
@@ -120,9 +151,14 @@ export function Satin({ className }: { className?: string }) {
         }
       }
       octx.putImageData(img, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgb(${bg[0]} ${bg[1]} ${bg[2]})`;
+      ctx.fillRect(0, 0, W, H);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = alpha;
       ctx.drawImage(off, 0, 0, W, H);
+      ctx.globalAlpha = 1;
     };
 
     build();
@@ -154,44 +190,47 @@ export function Satin({ className }: { className?: string }) {
       P.y = (event.clientY - r.top) / r.height;
       P.at = performance.now();
     };
+    const onDown = (event: PointerEvent) => {
+      onMove(event);
+      ripples.push({ x: P.x, y: P.y, t0: t + flow });
+      if (ripples.length > 3) ripples.shift();
+    };
     window.addEventListener('pointermove', onMove, { passive: true });
-    let visible = true;
-    const observer =
-      typeof IntersectionObserver === 'function'
-        ? new IntersectionObserver(([entry]) => {
-            visible = entry?.isIntersecting ?? true;
-          })
-        : null;
-    observer?.observe(cv);
+    window.addEventListener('pointerdown', onDown, { passive: true });
 
     let frame = 0;
     let last = 0;
-    let t = 4;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
-      if (!visible || document.hidden || now - last < 33) return;
+      // About 24 frames a second: smooth for slow folds, light on battery and on slower phones.
+      if (document.hidden || now - last < 41) return;
       const dt = Math.min(0.05, (now - last) / 1000 || 0.033);
       last = now;
       t += dt;
+      // Scrolling moves the folds forward and dims them, so the sections read clearly over it.
+      const y = window.scrollY;
+      flow += (y - lastY) * 0.0016;
+      lastY = y;
+      alpha = 1 - Math.min(1, y / Math.max(1, window.innerHeight)) * 0.45;
       const active = P.at > 0 && now - P.at < 6000 && P.y >= 0 && P.y <= 1;
       E.x += ((active ? P.x : 0.5 + Math.sin(t * 0.13) * 0.2) - E.x) * 0.035;
       E.y += ((active ? P.y : 0.42 + Math.cos(t * 0.11) * 0.15) - E.y) * 0.035;
       E.k += ((active ? 1 : 0.35) - E.k) * 0.04;
-      paint(t);
+      paint(t + flow);
     };
     frame = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(frame);
       themeWatch.disconnect();
-      observer?.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
     };
   }, []);
 
   return (
-    <div aria-hidden="true" className={className}>
+    <div aria-hidden="true" className={className} {...rest}>
       <canvas ref={canvas} className="satin block size-full" />
     </div>
   );

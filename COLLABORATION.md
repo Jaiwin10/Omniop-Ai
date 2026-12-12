@@ -28,7 +28,7 @@ number. **Right before merging, pull `main` and renumber yours to the next free 
 taken. Never renumber someone else's entry.
 
 ## Things that are decided (ask before changing them)
-- **The home page is an experience, not a chatbot** (ADR-058): satin first screen with the living
+- **The home page is an experience, not a chatbot** (ADR-058, ADR-059: satin behind the whole page, frosted bar, hold to enter, ripples): satin first screen with the living
   Lens mark and the name, the story as you scroll, and the prompt at the end. New features add to
   the story or the app pages; they don't put a chat box back on the first screen.
 - **The Lens mark** is the logo everywhere (ADR-056). Monochrome plus mint, at most two typefaces,
