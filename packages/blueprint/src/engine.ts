@@ -31,7 +31,46 @@ export const TOKENS: Partial<Record<Component['capability'], { in: number; out: 
   image_generation: { in: 100, out: 1300 },
 };
 
-type Requirement = { needs: Needs } | { gap: string } | null;
+type Requirement = { needs: Needs; text?: true } | { gap: string } | null;
+
+/** Language work: the model must read and write text (KI-97: an image model once won "cheapest"). */
+const TEXT_IN_OUT: Needs = { inputModalities: ['text'], outputModalities: ['text'] };
+
+/**
+ * Special-purpose models that read and write text but are not general language models: safety
+ * filters, embedding and reranking models. Chosen only for the job they are built for (KI-97).
+ */
+const SAFETY_FILTER = /\b(guard|shield|safeguard|moderation)\b/i;
+const NOT_GENERATIVE = /\b(embed|embedding|rerank|reranker)\b/i;
+
+/** The name people see: a provider path such as accounts/x/models/name becomes its last part. */
+export function readableName(candidate: Candidate): string {
+  return candidate.displayName.split('/').pop() || candidate.modelKey;
+}
+
+/** Whether a candidate can do every one of these jobs, from its registry facts and its name. */
+function suits(
+  candidate: Candidate,
+  jobs: Component[],
+  requirement: (c: Component) => Requirement,
+) {
+  const name = `${candidate.displayName} ${candidate.modelKey}`;
+  if (NOT_GENERATIVE.test(name)) return false;
+  if (SAFETY_FILTER.test(name) && !jobs.every((j) => j.capability === 'moderation')) return false;
+  return jobs.every((job) => {
+    const req = requirement(job);
+    if (!req || !('needs' in req)) return false;
+    const { needs } = req;
+    const t = TOKENS[job.capability] ?? { in: 500, out: 500 };
+    return (
+      (needs.inputModalities ?? []).every((m) => candidate.inputModalities.includes(m)) &&
+      (needs.outputModalities ?? []).every((m) => candidate.outputModalities.includes(m)) &&
+      (!needs.toolCall || candidate.toolCall) &&
+      // One call's text must fit; an unknown context window is not held against a model.
+      (candidate.contextWindow === undefined || candidate.contextWindow >= t.in + t.out)
+    );
+  });
+}
 
 /** What a model must do for this component; null for conventional software. */
 function requirementFor(component: Component, brief: ProjectBrief): Requirement {
@@ -39,23 +78,26 @@ function requirementFor(component: Component, brief: ProjectBrief): Requirement 
   switch (component.capability) {
     case 'ocr':
     case 'image_understanding':
-      return { needs: { inputModalities: ['image'] } };
+      return { needs: { inputModalities: ['image'], outputModalities: ['text'] } };
     case 'document_parsing':
-      return { needs: { inputModalities: ['pdf'] } };
+      return { needs: { inputModalities: ['pdf'], outputModalities: ['text'] } };
     case 'speech_to_text':
-      return { needs: { inputModalities: ['audio'] } };
+      return { needs: { inputModalities: ['audio'], outputModalities: ['text'] } };
     case 'image_generation':
       return { needs: { outputModalities: ['image'] } };
     case 'text_to_speech':
-      return { needs: { outputModalities: ['audio'] } };
+      return { needs: { inputModalities: ['text'], outputModalities: ['audio'] } };
     case 'semantic_search':
       return {
         gap: 'Embedding models are not yet in Omniop’s registry, so retrieval cannot be priced yet.',
       };
     case 'chat_assistant':
-      return { needs: brief.integrations.length > 0 ? { toolCall: true } : {} };
+      return {
+        needs: brief.integrations.length > 0 ? { ...TEXT_IN_OUT, toolCall: true } : TEXT_IN_OUT,
+        text: true,
+      };
     default:
-      return { needs: {} };
+      return { needs: TEXT_IN_OUT, text: true };
   }
 }
 
@@ -173,8 +215,9 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
   };
   const language = components.filter((c) => {
     const req = requirements.get(c.id);
-    return req && 'needs' in req && !req.needs.inputModalities && !req.needs.outputModalities;
+    return Boolean(req && 'needs' in req && req.text);
   });
+  const requirementOf = (c: Component) => requirements.get(c.id) ?? null;
   const sensitive = brief.sensitiveData?.value === true || brief.dataResidency !== undefined;
 
   const options: BlueprintOption[] = [];
@@ -184,7 +227,7 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
     const pick = (needs: Needs, forComponents: Component[]) =>
       order(
         profile.id,
-        candidates({ ...needs, ...extra }),
+        candidates({ ...needs, ...extra }).filter((c) => suits(c, forComponents, requirementOf)),
         (c) => forComponents.reduce((sum, comp) => sum + costOf(c, comp), 0n),
         now,
       )[0];
@@ -192,6 +235,7 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
     const shared = language.length
       ? pick(
           {
+            ...TEXT_IN_OUT,
             toolCall:
               language.some((c) => {
                 const req = requirements.get(c.id);
@@ -247,13 +291,13 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
           offeringId: chosen.offeringId,
           providerId: chosen.providerId,
           modelKey: chosen.modelKey,
-          displayName: chosen.displayName,
+          displayName: readableName(chosen),
           inputPerM: chosen.inputPerM,
           outputPerM: chosen.outputPerM,
           ...(chosen.cachedInputPerM ? { cachedInputPerM: chosen.cachedInputPerM } : {}),
           stale: chosen.stale,
         },
-        why: `${chosen.displayName} from ${chosen.providerId}: USD ${chosen.inputPerM} per million input tokens and USD ${chosen.outputPerM} per million output tokens.${simpler}`,
+        why: `${readableName(chosen)} from ${chosen.providerId}: USD ${chosen.inputPerM} per million input tokens and USD ${chosen.outputPerM} per million output tokens.${simpler}`,
         monthlyUsd: fromNano(costOf(chosen, component)),
       };
     });

@@ -32,7 +32,10 @@ const tiny = model('tiny', '0.10', '0.40', { cachedInputPerM: '0.025' });
 const smart = model('smart', '1', '4', { reasoning: true, contextWindow: 200000 });
 const huge = model('huge', '5', '25', { reasoning: true, contextWindow: 1000000 });
 const open = model('open', '0.20', '0.60', { openWeights: true });
-const vision = model('vision', '0.30', '1.20', { contextWindow: 128000 });
+const vision = model('vision', '0.30', '1.20', {
+  contextWindow: 128000,
+  inputModalities: ['text', 'image'],
+});
 const TEXT = [tiny, smart, huge, open, vision];
 
 /** Candidates by need: text models for language work, only `vision` sees images, nothing hears audio. */
@@ -59,6 +62,60 @@ const option = (bp: ReturnType<typeof build>, profile: string) =>
   bp.options.find((o) => o.profiles.includes(profile as never));
 
 describe('buildBlueprint', () => {
+  describe('only models built for the job (KI-97)', () => {
+    // Seen live: an image model and a 22M-parameter safety filter won "cheapest" for text work.
+    const imageMaker = model('accounts/fireworks/models/SSD-1B', '0.00013', '0.00013', {
+      displayName: 'accounts/fireworks/models/SSD-1B',
+      outputModalities: ['image'],
+      openWeights: true,
+    });
+    const guard = model('llama-prompt-guard-2-22m', '0.03', '0.03', {
+      displayName: 'Llama Prompt Guard 2 22M',
+      contextWindow: 512,
+      openWeights: true,
+    });
+    const shortContext = model('short', '0.01', '0.01', { contextWindow: 2048 });
+    const unknownModalities = model('blank', '0.001', '0.001', {
+      inputModalities: [],
+      outputModalities: [],
+    });
+    const pool = [imageMaker, guard, shortContext, unknownModalities, ...TEXT];
+    const loose = (needs: Needs) => (needs.openWeights ? pool.filter((c) => c.openWeights) : pool);
+    const run = (ids: string[], extra: Partial<ProjectBrief> = {}) => {
+      const b = brief(ids, { sensitiveData: { value: true, origin: 'stated' }, ...extra });
+      return buildBlueprint({ brief: b, components: decompose(b), candidates: loose, now });
+    };
+    const modelFor = (bp: ReturnType<typeof run>, profile: string, capability: string) =>
+      option(bp, profile)?.choices.find((c) => c.capability === capability)?.model?.modelKey;
+
+    it('text work never gets an image model, a safety filter or a model with unknown abilities', () => {
+      const bp = run(['recommendations']);
+      expect(modelFor(bp, 'cheapest', 'recommendations')).toBe('short');
+      expect(modelFor(bp, 'private', 'recommendations')).toBe('open');
+    });
+
+    it('a model must fit one call’s text: a 2,048-token model is not used for 4,000-token documents', () => {
+      const bp = run(['summarization', 'code_generation']);
+      // code generation needs 3,000 in + 1,500 out per call, so the shared model must hold 4,500.
+      expect(modelFor(bp, 'cheapest', 'code_generation')).toBe('tiny');
+    });
+
+    it('a safety filter may still be chosen for moderation, the job it is built for', () => {
+      expect(modelFor(run(['moderation']), 'private', 'moderation')).toBe(
+        'llama-prompt-guard-2-22m',
+      );
+    });
+
+    it('shows a readable name, not a provider path', () => {
+      const images = run(['image_generation']);
+      const chosen = option(images, 'cheapest')?.choices.find(
+        (c) => c.capability === 'image_generation',
+      );
+      expect(chosen?.model?.displayName).toBe('SSD-1B');
+      expect(chosen?.why).not.toContain('accounts/');
+    });
+  });
+
   it('a project with only conventional parts has one option with no AI spend', () => {
     const bp = build(brief(['payments', 'user_accounts']));
     expect(bp.options).toHaveLength(1);
