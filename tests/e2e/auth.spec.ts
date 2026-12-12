@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { ready } from './helpers';
 
 // Its own admin, so no parallel test's sign-in replaces this one's code (KI-83).
 const ADMIN = 'admin-auth@omniop.test';
@@ -17,6 +18,7 @@ async function latestCode(page: Page, email: string): Promise<string> {
 
 test('an admin signs in with an emailed code, stays signed in and signs out', async ({ page }) => {
   await page.goto('/sign-in?next=/status');
+  await ready(page);
   await page.getByLabel('Email').fill(ADMIN);
   await page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(page.getByText('a 6-digit code is on its way')).toBeVisible();
@@ -35,6 +37,7 @@ test('an admin signs in with an emailed code, stays signed in and signs out', as
 test('an uninvited email gets the neutral answer and no code', async ({ page }) => {
   const stranger = `stranger-${Date.now()}@example.test`;
   await page.goto('/sign-in');
+  await ready(page);
   await page.getByLabel('Email').fill(stranger);
   await page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(page.getByText('a 6-digit code is on its way')).toBeVisible();

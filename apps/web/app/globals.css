@@ -31,6 +31,14 @@
 
 /* Base and component rules live in layers so utilities (e.g. focus:outline-none) can override them. */
 @layer base {
+  /*
+   * A box that scrolls sideways takes the width it is given and never widens to fit its content.
+   * Safari otherwise lets a wide table, code block or diagram stretch the page on phones (KI-89).
+   */
+  .overflow-x-auto {
+    contain: inline-size;
+  }
+
   html,
   body {
     background: var(--o-bg);
