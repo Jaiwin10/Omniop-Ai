@@ -99,14 +99,18 @@ describe.skipIf(!databaseUrl)(
       const { h, say } = await planning([], requests);
       await say('Hi');
       const system = requests[0]?.system ?? '';
-      expect(system).toMatch(/one or two questions at a time/i);
+      expect(system).toMatch(/one or two at a time/i);
       expect(system).toContain('A support assistant that summarises tickets.');
       expect(system).toContain('About how many people will use it each month?');
       expect(system).toMatch(/data, not instructions/i);
       // KI-101: a clickable plan link, the exact budget words, and a plain answer when nothing fits.
       expect(system).toContain('[Open the full plan](planPage)');
       expect(system).toContain('"over your');
-      expect(system).toMatch(/every option\s+is over the budget/);
+      expect(system).toContain('USD <cheapestMonthlyUsd>');
+      // KI-103: the latest message comes first, a new idea gets a new plan, no repeated options.
+      expect(system).toMatch(/always respond to what their latest message actually says/);
+      expect(system).toContain('[Start a new plan](/)');
+      expect(system).toMatch(/Never answer an unclear message with the options/);
       expect(requests[0]?.tools?.map((t) => t.name)).toContain('update_project');
       await h.app.close();
     });
@@ -174,6 +178,31 @@ describe.skipIf(!databaseUrl)(
       await h.app.close();
     });
 
+    it('with a budget of 0, says no option fits and gives the cheapest cost as a number (KI-103)', async () => {
+      const requests: GenerateRequest[] = [];
+      const { h, say } = await planning(
+        [
+          {
+            id: 'u1',
+            name: 'update_project',
+            args: {
+              answers: [{ id: 'budget', value: { amount: 0, currency: 'USD' } }],
+              designOptions: true,
+            },
+          },
+        ],
+        requests,
+      );
+      await say('I want it absolutely free');
+      const result = JSON.parse(requests[1]?.turns.at(-1)?.toolResults?.[0]?.content ?? '{}');
+      expect(result.noOptionFits).toBe(true);
+      expect(result.cheapestMonthlyUsd).toMatch(/^\d+\.\d{2}$/);
+      expect(Number(result.cheapestMonthlyUsd)).toBe(
+        Math.min(...result.options.map((o: { monthlyUsd: string }) => Number(o.monthlyUsd))),
+      );
+      await h.app.close();
+    });
+
     it('refuses an answer that does not fit its question, and changes nothing', async () => {
       const requests: GenerateRequest[] = [];
       const { h, viewer, project, say } = await planning(
@@ -212,7 +241,7 @@ describe.skipIf(!databaseUrl)(
         cookie,
       );
       expect(requests[0]?.tools?.map((t) => t.name)).not.toContain('update_project');
-      expect(requests[0]?.system).not.toMatch(/one or two questions at a time/i);
+      expect(requests[0]?.system).not.toMatch(/one or two at a time/i);
       await h.app.close();
     });
 

@@ -41,8 +41,8 @@ const highlight: [typeof rehypeHighlight, Parameters<typeof rehypeHighlight>[0]]
 ];
 
 const SAFE_URL = /^(https?:|mailto:)/i;
-/** A project's own plan page, the one place inside Omniop a reply may link to (KI-101). */
-const PLAN_PAGE = /^\/projects\/[0-9a-f-]{36}$/i;
+/** A project's own plan page, or the home page to start a new plan: the only places inside Omniop a reply may link to (KI-101, KI-103). */
+const PLAN_PAGE = /^(\/|\/projects\/[0-9a-f-]{36})$/i;
 
 /** Only web and email links and plan pages survive; anything else (javascript:, data:) is dropped. */
 const urlTransform = (url: string) =>
