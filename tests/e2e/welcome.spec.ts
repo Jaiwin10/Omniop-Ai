@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ready } from './helpers';
 
 const prompt = (page: import('@playwright/test').Page) =>
   page.getByRole('textbox', { name: 'Describe what you want to build' });
@@ -23,6 +24,7 @@ test('first visit: the mint point flies into the prompt, which ends up focused',
 
 test('the draft survives a reload', async ({ page }) => {
   await page.goto('/');
+  await ready(page);
   await prompt(page).fill('A marketplace for local tutors');
   await page.reload();
   await expect(prompt(page)).toHaveValue('A marketplace for local tutors');
@@ -32,6 +34,7 @@ test('an example fills the prompt; submitting gives an honest status and keeps t
   page,
 }) => {
   await page.goto('/');
+  await ready(page);
   await page.getByRole('button', { name: 'Can I build a resume screener for free?' }).click();
   await expect(prompt(page)).toHaveValue('Can I build a resume screener for free?');
   await page.getByRole('button', { name: 'Plan this project' }).click();
@@ -49,6 +52,7 @@ test('arrow keys move between modes', async ({ page }) => {
 
 test('a very long prompt scrolls inside its box without breaking the page', async ({ page }) => {
   await page.goto('/');
+  await ready(page);
   await prompt(page).fill('An idea that keeps going. '.repeat(160));
   const box = await prompt(page).boundingBox();
   expect(box?.height ?? 0).toBeLessThanOrEqual(240);
