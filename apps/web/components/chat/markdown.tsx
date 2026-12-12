@@ -41,13 +41,20 @@ const highlight: [typeof rehypeHighlight, Parameters<typeof rehypeHighlight>[0]]
 ];
 
 const SAFE_URL = /^(https?:|mailto:)/i;
+/** A project's own plan page, the one place inside Omniop a reply may link to (KI-101). */
+const PLAN_PAGE = /^\/projects\/[0-9a-f-]{36}$/i;
 
-/** Only web and email links survive; anything else (javascript:, data:) is dropped. */
-const urlTransform = (url: string) => (SAFE_URL.test(url.trim()) ? url : '');
+/** Only web and email links and plan pages survive; anything else (javascript:, data:) is dropped. */
+const urlTransform = (url: string) =>
+  SAFE_URL.test(url.trim()) || PLAN_PAGE.test(url.trim()) ? url : '';
 
 const components: Components = {
   a: ({ href, children }) =>
-    href ? (
+    href && PLAN_PAGE.test(href) ? (
+      <a href={href} className="underline underline-offset-4">
+        {children}
+      </a>
+    ) : href ? (
       <a
         href={href}
         target="_blank"

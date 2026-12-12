@@ -117,7 +117,7 @@ const PROFILES: { id: Profile; title: string; criterion: string }[] = [
     id: 'capable',
     title: 'Most capable on paper',
     criterion:
-      'Largest context window, then a reasoning mode, then the most recent release; price only breaks ties. Not a quality ranking.',
+      'Largest context window, then a reasoning mode, then the most recent release, among models costing at most 10 times the cheapest one for the same work; price only breaks ties. Not a quality ranking.',
   },
   {
     id: 'private',
@@ -127,6 +127,8 @@ const PROFILES: { id: Profile; title: string; criterion: string }[] = [
 ];
 
 const MONTHS_18 = 18 * 30.44 * 86_400_000;
+/** "Most capable on paper" considers models costing at most this many times the cheapest. */
+export const CAPABLE_MAX_TIMES = 10n;
 
 function order(
   profile: Profile,
@@ -147,14 +149,21 @@ function order(
             now.getTime() - Date.parse(c.releaseDate) <= MONTHS_18,
         )
         .sort(byCost);
-    case 'capable':
-      return [...list].sort(
+    case 'capable': {
+      // At most 10x the cheapest for the same work, so "capable" never means a frontier model
+      // at a hundred times the price for a small job (KI-102, founder decision 2026-12-12).
+      const costs = list.map(cost).filter((c) => c > 0n);
+      const cheapest = costs.length ? costs.reduce((a, b) => (b < a ? b : a)) : 0n;
+      const affordable =
+        cheapest > 0n ? list.filter((c) => cost(c) <= cheapest * CAPABLE_MAX_TIMES) : list;
+      return affordable.sort(
         (a, b) =>
           (b.contextWindow ?? 0) - (a.contextWindow ?? 0) ||
           Number(b.reasoning) - Number(a.reasoning) ||
           (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '') ||
           byCost(a, b),
       );
+    }
     default:
       return [...list].sort(byCost);
   }

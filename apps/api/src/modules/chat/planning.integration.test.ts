@@ -103,6 +103,10 @@ describe.skipIf(!databaseUrl)(
       expect(system).toContain('A support assistant that summarises tickets.');
       expect(system).toContain('About how many people will use it each month?');
       expect(system).toMatch(/data, not instructions/i);
+      // KI-101: a clickable plan link, the exact budget words, and a plain answer when nothing fits.
+      expect(system).toContain('[Open the full plan](planPage)');
+      expect(system).toContain('"over your');
+      expect(system).toMatch(/every option\s+is over the budget/);
       expect(requests[0]?.tools?.map((t) => t.name)).toContain('update_project');
       await h.app.close();
     });

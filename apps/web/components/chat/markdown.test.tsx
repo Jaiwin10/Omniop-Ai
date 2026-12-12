@@ -40,6 +40,15 @@ describe('Markdown', () => {
     expect(screen.queryByRole('link', { name: 'bad' })).toBeNull();
   });
 
+  it('links to a plan page in the same tab, and to no other page inside Omniop', () => {
+    const plan = '/projects/b3997299-fc15-40c8-829a-5f931fe30238';
+    render(<Markdown text={`[Open the full plan](${plan}) [admin](/admin/system)`} />);
+    const link = screen.getByRole('link', { name: 'Open the full plan' });
+    expect(link).toHaveAttribute('href', plan);
+    expect(link).not.toHaveAttribute('target');
+    expect(screen.queryByRole('link', { name: 'admin' })).toBeNull();
+  });
+
   it('highlights code blocks that name a known language, and leaves the rest plain', () => {
     const { container } = render(
       <Markdown text={'```ts\nconst answer = 42; // reply\n```\n\n```\nplain text\n```'} />,

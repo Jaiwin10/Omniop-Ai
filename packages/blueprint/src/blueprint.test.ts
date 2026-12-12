@@ -137,8 +137,20 @@ describe('buildBlueprint', () => {
   it('balanced and capable follow their stated criteria', () => {
     const bp = build(brief(['summarization']));
     expect(option(bp, 'balanced')?.choices[0]?.model?.modelKey).toBe('smart');
-    expect(option(bp, 'capable')?.choices[0]?.model?.modelKey).toBe('huge');
+    // huge costs about 55x tiny here, past the 10x limit; smart is exactly 10x (KI-102).
+    expect(option(bp, 'capable')?.choices[0]?.model?.modelKey).toBe('smart');
     expect(option(bp, 'balanced')?.criterion).toMatch(/reasoning mode/);
+  });
+
+  it('most capable picks the largest model only within 10x the cheapest (KI-102)', () => {
+    const b = brief(['summarization']);
+    const pick = (pool: Candidate[]) =>
+      option(
+        buildBlueprint({ brief: b, components: decompose(b), candidates: () => pool, now }),
+        'capable',
+      )?.choices[0]?.model?.modelKey;
+    expect(pick([smart, huge])).toBe('huge'); // about 5.5x smart: allowed
+    expect(pick([tiny, smart, huge])).toBe('smart'); // about 55x tiny: not allowed
   });
 
   it('a privacy-first option appears only for sensitive data, with open weights', () => {
