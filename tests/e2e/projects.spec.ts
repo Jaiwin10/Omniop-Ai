@@ -17,6 +17,14 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
     .getByRole('textbox')
     .fill('A support assistant for 2,000 users that summarises tickets and takes payments.');
   await page.getByRole('textbox').press('Enter');
+
+  // Planning carries on in the chat: it opens with the first questions, not a form.
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  await ready(page);
+  await expect(page.getByText(/To work out what it will cost/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Just show me the options' })).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  await page.getByRole('link', { name: 'Open the full plan' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
 
   // What Omniop understood, with origins.

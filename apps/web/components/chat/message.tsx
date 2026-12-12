@@ -15,7 +15,8 @@ type Props = {
   /** A reply is streaming somewhere in this conversation. */
   streaming: boolean;
   /** This streaming reply is looking facts up in the model catalogue. */
-  lookingUp?: boolean;
+  /** A lookup is running: the model catalogue, or saving to the project being planned. */
+  lookingUp?: boolean | 'project';
   onCopy: (text: string) => Promise<void>;
   onRegenerate: () => void;
   onFeedback: (rating: 'up' | 'down') => void;
@@ -129,7 +130,7 @@ function AssistantMessage({
       </div>
       {live && lookingUp ? (
         <p role="status" className="mt-2 text-muted text-sm">
-          {t.lookingUp}
+          {lookingUp === 'project' ? t.updatingProject : t.lookingUp}
         </p>
       ) : live ? (
         <p className="sr-only">{t.thinking}</p>

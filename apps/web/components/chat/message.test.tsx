@@ -104,6 +104,12 @@ describe('MessageView', () => {
     expect(screen.queryByText(t.lookingUp)).toBeNull();
   });
 
+  it('says when a streaming reply is saving answers to the project being planned', () => {
+    const live = reply({ status: 'streaming', content: 'Noted.' });
+    render(<MessageView message={live} isLast streaming lookingUp="project" {...actions()} />);
+    expect(screen.getByRole('status')).toHaveTextContent(t.updatingProject);
+  });
+
   it('names the model that answered, and says plainly when a test stand-in did', () => {
     const { rerender } = render(
       <MessageView message={reply()} isLast streaming={false} {...actions()} />,

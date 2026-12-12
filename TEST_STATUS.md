@@ -22,6 +22,18 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e --workers=2` | 68/69; the one failure, the long journey running out of its 60 s while another program used the Mac's CPU, **passed 2/2** when rerun with the entrance tests |
 | CI's WebKit job | — | Not yet seen for this commit |
 
+## Projects planned in the chat (2026-12-12, branch `slice/18-chat-planning`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **504/504**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **199/199 pass** (6 new, 1 extended) |
+| End-to-end, Chromium | `E2E_BROWSERS=chromium pnpm test:e2e` (demo app stopped first) | **69/69 pass** |
+| End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e` | **69/69 pass** |
+| Safari (WebKit) | — | Not run locally (KI-80); left to CI |
+| By hand, local demo (stand-in AI) | Describe an idea on the home page | Lands in the chat: summary, first two questions, "Planning" bar with "Open the full plan", "Just show me the options" button. Answers were not tried with a real AI (no key here, KI-84) |
+
+What the tests prove: a project's conversation gets the planning instructions, its facts and open questions (as data) and the `update_project` tool; an ordinary conversation gets neither. Answers given in the chat are saved as `answered` facts in a new brief version, and skips as the form's defaults. Asking for options confirms the project and designs them exactly as the project page does, returning real models, prices and monthly costs and the plan link; the same options then show on the project page. A mistyped answer saves nothing. The first message asks the first open question, and the conversation shows its project. The home page sends a new project to its conversation.
+
 ## Direct from the model maker (2026-12-12, branch `slice/17-chat-tools`): passing locally
 | Check | Command | Result |
 |---|---|---|

@@ -10,7 +10,7 @@ import {
   SendMessageRequest,
 } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
-import type { ChatTurn, ModelProvider } from '@omniop/providers';
+import type { ChatTurn, ModelProvider, ToolCall } from '@omniop/providers';
 import { inputBound, type SpendGuard } from '@omniop/spend';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -19,6 +19,13 @@ import { errorBody } from '../../plugins/errors';
 import { rateLimitKey } from '../../plugins/rate-key';
 import { REFUSALS } from '../ai/refusals';
 import { type Viewer, viewerOf } from '../auth/viewer';
+import type { Quotas } from '../plans/quotas';
+import {
+  createProjectTools,
+  PROJECT_TOOLS,
+  planningPrompt,
+  projectForConversation,
+} from './planning';
 import { historyFor, NEW_CHAT_TITLE, SYSTEM_PROMPT, titleFrom } from './prompt';
 import {
   appendMessage,
@@ -44,6 +51,8 @@ export type ChatDeps = {
   now: () => Date;
   /** The model catalogue, so replies can look facts up (omitted: replies answer from the conversation only). */
   catalog?: CatalogLookups;
+  /** Plan limits, so a project conversation can design options under the same quota as its page. */
+  quotas?: Quotas;
 };
 
 const Id = z.object({ id: z.uuid() });
@@ -58,9 +67,33 @@ const STREAM_LIMIT = {
 export function registerChatRoutes(app: App, deps: ChatDeps): void {
   const { requireViewer, requireSameOrigin } = app.guards;
   const write = [requireSameOrigin, requireViewer];
-  const tools = deps.catalog
-    ? { specs: CATALOG_TOOLS, run: createCatalogTools(deps.catalog) }
-    : undefined;
+  const catalogRun = deps.catalog ? createCatalogTools(deps.catalog) : null;
+
+  /** The prompt and tools for one reply: a conversation that belongs to a project also plans it. */
+  async function setupFor(viewer: Viewer, conversationId: string) {
+    const project = deps.quotas
+      ? await projectForConversation(deps.db, viewer.workspaceId, conversationId)
+      : null;
+    if (!project || !deps.quotas) {
+      return {
+        system: SYSTEM_PROMPT,
+        tools: catalogRun ? { specs: CATALOG_TOOLS, run: catalogRun } : undefined,
+      };
+    }
+    const runProject = createProjectTools(
+      { db: deps.db, now: deps.now, quotas: deps.quotas },
+      viewer,
+      project.id,
+    );
+    return {
+      system: `${SYSTEM_PROMPT}\n\n${planningPrompt(project)}`,
+      tools: {
+        specs: [...(catalogRun ? CATALOG_TOOLS : []), ...PROJECT_TOOLS],
+        run: (call: ToolCall) =>
+          call.name === 'update_project' || !catalogRun ? runProject(call) : catalogRun(call),
+      },
+    };
+  }
   const notFound = (request: FastifyRequest, reply: FastifyReply) =>
     reply.code(404).send(errorBody('not_found', 'Not found.', request.id));
 
@@ -83,7 +116,8 @@ export function registerChatRoutes(app: App, deps: ChatDeps): void {
         .code(503)
         .send(errorBody('ai_unavailable', 'AI is not available right now.', request.id));
     }
-    const bounds = replyBounds(inputBound(SYSTEM_PROMPT, input.turns), tools);
+    const { system, tools } = await setupFor(input.viewer, input.conversationId);
+    const bounds = replyBounds(inputBound(system, input.turns), tools);
     const reservation = await deps.guard.reserve({
       userId: input.viewer.userId,
       workspaceId: input.viewer.workspaceId,
@@ -125,6 +159,7 @@ export function registerChatRoutes(app: App, deps: ChatDeps): void {
       turns: input.turns,
       bounds,
       ...(tools ? { tools } : {}),
+      system,
       spendId: reservation.id,
       assistantMessageId: assistant.id,
       start: { ...start, assistantMessageId: assistant.id },
@@ -158,13 +193,14 @@ export function registerChatRoutes(app: App, deps: ChatDeps): void {
     '/v1/chat/conversations/:id',
     { preHandler: requireViewer, schema: { params: Id, response: { 200: ConversationDetail } } },
     async (request, response) => {
-      const detail = await getConversation(
-        deps.db,
-        viewerOf(request).workspaceId,
-        request.params.id,
-        deps.now(),
-      );
-      return detail ?? notFound(request, response);
+      const workspaceId = viewerOf(request).workspaceId;
+      const detail = await getConversation(deps.db, workspaceId, request.params.id, deps.now());
+      if (!detail) return notFound(request, response);
+      const project = await projectForConversation(deps.db, workspaceId, request.params.id);
+      return {
+        ...detail,
+        project: project ? { id: project.id, title: project.title, status: project.status } : null,
+      };
     },
   );
 

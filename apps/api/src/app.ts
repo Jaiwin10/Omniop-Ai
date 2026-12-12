@@ -215,6 +215,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     model: deps.env.aiChatModel,
     now,
     catalog,
+    quotas,
   });
   registerCodingToolRoutes(app, { db: deps.db, now, catalog, version: deps.version });
 

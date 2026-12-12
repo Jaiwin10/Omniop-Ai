@@ -109,6 +109,13 @@ describe.skipIf(!databaseUrl)('projects API (requires a *_test DATABASE_URL)', (
     ).json();
     expect(chat.messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant']);
     expect(chat.messages[1].content).toContain(BRIEF.summary);
+    // Planning carries on in the chat: it opens with the first open question, not a form.
+    expect(chat.messages[1].content).toContain(body.questions[0].prompt);
+    expect(chat.project).toEqual({
+      id: body.project.id,
+      title: body.project.title,
+      status: 'draft',
+    });
     expect((await h.get('/v1/projects', cookie)).json().projects[0].id).toBe(body.project.id);
     await h.app.close();
   });

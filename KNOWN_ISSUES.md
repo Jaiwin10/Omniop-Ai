@@ -91,3 +91,6 @@
 | KI-86 | **Resolved (2026-12-12):** sorting by cheapest put free listings and small resellers ahead of the companies that make the models. Free (USD 0) listings are left out of chat and coding-tool searches by default, and "direct from the model maker" is a filter everywhere (ADR-052) | — | — |
 | KI-87 | "Direct from the model maker" misses Microsoft's own models on Azure (Phi), because the seller id `azure` is not the maker id `microsoft` | A developer filtering to makers won't see Phi on Azure | Ask models.dev to record each provider's owner, or add a sourced mapping when one exists; never a guess |
 
+### KI-88 · Chat planning not yet tried with a real AI (2026-12-12, open)
+Planning a project in the chat (ADR-053) is tested with a scripted stand-in only. Whether Gemini asks one or two questions at a time, turns answers like "about 2k" into the right values and calls `update_project` reliably is unproven. With `AI_PROVIDER=fake` the chat only echoes, so on a local demo the project page's form is still the way to finish a plan. **Next:** with a Gemini key, plan three or four projects in the chat and record what it gets wrong.
+

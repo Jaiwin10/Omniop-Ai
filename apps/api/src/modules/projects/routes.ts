@@ -60,17 +60,31 @@ const view = (record: ProjectRecord): ProjectView => ({
   components: decompose(record.brief),
 });
 
-/** What Omniop understood, as the assistant's first message in the linked conversation. */
-const understood = (summary: string, components: ReturnType<typeof decompose>) =>
-  [
+/**
+ * What Omniop understood, as the assistant's first message in the linked conversation, and the
+ * first one or two open questions, so planning carries on in the chat (no extra model call).
+ */
+const understood = (
+  summary: string,
+  components: ReturnType<typeof decompose>,
+  questions: ReturnType<typeof questionsFor>,
+) => {
+  const [first, second] = questions;
+  return [
     `Here's what I understood: ${summary}`,
     components.length
       ? `Parts I see: ${components.map((c) => c.name.toLowerCase()).join(', ')}.`
       : '',
-    'You can correct anything on the project page.',
+    first
+      ? `To work out what it will cost, ${second ? 'two quick questions' : 'one quick question'}: ${first.prompt}${second ? ` And ${second.prompt.charAt(0).toLowerCase()}${second.prompt.slice(1)}` : ''}`
+      : 'I have what I need to design options. Say "show me the options" when you\'re ready.',
+    first
+      ? 'Answer in your own words, or say "just show me the options" and I\'ll use sensible defaults.'
+      : '',
   ]
     .filter(Boolean)
     .join('\n\n');
+};
 
 /** Project intake: a description becomes a validated, versioned brief through one guarded model call. */
 export function registerProjectRoutes(
@@ -184,7 +198,11 @@ export function registerProjectRoutes(
       await appendMessage(deps.db, viewer.workspaceId, {
         conversationId: conversation.id,
         role: 'assistant',
-        content: understood(result.brief.summary, decompose(result.brief)),
+        content: understood(
+          result.brief.summary,
+          decompose(result.brief),
+          questionsFor(result.brief),
+        ),
         status: 'complete',
       });
       const record = await createProject(deps.db, viewer.workspaceId, viewer.userId, {
