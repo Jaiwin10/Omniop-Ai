@@ -65,6 +65,11 @@ fi
 say "1/5 Turning on the Google Cloud services Omniop uses (free tiers)"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
   artifactregistry.googleapis.com cloudscheduler.googleapis.com --quiet
+# New projects no longer let the build account read the uploaded code or push the image (KI-93):
+# give it the build role once. Without this the build fails with "storage.objects.get denied".
+gcloud projects add-iam-policy-binding "$PROJECT" \
+  --member "serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
+  --role roles/cloudbuild.builds.builder --condition None --quiet >/dev/null
 
 if ! gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/null 2>&1; then
   gcloud artifacts repositories create "$REPOSITORY" --repository-format docker \
