@@ -2,6 +2,14 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Free hosting on Google Cloud Run (2026-12-12, branch `slice/19-cloud-run`): checked locally
+| Check | Command | Result |
+|---|---|---|
+| Scheduled refresh address | `DATABASE_URL=<omniop_test> vitest --project integration apps/api/src/modules/ops` | **3/3 pass**: off without a token (404), missing or wrong token refused (401 with `WWW-Authenticate`), a fresh catalogue left alone |
+| Through the web proxy | `curl -X POST localhost:3000/api/v1/internal/catalog-refresh` | Reaches the API; Cloud Scheduler's default `application/octet-stream` is refused (415), so the scheduler sends JSON |
+| Setup script, dry run | `bash deploy/cloud-run.sh` with a stand-in `gcloud` that records calls | Pass: enables 4 services, creates the image store with a keep-two cleanup policy, builds, deploys with request-based billing (0–2 instances, 1 CPU, 1 GB, 900 s), writes 11 settings to a private file (skipped optional ones left out), creates and runs the daily scheduler job; no secret printed |
+| Real Google Cloud project | — | **Not run** (KI-91) |
+
 ## Projects planned in the chat (2026-12-12, branch `slice/18-chat-planning`): passing locally
 | Check | Command | Result |
 |---|---|---|

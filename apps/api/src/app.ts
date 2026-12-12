@@ -32,6 +32,7 @@ import { registerEconomicsRoutes } from './modules/economics/routes';
 import { registerExplorerRoutes } from './modules/explorer/routes';
 import { registerHandoffRoutes } from './modules/handoff/routes';
 import { registerMeRoutes } from './modules/me/routes';
+import { registerCatalogRefreshRoute } from './modules/ops/catalog-refresh';
 import { createQuotas } from './modules/plans/quotas';
 import { registerProjectRoutes } from './modules/projects/routes';
 import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
@@ -218,6 +219,11 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     quotas,
   });
   registerCodingToolRoutes(app, { db: deps.db, now, catalog, version: deps.version });
+  registerCatalogRefreshRoute(app, {
+    db: deps.db,
+    now,
+    ...(deps.env.catalogRefreshToken ? { token: deps.env.catalogRefreshToken } : {}),
+  });
 
   return app;
 }
