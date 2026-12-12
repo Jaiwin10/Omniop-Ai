@@ -36,7 +36,8 @@ exists() { gcloud run services describe "$SERVICE" --region "$REGION" --format='
 ENV_FILE="$(mktemp)"
 chmod 600 "$ENV_FILE"
 trap 'rm -f "$ENV_FILE"' EXIT
-put() { [ -n "$2" ] && printf "%s: '%s'\n" "$1" "${2//\'/\'\'}" >>"$ENV_FILE"; return 0; }
+Q="'"
+put() { [ -n "$2" ] && printf "%s: '%s'\n" "$1" "${2//$Q/$Q$Q}" >>"$ENV_FILE"; return 0; }
 
 ask_sign_in_apps() {
   echo "Sign-in apps are optional now; you can add them later with: bash deploy/cloud-run.sh settings"
@@ -57,7 +58,26 @@ if [ "$MODE" = "settings" ]; then
   put CONTACT_EMAIL "$(ask 'Public contact email')"
   ask_sign_in_apps
   if [ ! -s "$ENV_FILE" ]; then echo "Nothing to change."; exit 0; fi
-  gcloud run services update "$SERVICE" --region "$REGION" --env-vars-file "$ENV_FILE" --quiet
+  # --env-vars-file replaces every setting, so start from the last version that worked and change
+  # only what was typed (KI-95: a settings change once dropped the generated secrets).
+  REVISION="$(gcloud run services describe "$SERVICE" --region "$REGION" \
+    --format='value(status.latestReadyRevisionName)')"
+  CURRENT="$(mktemp)" MERGED="$(mktemp)"
+  chmod 600 "$CURRENT" "$MERGED"
+  trap 'rm -f "$ENV_FILE" "$CURRENT" "$MERGED"' EXIT
+  gcloud run revisions describe "$REVISION" --region "$REGION" --format=json >"$CURRENT"
+  python3 - "$CURRENT" "$ENV_FILE" >"$MERGED" <<'PY'
+import json, sys
+revision = json.load(open(sys.argv[1]))
+container = revision["spec"]["containers"][0]
+settings = {e["name"]: e["value"] for e in container.get("env", []) if "value" in e}
+for line in open(sys.argv[2]):
+    name, quoted = line.rstrip("\n").split(": ", 1)
+    settings[name] = quoted[1:-1].replace("''", "'")
+for name, value in settings.items():
+    print("%s: '%s'" % (name, value.replace("'", "''")))
+PY
+  gcloud run services update "$SERVICE" --region "$REGION" --env-vars-file "$MERGED" --quiet
   say "Settings saved. Omniop restarts with them in about a minute: $URL"
   exit 0
 fi
@@ -65,6 +85,11 @@ fi
 say "1/5 Turning on the Google Cloud services Omniop uses (free tiers)"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
   artifactregistry.googleapis.com cloudscheduler.googleapis.com --quiet
+# New projects no longer let the build account read the uploaded code or push the image (KI-93):
+# give it the build role once. Without this the build fails with "storage.objects.get denied".
+gcloud projects add-iam-policy-binding "$PROJECT" \
+  --member "serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
+  --role roles/cloudbuild.builds.builder --condition None --quiet >/dev/null
 
 if ! gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/null 2>&1; then
   gcloud artifacts repositories create "$REPOSITORY" --repository-format docker \

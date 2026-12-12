@@ -137,6 +137,10 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
           } else if (event.event === 'delta') {
             setLookingUp(false);
             setAssistant((m) => ({ ...m, content: m.content + String(data.text ?? '') }));
+          } else if (event.event === 'rewind') {
+            // The server tries a busy round again: its cut-off text is replaced.
+            const length = Number(data.length ?? 0);
+            setAssistant((m) => ({ ...m, content: m.content.slice(0, length) }));
           } else if (event.event === 'done' && data.message) {
             setAssistant(() => data.message as ChatMessage);
           } else if (event.event === 'error') {
