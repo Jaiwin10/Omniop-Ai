@@ -69,6 +69,8 @@ export const en = {
     name: 'omniop',
     tagline: 'Know how to build it before you build it.',
     hint: 'Move to shape the silk · scroll or hold to enter',
+    /** With reduced motion the silk is a still image, so the hint does not promise movement (KI-104). */
+    hintStill: 'Scroll or hold to enter',
     nav: { label: 'Home sections', why: 'Why', how: 'How it works', ask: 'Ask', start: 'Start' },
     mark: {
       title: 'The mark',
