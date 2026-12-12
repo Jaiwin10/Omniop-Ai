@@ -8,19 +8,21 @@ us from undoing each other's work. Humans and AI sessions follow the same rules.
 change the live site by hand, and never deploy a branch.
 
 ## How a change travels
-1. **Start from the latest `main`:** `git checkout main && git pull origin main`, then make a
-   branch named `<kind>/<short-name>` (for example `fix/budget-words`, `slice/22-payments`).
-2. **Say what you are starting** in "In progress" below, in your first commit, so the other person
-   (and their AI session) sees it before building the same thing.
+1. **Start from the latest `main`:** `git checkout main && git pull --ff-only origin main`, then
+   make a branch named `<kind>/<short-name>` (for example `fix/budget-words`, `slice/22-payments`).
+2. **Say what you are starting, where the other person can see it:** push the branch and open a
+   **draft pull request** right away, titled with what you are building. The list of open pull
+   requests on GitHub is the shared "in progress" list; check it before starting anything.
 3. **Keep it small.** One idea per pull request. Several small pull requests beat one large one.
 4. **Open a pull request into `main`.** Write what changed for a person, what you tested, and
    anything you are unsure about. No AI credit lines in commits or pull requests.
 5. **The other founder reviews** (or asks their AI session to review) and merges once every check
    is green. If a check fails, the author fixes it; a failure that also happens on `main` is noted
    in the pull request, not ignored.
-6. **After merging, deploy** from Cloud Shell:
-   `cd ~/Omniop-Ai && git pull origin main && bash deploy/cloud-run.sh`
-   (until deploys run automatically), and remove your line from "In progress".
+6. **After merging, deploy** from Cloud Shell, always from `main` (until deploys run
+   automatically). Switching to `main` first matters: pulling while on another branch would merge
+   `main` into that branch and deploy unmerged work.
+   `cd ~/Omniop-Ai && git checkout main && git pull --ff-only origin main && bash deploy/cloud-run.sh`
 
 ## Numbers in the records
 `DECISIONS.md` (ADR-…) and `KNOWN_ISSUES.md` (KI-…) are numbered. Two branches can pick the same
@@ -37,6 +39,4 @@ taken. Never renumber someone else's entry.
 - Everything in CLAUDE.md's "Non-negotiable rules".
 
 ## In progress
-One line each: who, branch, what, date. Remove it when merged.
-
-- (nothing yet)
+Open pull requests (drafts included) on GitHub: https://github.com/Jaiwin10/Omniop-Ai/pulls

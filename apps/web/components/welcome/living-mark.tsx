@@ -7,7 +7,8 @@ import { en } from '../../lib/i18n/en';
 export function focusWelcomePrompt() {
   const prompt = document.querySelector<HTMLTextAreaElement>('[data-welcome-prompt]');
   if (!prompt) return;
-  prompt.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  prompt.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
   prompt.focus({ preventScroll: true });
 }
 
