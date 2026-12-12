@@ -3,6 +3,7 @@
 Omniop AI is decision intelligence for building with AI: a user describes a product and receives an evidence-backed architecture, whole-stack cost forecast and alternatives, re-checked when the market changes. *The intelligence behind your AI stack.*
 
 ## Read first (in this order)
+0. `COLLABORATION.md`: two founders and their AI sessions share this repository; follow its rules (branch from the latest `main`, small pull requests, check record numbers before merging, the decided design).
 1. `PROJECT_STATE.md`: where we are, what's next, how to resume.
 2. `IMPLEMENTATION_PLAN.md`: slices and their done criteria; detailed plans in `docs/superpowers/plans/`.
 3. `docs/superpowers/specs/2026-12-02-omniop-private-beta-design.md`: the approved design.

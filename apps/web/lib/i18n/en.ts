@@ -66,6 +66,11 @@ export const en = {
     /** On the free AI plan Google may use prompts, so the strip promises only what stays true. */
     factsFree: ['Neutral across AI providers', 'No paid placements', 'Your data is never sold'],
     markLabel: 'Ask Omniop: go to the prompt',
+    name: 'omniop',
+    tagline: 'Know how to build it before you build it.',
+    hint: 'Move to shape the silk · scroll to begin',
+    start: 'Start planning',
+    askTitle: 'Ask Omniop',
     greeting: 'How may I help you?',
     story: {
       statementLabel: 'Why Omniop',
@@ -97,9 +102,6 @@ export const en = {
           text: 'A package your developers and AI coding tools can build from, watched for price changes.',
         },
       ],
-      ctaLabel: 'Start planning',
-      ctaTitle: 'Start with one sentence.',
-      cta: 'Describe your idea',
     },
   },
   auth: {

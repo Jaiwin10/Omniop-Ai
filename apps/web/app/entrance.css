@@ -205,3 +205,26 @@
     transform: none;
   }
 }
+
+/* The scroll hint's line: static, so the living mark stays the screen's one signature motion. */
+.scroll-cue {
+  display: block;
+  width: 1px;
+  height: 2rem;
+  background: linear-gradient(var(--o-accent), transparent);
+}
+/* A bigger mark gets a slightly bigger greeting. */
+.welcome-mark .lens-say {
+  font-size: clamp(0.8125rem, 1.2vw, 1rem);
+}
+/* On narrow screens the greeting sits above the mark, so it never runs off the side. */
+@media (max-width: 639px) {
+  .welcome-mark .lens-say {
+    left: 50%;
+    top: auto;
+    bottom: calc(100% + 10px);
+    transform: translateX(-50%);
+    max-width: calc(100vw - 2rem);
+    border-radius: 1rem;
+  }
+}

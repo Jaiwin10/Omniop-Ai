@@ -32,17 +32,15 @@ test('the satin draws behind the first screen', async ({ page }) => {
     .toBe(true);
 });
 
-test('scrolling down tells the story and lights the statement; the button leads back', async ({
-  page,
-}) => {
+test('scrolling down tells the story and ends at the prompt', async ({ page }) => {
   await page.goto('/');
   await page
     .getByRole('heading', { name: 'From an idea to a plan you can trust' })
     .scrollIntoViewIfNeeded();
   await expect(page.locator('.story-words i[data-lit]').first()).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Hand off' })).toBeVisible();
-  await page.getByRole('button', { name: 'Describe your idea' }).click();
-  await expect(prompt(page)).toBeFocused();
+  await page.getByRole('heading', { level: 2, name: 'Ask Omniop' }).scrollIntoViewIfNeeded();
+  await expect(prompt(page)).toBeInViewport();
 });
 
 test('the trust strip makes no "never used for training" promise on the free AI plan', async ({

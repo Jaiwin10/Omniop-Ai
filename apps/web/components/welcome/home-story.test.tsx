@@ -2,21 +2,25 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { en } from '../../lib/i18n/en';
-import { HomeFacts, HomeStory } from './home-story';
+import { HomeFacts, HomeStory, StartButton } from './home-story';
 
 describe('HomeStory', () => {
-  it('tells what Omniop does in five honest steps, with a way back to the prompt', async () => {
-    render(
-      <>
-        <textarea aria-label="prompt" data-welcome-prompt />
-        <HomeStory />
-      </>,
-    );
+  it('tells what Omniop does in five honest steps', () => {
+    render(<HomeStory />);
     expect(
       screen.getByRole('heading', { level: 2, name: en.welcome.story.stepsTitle }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(en.welcome.story.steps.length);
-    await userEvent.click(screen.getByRole('button', { name: en.welcome.story.cta }));
+  });
+
+  it('Start planning takes you to the prompt', async () => {
+    render(
+      <>
+        <StartButton />
+        <textarea aria-label="prompt" data-welcome-prompt />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: en.welcome.start }));
     expect(screen.getByLabelText('prompt')).toHaveFocus();
   });
 

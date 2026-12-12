@@ -5,7 +5,20 @@ import type { AiProviderTier } from '../../lib/ai-tier';
 import { en } from '../../lib/i18n/en';
 import { focusWelcomePrompt } from './living-mark';
 
-/** The trust strip on the first screen. On the free AI plan it never claims "never used for training". */
+/** Takes you down to the prompt at the end of the page and focuses it. */
+export function StartButton() {
+  return (
+    <button
+      type="button"
+      onClick={focusWelcomePrompt}
+      className="inline-flex min-h-11 items-center rounded-full bg-accent px-6 font-medium text-on-accent"
+    >
+      {en.welcome.start}
+    </button>
+  );
+}
+
+/** The trust strip. On the free AI plan it never claims "never used for training". */
 export function HomeFacts({ tier }: { tier: AiProviderTier }) {
   const facts = tier === 'free' ? en.welcome.factsFree : en.welcome.facts;
   return (
@@ -34,7 +47,7 @@ export function HomeFacts({ tier }: { tier: AiProviderTier }) {
 
 /**
  * Below the first screen: a statement that lights up word by word as you scroll, the five steps
- * rising in with a mint line drawing across them, and a way back to the prompt. Motion only when
+ * rising in with a mint line drawing across them. Motion only when
  * allowed; the rest state (everything visible and lit) is the default without JavaScript.
  */
 export function HomeStory() {
@@ -164,24 +177,6 @@ export function HomeStory() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section aria-label={t.ctaLabel} className="px-5 pb-24 text-center sm:px-10">
-        <div className="reveal mx-auto max-w-2xl">
-          <p className="font-medium text-[clamp(1.6rem,3vw,2.4rem)] tracking-[-0.03em]">
-            {t.ctaTitle}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              window.scrollTo?.({ top: 0, behavior: 'smooth' });
-              focusWelcomePrompt();
-            }}
-            className="mt-6 inline-flex min-h-11 items-center rounded-full bg-accent px-6 font-medium text-on-accent"
-          >
-            {t.cta}
-          </button>
         </div>
       </section>
     </div>

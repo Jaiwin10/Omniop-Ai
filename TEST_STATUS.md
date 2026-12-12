@@ -147,6 +147,18 @@ Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI
 ### Review
 Self-review. CI not yet run on this branch.
 
+## Home page as an experience (2026-12-12, branch `slice/21-immersive-home`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **533/533**, 3 skipped |
+| End-to-end | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **73/73 pass** |
+| Visual check | 1440×900 and 390×844 at 2× | First screen: living mark, greeting, name, tagline, Start planning; story; Ask Omniop panel with the composer; nothing scrolls sideways |
+
+### What changed in the tests (on purpose, ADR-058)
+- "The prompt and its examples are above the fold" became "the name, the mark and Start planning are above the fold, and Start planning brings the examples into view".
+- "First visit: the mint point flies into the prompt" became "nothing steals focus on arrival; Start planning focuses the prompt".
+- Found and fixed: the greeting bubble ran 24 px off the side on phones with the larger mark (now above the mark on narrow screens); a looping scroll-hint animation broke the 1.6-second entrance rule (now static).
+
 ## Satin home page and Lens mark (2026-12-12, branch `slice/20-satin-home`): passing locally
 | Check | Command | Result |
 |---|---|---|
