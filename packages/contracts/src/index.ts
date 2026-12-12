@@ -16,6 +16,8 @@ export {
   Blueprint,
   BlueprintOption,
   BlueprintView,
+  BudgetFit,
+  BudgetView,
   Choice,
   ChosenModel,
   GraphEdge,

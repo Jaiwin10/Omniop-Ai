@@ -3,6 +3,17 @@
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
 
+
+## Budgets in other currencies (2026-12-12, branch `slice/19-cloud-run`, KI-92)
+| Check | How | Result |
+|---|---|---|
+| Reading the official rates | Unit tests on the ECB file; a maintenance page, no rates or a zero give nothing | Pass (5) |
+| Saving rates | Integration: only budget currencies, newest day, a day is never rewritten, a failed download keeps the saved rates | Pass (3) |
+| Fit on the options | Unit (within / may go over / over) and the options route with an INR budget, before and after a rate exists | Pass |
+| Plan page | UI tests: budget line with rate, source and date; labels per option; nothing without a budget | Pass |
+| Live, real rates and real AI | Downloaded today's ECB rates (11 Dec 2026); bakery project with INR 1,500 | Pass: "INR 1,500, about USD 16.23 (1 USD = 92.43 INR, European Central Bank euro reference rates, 11 Dec 2026)"; USD 1.84–7.36 **within**, USD 560–2,240 **over**, on the plan page and in the chat |
+| `pnpm check` | All packages | 514 passed, 3 skipped |
+
 ## The real AI, live (2026-12-12, branch `slice/19-cloud-run`, Gemini 3.5 Flash-Lite, free-tier key)
 | Check | How | Result |
 |---|---|---|

@@ -8,6 +8,25 @@ import { formatUsd } from '../../lib/money';
 import { DecisionTable } from './decision-table';
 import { Diagram } from './diagram';
 
+const amount = new Intl.NumberFormat('en');
+const day = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "Your budget: INR 1,500, about USD 16.23 (1 USD = 92.43 INR, <source>, 11 Dec 2026)." */
+function budgetLine(budget: NonNullable<BlueprintView['budget']>): string {
+  return en.blueprint.budget(
+    `${budget.currency} ${amount.format(budget.amount)}`,
+    formatUsd(budget.usd),
+    budget.rate,
+    budget.source,
+    budget.rateDate ? day.format(new Date(`${budget.rateDate}T00:00:00Z`)) : null,
+  );
+}
+
 const button =
   'inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60';
 
@@ -70,6 +89,7 @@ export function BlueprintSection({
       {view ? (
         <p className="text-muted text-sm">{t.designedFrom(view.generation, view.briefVersion)}</p>
       ) : null}
+      {view?.budget ? <p className="text-sm">{budgetLine(view.budget)}</p> : null}
       {view?.briefChanged ? <p className="font-medium text-sm">{t.briefChanged}</p> : null}
       {!view || view.briefChanged ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -157,6 +177,11 @@ function Options({ view }: { view: BlueprintView }) {
                 {formatUsd(option.rangeUsd.low)} – {formatUsd(option.rangeUsd.high)}
               </span>{' '}
               <span className="text-muted text-sm">{t.estimate}</span>
+              {option.budgetFit ? (
+                <p className={option.budgetFit === 'within' ? 'text-sm' : 'font-medium text-sm'}>
+                  {t.budgetFit[option.budgetFit]}
+                </p>
+              ) : null}
               <p className="text-muted text-sm">{t.rangeNote}</p>
             </dd>
           </div>

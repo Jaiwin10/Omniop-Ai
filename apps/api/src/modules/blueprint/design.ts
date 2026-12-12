@@ -2,20 +2,35 @@ import { buildBlueprint, checkGrounding } from '@omniop/blueprint';
 import type { BlueprintView } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import { decompose } from '@omniop/intelligence';
-import { candidateModels, meets } from '@omniop/registry';
+import { candidateModels, latestRates, meets, type Rates } from '@omniop/registry';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Quotas } from '../plans/quotas';
 import type { ProjectRecord } from '../projects/store';
+import { budgetFit, budgetOf } from './budget';
 import { latestGeneration, type StoredGeneration, saveGeneration } from './store';
 
-export const blueprintView = (stored: StoredGeneration, currentVersion: number): BlueprintView => ({
-  generation: stored.generation,
-  briefVersion: stored.briefVersion,
-  briefChanged: stored.briefVersion !== currentVersion,
-  createdAt: stored.createdAt.toISOString(),
-  assumptions: stored.assumptions,
-  options: stored.options,
-});
+/**
+ * A saved generation as the page and chat show it. The budget is compared with today's rate and
+ * the current brief, not stored, so a new rate or an edited budget shows without redesigning.
+ */
+export function blueprintView(
+  stored: StoredGeneration,
+  project: Pick<ProjectRecord, 'version' | 'brief'>,
+  rates: Rates | null,
+): BlueprintView {
+  const budget = budgetOf(project.brief, rates);
+  return {
+    generation: stored.generation,
+    briefVersion: stored.briefVersion,
+    briefChanged: stored.briefVersion !== project.version,
+    createdAt: stored.createdAt.toISOString(),
+    assumptions: stored.assumptions,
+    ...(budget ? { budget } : {}),
+    options: stored.options.map((option) =>
+      budget ? { ...option, budgetFit: budgetFit(option, budget.usd) } : option,
+    ),
+  };
+}
 
 export type DesignResult =
   | { ok: true; view: BlueprintView }
@@ -67,5 +82,5 @@ export async function designOptions(
   });
   const stored = await latestGeneration(deps.db, viewer.workspaceId, project.id);
   if (!stored) throw new Error('saved generation not found');
-  return { ok: true, view: blueprintView(stored, project.version) };
+  return { ok: true, view: blueprintView(stored, project, await latestRates(deps.db)) };
 }

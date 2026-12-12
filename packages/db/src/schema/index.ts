@@ -7,6 +7,7 @@ export * from './architectures';
 export * from './auth';
 export * from './chat';
 export * from './economics';
+export * from './exchange-rates';
 export * from './feedback';
 export * from './handoffs';
 export * from './privacy';

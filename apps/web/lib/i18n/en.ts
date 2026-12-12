@@ -486,6 +486,21 @@ export const en = {
     monthly: 'Monthly running cost',
     estimate: 'estimate',
     rangeNote: 'A range of half to twice the figure, because usage is rarely known in advance.',
+    budgetFit: {
+      within: 'Within your budget',
+      may_exceed: 'May go over your budget',
+      over: 'Over your budget',
+    },
+    budget: (
+      amount: string,
+      usd: string,
+      rate: string | null,
+      source: string | null,
+      date: string | null,
+    ) =>
+      rate && source && date
+        ? `Your budget: ${amount}, about ${usd} (${rate}, ${source}, ${date}).`
+        : `Your budget: ${amount}.`,
     component: 'Part',
     choice: 'Choice',
     why: 'Why',

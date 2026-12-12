@@ -156,6 +156,49 @@ describe('BlueprintSection', () => {
     expect(screen.getByText('People a month')).toBeTruthy();
   });
 
+  it('says whether each option fits a budget in another currency, with the rate and its date', async () => {
+    stubFetch({
+      [`GET /api/v1/projects/${PROJECT}/blueprint`]: {
+        status: 200,
+        body: view({
+          budget: {
+            amount: 1500,
+            currency: 'INR',
+            usd: '16.23',
+            rate: '1 USD = 92.43 INR',
+            rateDate: '2026-12-11',
+            source: 'European Central Bank euro reference rates',
+          },
+          options: [
+            { ...option, budgetFit: 'within' },
+            {
+              ...option,
+              id: '6f1c2d1e-0000-4000-8000-0000000000b2',
+              title: 'Most room',
+              budgetFit: 'over',
+            },
+          ],
+        }),
+      },
+    });
+    render(<BlueprintSection projectId={PROJECT} confirmed />);
+    expect(await screen.findByText(t.budgetFit.within)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Your budget: INR 1,500, about USD 16.23 (1 USD = 92.43 INR, European Central Bank euro reference rates, 11 Dec 2026).',
+      ),
+    ).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('tab')[1] as HTMLElement);
+    expect(screen.getByText(t.budgetFit.over)).toBeTruthy();
+  });
+
+  it('says nothing about a budget when none is known', async () => {
+    stubFetch({ [`GET /api/v1/projects/${PROJECT}/blueprint`]: { status: 200, body: view() } });
+    render(<BlueprintSection projectId={PROJECT} confirmed />);
+    await screen.findAllByRole('tab');
+    expect(screen.queryByText(/Your budget/)).toBeNull();
+  });
+
   it('says when the brief changed since the options were designed', async () => {
     stubFetch({
       [`GET /api/v1/projects/${PROJECT}/blueprint`]: {

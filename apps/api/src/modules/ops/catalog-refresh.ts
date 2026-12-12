@@ -1,6 +1,12 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { type Database, registryRuns } from '@omniop/db';
-import { applyVerifiedValues, ingestAll, type Loader, VERIFIED_VALUES } from '@omniop/registry';
+import {
+  applyVerifiedValues,
+  ingestAll,
+  type Loader,
+  refreshRates,
+  VERIFIED_VALUES,
+} from '@omniop/registry';
 import { checkWatches } from '@omniop/watch';
 import { eq, max } from 'drizzle-orm';
 import type { App } from '../../app';
@@ -70,7 +76,9 @@ export function registerCatalogRefreshRoute(
         }
         const verified = await applyVerifiedValues(deps.db, VERIFIED_VALUES, deps.now());
         const watches = await checkWatches(deps.db, deps.now());
-        request.log.info({ verified, watches }, 'scheduled catalog refresh finished');
+        // Official exchange rates, to compare budgets in other currencies (KI-92).
+        const rates = await refreshRates(deps.db, deps.now());
+        request.log.info({ verified, watches, rates }, 'scheduled catalog refresh finished');
         return {
           status: 'refreshed' as const,
           sources: outcomes.map((o) => ({ source: o.sourceId, status: o.status })),

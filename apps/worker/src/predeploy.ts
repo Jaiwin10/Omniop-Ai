@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { EnvValidationError, loadDatabaseEnv } from '@omniop/config';
 import { createDatabase, runMigrations } from '@omniop/db';
 import { createLogger } from '@omniop/observability';
-import { applyVerifiedValues, ingestAll, VERIFIED_VALUES } from '@omniop/registry';
+import { applyVerifiedValues, ingestAll, refreshRates, VERIFIED_VALUES } from '@omniop/registry';
 
 let env: ReturnType<typeof loadDatabaseEnv>;
 try {
@@ -42,6 +42,7 @@ try {
     await applyVerifiedValues(database.db, VERIFIED_VALUES, new Date()),
     'checked values applied',
   );
+  logger.info(await refreshRates(database.db, new Date()), 'exchange rates refreshed');
 } catch (error) {
   logger.warn({ err: error }, 'catalog refresh failed; deploy continues');
 } finally {
