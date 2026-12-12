@@ -26,8 +26,18 @@ const animationsOf = (page: import('@playwright/test').Page, selector: string) =
       }),
     );
 
-/** Fully visible once its entrance has finished; says why not if it is not. */
+/**
+ * Fully visible once its entrance has finished; says why not if it is not. It waits for the
+ * entrance to end rather than checking at a fixed moment: on a slow machine (CI's WebKit) an
+ * animation can start late. How fast it settles is checked separately below, deterministically.
+ */
 async function expectVisible(page: import('@playwright/test').Page, selector: string) {
+  const settled = () =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => el.getAnimations().every((a) => a.playState === 'finished'));
+  await expect.poll(settled, { timeout: 5_000 }).toBe(true);
   const opacity = await opacityOf(page, selector);
   expect(opacity, opacity === 1 ? '' : await animationsOf(page, selector)).toBe(1);
 }
