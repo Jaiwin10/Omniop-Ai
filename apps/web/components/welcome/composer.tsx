@@ -24,7 +24,10 @@ export function Composer({ focusOnArrival = false }: { focusOnArrival?: boolean 
   const [mode, setMode] = useState<Mode>('plan');
   const viewer = useViewer();
   const signedIn = viewer.status === 'ready' && viewer.viewer !== null;
-  const [draft, setDraft] = useDraft(WELCOME_DRAFT_KEY, { signedIn });
+  const [draft, setDraft] = useDraft(WELCOME_DRAFT_KEY, {
+    signedIn,
+    known: viewer.status === 'ready',
+  });
   const [status, setStatus] = useState('');
   const [offerSignIn, setOfferSignIn] = useState(false);
 

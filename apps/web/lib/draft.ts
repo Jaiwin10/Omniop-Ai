@@ -11,12 +11,19 @@ const SAVE_DELAY_MS = 600;
  * Unsent text that survives a refresh. Signed out, it lives on this device (in memory when storage
  * is blocked). Signed in, it lives in the person's workspace: a device copy is moved there once,
  * edits are saved after a short pause, and nothing is left on the device.
+ *
+ * `known: false` while it is not yet known whether the person is signed in: text typed meanwhile
+ * is held in memory, then saved to the right place once it is known (never on the device of
+ * someone who turns out to be signed in).
  */
 export function useDraft(
   key: string,
-  options: { signedIn?: boolean } = {},
+  options: { signedIn?: boolean; known?: boolean } = {},
 ): [string, (value: string) => void] {
   const signedIn = options.signedIn ?? false;
+  const known = options.known ?? true;
+  /** Text typed before sign-in was known, waiting to be saved. */
+  const early = useRef<string | null>(null);
   const path = `/v1/drafts/${key}`;
   const [value, setValue] = useState('');
   const pending = useRef<{ timer: number; text: string } | null>(null);
@@ -24,6 +31,7 @@ export function useDraft(
   const edited = useRef(false);
 
   useEffect(() => {
+    if (!known) return;
     let active = true;
     const local = readStorage(key) ?? '';
     if (!signedIn) {
@@ -49,7 +57,21 @@ export function useDraft(
     return () => {
       active = false;
     };
-  }, [key, path, signedIn]);
+  }, [key, path, signedIn, known]);
+
+  // Once sign-in is known, save what was typed before then to the right place.
+  useEffect(() => {
+    if (!known || early.current === null) return;
+    const text = early.current;
+    early.current = null;
+    if (!signedIn) {
+      writeStorage(key, text);
+      return;
+    }
+    void apiRequest(path, { method: 'PUT', json: { text } }).then((result) => {
+      if (!result.ok) writeStorage(key, text);
+    });
+  }, [key, path, signedIn, known]);
 
   // A pending edit is sent when the page goes away, so a quick reload loses nothing.
   useEffect(() => {
@@ -78,6 +100,10 @@ export function useDraft(
     (next: string) => {
       edited.current = true;
       setValue(next);
+      if (!known) {
+        early.current = next;
+        return;
+      }
       if (!signedIn) {
         writeStorage(key, next);
         return;
@@ -93,7 +119,7 @@ export function useDraft(
       }, SAVE_DELAY_MS);
       pending.current = { timer, text: next };
     },
-    [key, path, signedIn],
+    [key, path, signedIn, known],
   );
 
   return [value, update];

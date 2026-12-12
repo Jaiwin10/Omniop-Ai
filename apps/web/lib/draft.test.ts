@@ -103,6 +103,39 @@ describe('useDraft when signed in', () => {
     expect(window.localStorage.getItem('omniop-draft')).toBeNull();
   });
 
+  it('typing before sign-in is known keeps nothing on the device once signed in', async () => {
+    const { calls } = stubFetch({
+      [`GET ${PATH}`]: { status: 200, body: saved('') },
+      [`PUT ${PATH}`]: { status: 200, body: saved('Early words') },
+    });
+    const { result, rerender } = renderHook(
+      ({ known, signedIn }) => useDraft('omniop-draft', { known, signedIn }),
+      { initialProps: { known: false, signedIn: false } },
+    );
+    act(() => result.current[1]('Early words'));
+    expect(result.current[0]).toBe('Early words');
+    expect(window.localStorage.getItem('omniop-draft')).toBeNull();
+    rerender({ known: true, signedIn: true });
+    await waitFor(() =>
+      expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([
+        { text: 'Early words' },
+      ]),
+    );
+    expect(window.localStorage.getItem('omniop-draft')).toBeNull();
+    expect(result.current[0]).toBe('Early words');
+  });
+
+  it('typing before sign-in is known is kept on the device when signed out', () => {
+    const { result, rerender } = renderHook(
+      ({ known }) => useDraft('omniop-draft', { known, signedIn: false }),
+      { initialProps: { known: false } },
+    );
+    act(() => result.current[1]('Offline idea'));
+    expect(window.localStorage.getItem('omniop-draft')).toBeNull();
+    rerender({ known: true });
+    expect(window.localStorage.getItem('omniop-draft')).toBe('Offline idea');
+  });
+
   it('keeps an edit on this device when the workspace cannot be reached', async () => {
     const { calls } = stubFetch({
       [`GET ${PATH}`]: { status: 200, body: saved('') },
