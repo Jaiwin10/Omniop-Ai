@@ -395,4 +395,46 @@ describe.skipIf(!databaseUrl)('chat streaming over a real connection', () => {
     expect(rows[0]).toEqual({ status: 'settled', estimated: true, at_worst_case: true });
     await h.app.close();
   });
+
+  // KI-38: if the API stops mid-reply, what was already streamed is not lost.
+  it('saves the text so far every few seconds while a reply streams', {
+    timeout: 15_000,
+  }, async () => {
+    const provider = createFakeProvider({
+      delayMs: 700,
+      script: { deltas: ['One ', 'two ', 'three ', 'four ', 'five'] },
+    });
+    const h = await createHarness(database, { env: { aiChatModel: MODEL }, provider });
+    const cookie = await h.signInAs(ADMIN);
+    const conversation = (
+      await h.send('POST', '/v1/chat/conversations', { text: 'Count' }, cookie)
+    ).json();
+    const reply = h.send(
+      'POST',
+      `/v1/chat/conversations/${conversation.id}/messages`,
+      { text: 'Count' },
+      cookie,
+    );
+    const stored = async () =>
+      (
+        await database.pool.query<{ status: string; content: string }>(
+          `select status, content from messages
+           where conversation_id = $1 and role = 'assistant' order by created_at desc limit 1`,
+          [conversation.id],
+        )
+      ).rows[0];
+    await vi.waitFor(
+      async () => {
+        const row = await stored();
+        expect(row?.status).toBe('streaming');
+        expect(row?.content.length).toBeGreaterThan(0);
+      },
+      { timeout: 6000, interval: 100 },
+    );
+    const partial = await stored();
+    expect('One two three four five'.startsWith(partial?.content ?? 'x')).toBe(true);
+    expect((await reply).statusCode).toBe(200);
+    expect(await stored()).toEqual({ status: 'complete', content: 'One two three four five' });
+    await h.app.close();
+  });
 });

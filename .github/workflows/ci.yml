@@ -92,6 +92,56 @@ jobs:
           status=$?
           echo "$output" | tail -5
           test "$status" -ne 0 && echo "$output" | grep -q "DATABASE_URL" && echo "$output" | grep -q "KEY_ENCRYPTION_KEY"
+
+  # KI-19: the same end-to-end suite in Firefox and in WebKit (Safari's engine), one browser per
+  # job with its own database, because the suite changes shared state.
+  e2e-browsers:
+    name: e2e (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: omniop
+          POSTGRES_PASSWORD: omniop
+          POSTGRES_DB: omniop_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U omniop -d omniop_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CI: true
+      NODE_ENV: test
+      DATABASE_URL: postgres://omniop:omniop@localhost:5432/omniop_test
+      E2E_BROWSERS: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm install -g pnpm@10.28.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm db:migrate
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
   audit:
     name: Dependency audit (production, high+)
     runs-on: ubuntu-latest

@@ -57,8 +57,9 @@ describe.skipIf(!databaseUrl)('current values (requires a *_test DATABASE_URL)',
     expect(await current('gemini-2.5-flash', 'input_price')).toEqual([
       { value: '0.3', number: '0.3', status: 'agreed', sources: 2 },
     ]);
+    // models.dev and LiteLLM both say so (KI-40).
     expect(await current('gemini-2.5-flash', 'tool_call')).toEqual([
-      { value: 'true', number: null, status: 'single-source', sources: 1 },
+      { value: 'true', number: null, status: 'agreed', sources: 2 },
     ]);
     expect(await current('gemini-2.5-pro', 'input_price')).toEqual([
       { value: null, number: null, status: 'disputed', sources: 2 },

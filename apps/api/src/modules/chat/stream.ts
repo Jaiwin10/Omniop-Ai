@@ -15,6 +15,11 @@ import { getMessage, messageView, updateMessage } from './store';
 export type ErrorCode = 'provider_busy' | 'provider_failed';
 
 const BUSY = new Set(['rate_limited', 'unavailable', 'timeout']);
+/**
+ * How often the text so far is saved while a reply streams (KI-38). If the API stops mid-reply,
+ * at most this much of the reply is lost; the rest is shown as cut off.
+ */
+export const PARTIAL_SAVE_MS = 2_000;
 const MESSAGES: Record<ErrorCode, string> = {
   provider_busy: 'The AI provider is busy right now. Please try again in a moment.',
   provider_failed: 'The reply could not be finished. Please try again.',
@@ -61,6 +66,8 @@ export async function streamReply(input: {
   spendId: string;
   assistantMessageId: string;
   start: Record<string, unknown>;
+  /** Overrides PARTIAL_SAVE_MS (tests). */
+  partialSaveMs?: number;
 }): Promise<void> {
   const { db, workspaceId, assistantMessageId: id, guard, spendId } = input;
   const events = openEventStream(input.request, input.reply);
@@ -82,6 +89,27 @@ export async function streamReply(input: {
   let text = '';
   let finish: Finish = 'stop';
   let usage: Usage | null = null;
+
+  // Partial saves run one at a time and never after the final save, so they cannot overwrite it.
+  const saveEveryMs = input.partialSaveMs ?? PARTIAL_SAVE_MS;
+  let saved = '';
+  let lastSave = Date.now();
+  let saving: Promise<unknown> = Promise.resolve();
+  const savePartial = () => {
+    if (text === saved || Date.now() - lastSave < saveEveryMs) return;
+    lastSave = Date.now();
+    const snapshot = text;
+    saving = saving
+      .then(() => updateMessage(db, workspaceId, id, { content: snapshot }))
+      .then(
+        () => {
+          saved = snapshot;
+        },
+        // A failed partial save is not worth ending the reply over; the final save follows.
+        () => undefined,
+      );
+  };
+  const settled = () => saving;
   try {
     for await (const event of input.provider.stream({
       model: input.model,
@@ -93,6 +121,7 @@ export async function streamReply(input: {
       if (event.type === 'delta') {
         text += event.text;
         events.send('delta', { text: event.text });
+        savePartial();
         continue;
       }
       finish = event.finish;
@@ -100,6 +129,7 @@ export async function streamReply(input: {
       break;
     }
     // A stream that ends without reporting how is treated as complete, priced at the worst case.
+    await settled();
     await updateMessage(db, workspaceId, id, {
       content: text,
       status: finish === 'refused' ? 'refused' : 'complete',
@@ -110,6 +140,7 @@ export async function streamReply(input: {
     events.send('done', { message: (await finished()) satisfies ChatMessage | null });
   } catch (error) {
     const kind = error instanceof ProviderError ? error.kind : 'unknown';
+    await settled();
     if (kind === 'aborted' || controller.signal.aborted) {
       await updateMessage(db, workspaceId, id, {
         content: text,

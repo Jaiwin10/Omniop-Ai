@@ -21,6 +21,7 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 | `DATABASE_URL=<omniop_test URL> pnpm test:integration` | Database, API and worker against real PostgreSQL. **Wipes and re-migrates the database**; refuses any database whose name does not end in `_test` | test DB |
 | `pnpm build` | Production builds of API, worker and web | nothing |
 | `DATABASE_URL=<omniop_test URL> pnpm test:e2e` | Playwright against production builds; signs in through the development mailbox | `pnpm build` first and a migrated test DB (run the integration tests, or `pnpm db:migrate` with the test URL); Chromium (`pnpm exec playwright install chromium` outside this dev container) |
+| `E2E_BROWSERS=firefox DATABASE_URL=<omniop_test URL> pnpm test:e2e` | The same suite in Firefox (`webkit` for Safari's engine). One browser per run: the suite changes shared state, and each run's setup restores it. CI runs all three | `pnpm exec playwright install firefox webkit` |
 
 ### Health endpoints
 - `GET /v1/health`: liveness (process up).
@@ -48,6 +49,7 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
 - **Pause switch:** `/admin` shows this month's spend against the cap and a switch that stops every AI call at once, for everyone, until turned back on.
 - **Development without spending:** `AI_PROVIDER=fake` answers "You said: …" word by word (development and tests only; refused in production). The end-to-end tests use it.
 - **Live provider test (opt-in, tiny spend):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/providers/src/gemini.live.test.ts`.
+- **Live evaluations go through the spend guard (KI-45):** the extraction evaluation (`packages/intelligence/src/extract.live.test.ts`) and the ProofLab live check also need `DATABASE_URL` pointing at a database with the registry ingested (usually `omniop_dev`). Each call reserves its worst case like an app call, as workflow `evaluation` with no person attached: it counts toward `AI_MONTHLY_HARD_LIMIT_USD`, is limited to `AI_EVALUATION_DAILY` calls a day (default 200), and its exact cost is in the ledger and on `/admin`. Example: `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… DATABASE_URL=<omniop_dev URL> pnpm exec vitest run --project unit packages/intelligence/src/extract.live.test.ts`. The single adapter check above stays outside the guard (one call, under USD 0.0001), because the provider package cannot depend on the guard.
 
 ### ProofLab (people's own keys)
 - **`KEY_ENCRYPTION_KEY`** (required by the API in production; it refuses to start without it): 32 random bytes in base64. Let the host generate it (Render: `generateValue: true` in a Blueprint makes "a base64-encoded 256-bit value", exactly this format) or run `openssl rand -base64 32` on your own computer. Never paste it into chat, email or the repository. Keep a backup copy in a password manager: losing it makes stored keys unreadable and people would add them again. The worker does not need it. Admins see "can be stored" or "cannot be stored" on the System panel, never the key.
@@ -55,11 +57,12 @@ After the development container restarts, run `./scripts/dev-db.sh` again: local
   1. Generate a new key. Set it as `KEY_ENCRYPTION_KEY` and move the old one to `KEY_ENCRYPTION_KEY_PREVIOUS` (comma-separated if there are several). Restart the API: stored keys keep working, new ones use the new key.
   2. Run `pnpm vault:rewrap` (in the production image: `node dist/rewrap-keys.js`). It prints counts only and moves every stored key onto the new key; it is safe to run again.
   3. When it says every stored key uses the current key, remove `KEY_ENCRYPTION_KEY_PREVIOUS` and restart. If it reports keys that could not be opened, keep the old keys set and check none is missing.
-- Runs execute in the API process and are marked interrupted if it restarts (KI-55). Calls go to the provider with the person's key, so they are billed to them, not to Omniop's cap.
-- **Live check (opt-in, under USD 0.001):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… pnpm exec vitest run --project unit packages/prooflab/src/prooflab.live.test.ts`.
+- Runs execute in an API process that holds a lease on them, renewed before every call. When that process stops, it hands its runs back; if it crashes, the lease lapses within 3 minutes. Either way any API instance resumes the run at its first unfinished example (each instance checks every 5 seconds). Spend for a call is recorded before the call, so a crash can overstate a run's spend by at most one call, never let it pass its limit (KI-55). A cancel reaches a run on another instance before its next call. Calls go to the provider with the person's key, so they are billed to them, not to Omniop's cap.
+- **Live check (opt-in, under USD 0.001, through the spend guard):** `LIVE_PROVIDER_TESTS=1 GEMINI_API_KEY=… DATABASE_URL=<omniop_dev URL> pnpm exec vitest run --project unit packages/prooflab/src/prooflab.live.test.ts`.
 
 ### Rate limits behind the web proxy
 - Limits count per signed-in person; anonymous requests count per client address.
+- **Shared counters:** in production the counters live in PostgreSQL (`rate_limits`, `RATE_LIMIT_STORE=postgres` by default), so the limits hold however many API instances run, for the API's own limits and for sign-in codes alike. That costs one small statement per request; expired windows are pruned automatically. If the counter cannot be reached the request is allowed and logged (an outage already fails readiness). Locally the default is `memory`.
 - Set `TRUST_PROXY` on the API to the addresses of the web proxy (for example `loopback` when both run on one machine, or the private network range of the hosting provider) so the API reads the visitor's address from `X-Forwarded-For`. Leave it unset if the API is reachable directly: then forwarded addresses are ignored and cannot be spoofed.
 
 ## Continuous integration

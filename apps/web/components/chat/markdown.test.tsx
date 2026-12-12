@@ -39,4 +39,21 @@ describe('Markdown', () => {
     expect(screen.getByRole('link', { name: 'mail' })).toHaveAttribute('href', 'mailto:a@b.test');
     expect(screen.queryByRole('link', { name: 'bad' })).toBeNull();
   });
+
+  it('highlights code blocks that name a known language, and leaves the rest plain', () => {
+    const { container } = render(
+      <Markdown text={'```ts\nconst answer = 42; // reply\n```\n\n```\nplain text\n```'} />,
+    );
+    const blocks = container.querySelectorAll('pre code');
+    expect(blocks[0]?.className).toContain('language-ts');
+    expect(blocks[0]?.querySelector('.hljs-keyword')?.textContent).toBe('const');
+    expect(blocks[0]?.querySelector('.hljs-comment')?.textContent).toBe('// reply');
+    expect(blocks[0]?.textContent).toBe('const answer = 42; // reply\n');
+    expect(blocks[1]?.querySelector('[class^="hljs-"]')).toBeNull();
+  });
+
+  it('keeps an unknown language as plain text', () => {
+    const { container } = render(<Markdown text={'```brainfuck\n+[--->++<]>+.\n```'} />);
+    expect(container.querySelector('pre code')?.textContent).toBe('+[--->++<]>+.\n');
+  });
 });

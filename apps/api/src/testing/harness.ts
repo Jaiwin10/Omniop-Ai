@@ -7,6 +7,7 @@ import type { Logger } from '@omniop/observability';
 import { createFakeProvider, type ModelProvider } from '@omniop/providers';
 import { buildApp } from '../app';
 import type { ByokFactory } from '../modules/prooflab/keys';
+import type { RateCounter } from '../plugins/rate-store';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
 export const ADMIN = 'admin@omniop.test';
@@ -49,6 +50,10 @@ export async function createHarness(
     byokProvider?: ByokFactory;
     /** Plans and their limits (small ones make quotas testable). */
     plans?: Plans;
+    /** Shared rate-limit counters, as with RATE_LIMIT_STORE=postgres. */
+    rateCounter?: RateCounter;
+    /** Resume ProofLab runs whose process went away, as the server does. */
+    resumeRunsEveryMs?: number;
   } = {},
 ) {
   const mailbox = createDevMailbox();
@@ -65,6 +70,8 @@ export async function createHarness(
       options.provider === undefined ? createFakeProvider({ delayMs: 0 }) : options.provider,
     byokProvider: options.byokProvider ?? (() => createFakeProvider({ delayMs: 0 })),
     ...(options.plans ? { plans: options.plans } : {}),
+    ...(options.rateCounter ? { rateCounter: options.rateCounter } : {}),
+    ...(options.resumeRunsEveryMs ? { resumeRunsEveryMs: options.resumeRunsEveryMs } : {}),
   });
   app.get('/test/viewer', { preHandler: app.guards.requireViewer }, async (request) => ({
     ...request.viewer,

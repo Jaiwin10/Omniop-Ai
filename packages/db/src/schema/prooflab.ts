@@ -87,6 +87,12 @@ export const proofRuns = pgTable(
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
+    /**
+     * Which API process is executing the run, until when (KI-55). A run whose lease has lapsed
+     * is picked up by any instance and resumes at its first unfinished case.
+     */
+    leaseOwner: text('lease_owner'),
+    leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
   },
   (table) => [
     foreignKey({

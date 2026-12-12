@@ -13,5 +13,8 @@
     "@omniop/contracts": "workspace:*",
     "@omniop/providers": "workspace:*",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@omniop/spend": "workspace:*"
   }
 }

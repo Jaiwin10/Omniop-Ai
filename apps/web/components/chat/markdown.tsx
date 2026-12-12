@@ -1,5 +1,44 @@
+import bash from 'highlight.js/lib/languages/bash';
+import css from 'highlight.js/lib/languages/css';
+import diff from 'highlight.js/lib/languages/diff';
+import go from 'highlight.js/lib/languages/go';
+import java from 'highlight.js/lib/languages/java';
+import javascript from 'highlight.js/lib/languages/javascript';
+import json from 'highlight.js/lib/languages/json';
+import python from 'highlight.js/lib/languages/python';
+import rust from 'highlight.js/lib/languages/rust';
+import sql from 'highlight.js/lib/languages/sql';
+import typescript from 'highlight.js/lib/languages/typescript';
+import xml from 'highlight.js/lib/languages/xml';
+import yaml from 'highlight.js/lib/languages/yaml';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import rehypeHighlight from 'rehype-highlight';
 import remarkGfm from 'remark-gfm';
+
+/**
+ * The languages replies are highlighted in (KI-36), with their usual aliases (ts, js, py, sh,
+ * html, yml). Only a block that names one is highlighted: guessing the language is skipped, so a
+ * block without a name stays plain and nothing is mislabelled.
+ */
+const LANGUAGES = {
+  bash,
+  css,
+  diff,
+  go,
+  java,
+  javascript,
+  json,
+  python,
+  rust,
+  sql,
+  typescript,
+  xml,
+  yaml,
+};
+const highlight: [typeof rehypeHighlight, Parameters<typeof rehypeHighlight>[0]] = [
+  rehypeHighlight,
+  { languages: LANGUAGES, detect: false },
+];
 
 const SAFE_URL = /^(https?:|mailto:)/i;
 
@@ -53,6 +92,7 @@ export function Markdown({ text }: { text: string }) {
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
+      rehypePlugins={[highlight]}
       skipHtml
       urlTransform={urlTransform}
       components={components}

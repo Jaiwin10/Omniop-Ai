@@ -46,5 +46,30 @@ describe.skipIf(!databaseUrl)(
     it('database check passes', async () => {
       await expect(checkDatabase(database.pool)).resolves.toMatchObject({ status: 'pass' });
     });
+
+    it('cancels a statement that runs past the statement timeout and frees its connection', async () => {
+      const limited = createDatabase(url, { max: 1, statementTimeoutMs: 100 });
+      try {
+        await expect(limited.pool.query('select pg_sleep(2)')).rejects.toMatchObject({
+          code: '57014', // query_canceled
+        });
+        // The only connection in the pool is usable again straight away.
+        const { rows } = await limited.pool.query('select 1 as ok');
+        expect(rows[0]).toEqual({ ok: 1 });
+      } finally {
+        await limited.close();
+      }
+    });
+
+    it('gives up waiting for a connection after the connection timeout', async () => {
+      const limited = createDatabase(url, { max: 1, connectionTimeoutMs: 100 });
+      const held = await limited.pool.connect();
+      try {
+        await expect(limited.pool.query('select 1')).rejects.toThrow(/timeout/i);
+      } finally {
+        held.release();
+        await limited.close();
+      }
+    });
   },
 );

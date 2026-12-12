@@ -4,7 +4,8 @@ import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import { costNano, fromNano, toNano, worstCaseNano } from './money';
 import { type Price, priceFor } from './pricing';
 
-export type Workflow = 'chat' | 'extraction';
+/** `evaluation`: Omniop's own live checks and evaluation sets, run by a developer (KI-45). */
+export type Workflow = 'chat' | 'extraction' | 'evaluation';
 export type RefusalReason = 'paused' | 'monthly_cap' | 'user_daily' | 'workflow_daily' | 'unpriced';
 
 export type Reservation =
@@ -23,8 +24,9 @@ export type SpendSummary = {
 
 export interface SpendGuard {
   reserve(input: {
-    userId: string;
-    workspaceId: string;
+    /** Null for Omniop's own evaluation runs: they count toward the month, not anyone's day. */
+    userId: string | null;
+    workspaceId: string | null;
     workflow: Workflow;
     provider: string;
     model: string;
@@ -94,18 +96,29 @@ export function createSpendGuard(deps: {
           lt(aiSpendLedger.createdAt, nextMonth(at)),
         );
         const today = and(
-          eq(aiSpendLedger.userId, input.userId),
+          input.userId === null ? sql`false` : eq(aiSpendLedger.userId, input.userId),
           gte(aiSpendLedger.createdAt, dayStart(at)),
           lt(aiSpendLedger.createdAt, nextDay(at)),
         );
         const [month] = await tx.select({ usd: committed }).from(aiSpendLedger).where(inMonth);
         if (toNano(month?.usd ?? '0') + worst > cap) return { ok: false, reason: 'monthly_cap' };
-        const [day] = await tx.select({ usd: committed }).from(aiSpendLedger).where(today);
-        if (toNano(day?.usd ?? '0') + worst > userDaily) return { ok: false, reason: 'user_daily' };
+        if (input.userId !== null) {
+          const [day] = await tx.select({ usd: committed }).from(aiSpendLedger).where(today);
+          if (toNano(day?.usd ?? '0') + worst > userDaily) {
+            return { ok: false, reason: 'user_daily' };
+          }
+        }
         const [calls] = await tx
           .select({ n: sql<number>`count(*)::int` })
           .from(aiSpendLedger)
-          .where(and(today, eq(aiSpendLedger.workflow, input.workflow)));
+          .where(
+            and(
+              input.userId === null ? sql`true` : today,
+              gte(aiSpendLedger.createdAt, dayStart(at)),
+              lt(aiSpendLedger.createdAt, nextDay(at)),
+              eq(aiSpendLedger.workflow, input.workflow),
+            ),
+          );
         if ((calls?.n ?? 0) >= (limits.dailyCalls[input.workflow] ?? 0)) {
           return { ok: false, reason: 'workflow_daily' };
         }

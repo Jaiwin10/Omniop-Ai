@@ -5,7 +5,10 @@ import { and, asc, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 // Every function takes the workspace from the caller's session and never reads across
 // workspaces; the schema's composite foreign keys enforce the same rule in the database.
 
-/** A reply still marked streaming after this long was cut off (e.g. the server restarted). */
+/**
+ * A reply still marked streaming this long after its last save was cut off (e.g. the server
+ * restarted). Streaming replies save their text every few seconds, so a live one never gets here.
+ */
 export const INTERRUPTED_AFTER_MS = 2 * 60_000;
 
 type MessageRow = typeof messages.$inferSelect;

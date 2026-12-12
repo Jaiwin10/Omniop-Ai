@@ -16,10 +16,12 @@
     "@omniop/intelligence": "workspace:*",
     "@omniop/spend": "workspace:*",
     "@omniop/ui": "workspace:*",
+    "highlight.js": "11.11.2",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
+    "rehype-highlight": "7.0.2",
     "remark-gfm": "4.0.1",
     "zod": "catalog:"
   },

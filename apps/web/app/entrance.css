@@ -47,11 +47,18 @@
   }
 }
 
+/* Each animation states its end as well as its start: Safari can leave an SVG shape at the start
+   when the end is only implied (the mint point stayed invisible after it popped in). */
 @keyframes o-rise {
   from {
     opacity: 0;
     transform: translateY(18px);
     filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 }
 @keyframes o-down {
@@ -59,26 +66,44 @@
     opacity: 0;
     transform: translateY(-12px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes o-mask {
   from {
     opacity: 0;
     transform: translateY(42%);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes o-fade {
   from {
     opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 @keyframes o-glide {
   from {
     transform: translate(var(--sx), var(--sy));
   }
+  to {
+    transform: none;
+  }
 }
 @keyframes o-pop {
   from {
     opacity: 0;
     transform: scale(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

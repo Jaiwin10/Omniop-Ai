@@ -26,3 +26,16 @@ export const DraftResponse = z.object({
 });
 export type DraftResponse = z.infer<typeof DraftResponse>;
 export const DraftUpdate = z.object({ text: z.string().max(DRAFT_MAX_LENGTH) });
+
+/** One place the person is signed in. Tokens and addresses never leave the server. */
+export const SessionSummary = z.object({
+  id: z.uuid(),
+  /** Plain description such as "Chrome on macOS"; null when the browser did not say. */
+  device: z.string().nullable(),
+  signedInAt: z.iso.datetime(),
+  lastActiveAt: z.iso.datetime(),
+  current: z.boolean(),
+});
+export type SessionSummary = z.infer<typeof SessionSummary>;
+export const SessionsResponse = z.object({ sessions: z.array(SessionSummary) });
+export type SessionsResponse = z.infer<typeof SessionsResponse>;

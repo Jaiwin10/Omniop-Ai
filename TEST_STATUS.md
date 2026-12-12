@@ -2,6 +2,52 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+
+
+## Safari pickers, second fix (2026-12-12, branch `fix/known-issues`, KI-89)
+| Check | How | Result |
+|---|---|---|
+| Cause | CI's WebKit report: 547 px wide while every element fitted; the same 547 px as the picker text measured on macOS | Linux WebKit ignores `overflow` on a native `<select>` |
+| Fix | `contain: paint` on pickers | Picker shows "Cheapest working · Balanced · Priva…" within 390 px (checked at 390 px) |
+| Width check | The e2e helper now also names a picker whose text reaches past the edge | No false reports: Chromium 69/69, Firefox 69/69 (`--workers=2`) |
+| `pnpm check` | All packages | Pass |
+| Linux WebKit | CI only (KI-80) | Pending the CI run on this commit |
+
+## Safari fixes (2026-12-12, branch `fix/known-issues`): checked locally
+| Check | Command | Result |
+|---|---|---|
+| Project page at 390 px in WebKit | The page saved from the end-to-end test at phone width, measured in macOS's WebKit (`WKWebView`) | Before: **547 px**, caused by the two option pickers (found by hiding parts one at a time). With the picker rule: **390 px** |
+| Entrance in WebKit | Welcome page in macOS's WebKit, reduce-motion off, first and return visit | 4/4 runs: the mint point and the headline end fully visible (`o-pop`, `o-mask`, `o-fade` finished) |
+| End-to-end, Chromium | `E2E_BROWSERS=chromium pnpm test:e2e --workers=2` | **69/69 pass** |
+| End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e --workers=2` | 68/69; the one failure, the long journey running out of its 60 s while another program used the Mac's CPU, **passed 2/2** when rerun with the entrance tests |
+| CI's WebKit job | — | Not yet seen for this commit |
+
+## Known-issues fixes (2026-12-11, branch `fix/known-issues`): passing locally
+Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI-25 (device list), KI-36, KI-38, KI-40, KI-45 and KI-55. KI-11 and KI-54 were already resolved on `main`, so those versions were dropped.
+
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **476/476**, 3 skipped (opt-in live tests) |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **179/179 pass** |
+| End-to-end, Chromium | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **69/69 pass** in 3 of 5 runs; the other 2 each had one different test fail at random. Unchanged `main` did the same (1 of 3 runs), so this is KI-83, not these changes |
+| End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e` | **69/69 pass**, after Zod's runtime-code probe was switched off in the browser (the security policy blocked it and Firefox reported it) |
+| End-to-end, WebKit | `E2E_BROWSERS=webkit pnpm test:e2e` | **Not run locally:** WebKit crashes on launch on macOS 26 (KI-80); the new CI job covers it |
+| End-to-end after the random-failure fixes (2026-12-12) | `E2E_BROWSERS=chromium` / `firefox`, alternating, fresh AI usage each run | **6 runs in a row at 69/69** (3 Chromium, 3 Firefox); KI-83 resolved |
+| WebKit in CI (2026-12-12) | CI job `e2e (webkit)` | **66 passed, 2 failed, 1 flaky** before these fixes: the welcome mark's mint point stayed invisible after it popped in; the prompt was not focused; the project page was too wide on a phone. Fixes: every entrance animation now states its end (Safari left the SVG point at its start); the focus test follows the rule that only a mouse or trackpad autofocuses; the width check now names text that spills out. Waiting for the next CI run |
+| Live registry ingest (KI-40) | `pnpm registry:ingest` (2026-12-06, before the rebuild) | 254 tool-use and 196 reasoning values agreed by two sources; 7 new tool-use disputes |
+| Live evaluations (KI-45) | `LIVE_PROVIDER_TESTS=1 …` | **Not run:** no Gemini key on the development machine |
+
+### What the tests prove
+- **Timeouts (KI-9):** a long statement is cancelled (PostgreSQL code 57014) and an unreachable database fails within the connection timeout.
+- **Shared rate limits (KI-13/21):** two API instances on one database share one limit, for general, per-route and sign-in-code limits; counting is exact under concurrent requests and stores no raw session token. (Letting requests through when the counter is unreachable is set in code but not tested.)
+- **Devices (KI-25):** the account page lists each sign-in with a plain device name and signs one out; the current one cannot be removed there; another person's sessions are invisible (404); "Sign out of all other devices" still uses the sign-in library's endpoint.
+- **ProofLab leases (KI-55):** a stopping instance hands its run to another, which resumes at the first unfinished example; a crashed instance's run resumes after its lease lapses; cancels nobody finished are closed; spend never exceeds the run's limit.
+- **Evaluation spend (KI-45):** evaluation calls reserve, record and respect the daily evaluation limit with no person attached.
+- **Partial replies (KI-38):** a reply's text is in the database while it is still streaming.
+
+### Review
+Self-review. CI not yet run on this branch.
+
 ## Free hosting (2026-12-11, branch `slice/16-free-hosting`): passing locally
 | Check | Command | Result |
 |---|---|---|

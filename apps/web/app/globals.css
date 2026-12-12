@@ -31,6 +31,19 @@
 
 /* Base and component rules live in layers so utilities (e.g. focus:outline-none) can override them. */
 @layer base {
+  /*
+   * A picker never widens the page: Safari otherwise lets a long option's text stretch the page
+   * on phones even though the picker itself fits (KI-89; measured 547 px wide at 390). Linux
+   * WebKit ignores overflow on a native picker, so paint containment keeps its text inside its box
+   * (as for the diagram); the focus ring is the picker's own and is not clipped.
+   */
+  select {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    contain: paint;
+  }
+
   html,
   body {
     background: var(--o-bg);
@@ -107,4 +120,36 @@
       animation: none;
     }
   }
+}
+
+/*
+ * Code in chat replies (KI-36): monochrome plus the one accent. Keywords and literals take the
+ * accent text colour, comments the muted text colour in italics; everything else stays the body
+ * text colour. On raised surfaces every pair is at least 4.9:1 (WCAG AA) in both themes; the faint
+ * text colour is not used here because it reaches only 4.3:1.
+ */
+.hljs-keyword,
+.hljs-built_in,
+.hljs-type,
+.hljs-literal,
+.hljs-selector-tag,
+.hljs-name,
+.hljs-meta .hljs-keyword {
+  color: var(--o-accent-text);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  font-weight: 500;
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--o-text-muted);
+  font-style: italic;
+}
+.hljs-addition {
+  color: var(--o-success-text);
+}
+.hljs-deletion {
+  color: var(--o-danger-text);
 }

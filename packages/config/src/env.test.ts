@@ -19,6 +19,9 @@ describe('loadServerEnv', () => {
     expect(env.apiPort).toBe(4000);
     expect(env.aiMonthlyHardLimitUsd).toBe('10');
     expect(env.readinessTimeoutMs).toBe(2000);
+    expect(env.databaseConnectTimeoutMs).toBe(5000);
+    expect(env.databaseStatementTimeoutMs).toBe(30000);
+    expect(env.rateLimitStore).toBe('memory');
     expect(env.workerHeartbeatCron).toBe('*/5 * * * *');
     expect(env.nodeEnv).toBe('development');
     expect(env.databaseUrl).toBe(DATABASE_URL);
@@ -392,5 +395,22 @@ describe('proxy trust', () => {
       loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', TRUST_PROXY: 'loopback, 10.0.0.0/8' })
         .trustProxy,
     ).toEqual(['loopback', '10.0.0.0/8']);
+  });
+
+  it('shares rate-limit counters through PostgreSQL in production unless told otherwise', () => {
+    const production = {
+      DATABASE_URL,
+      NODE_ENV: 'production',
+      BETTER_AUTH_SECRET: 's'.repeat(32),
+      KEY_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+    };
+    expect(loadServerEnv(production).rateLimitStore).toBe('postgres');
+    expect(loadServerEnv({ ...production, RATE_LIMIT_STORE: 'memory' }).rateLimitStore).toBe(
+      'memory',
+    );
+    expect(
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'development', RATE_LIMIT_STORE: 'postgres' })
+        .rateLimitStore,
+    ).toBe('postgres');
   });
 });

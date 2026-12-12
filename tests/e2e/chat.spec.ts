@@ -1,13 +1,37 @@
 import { expect, test } from '@playwright/test';
-import { signInAsAdmin } from './helpers';
+import { ready, signInAsAdmin } from './helpers';
 
 // The API runs the scripted fake provider (AI_PROVIDER=fake): it answers "You said: <message>",
 // one word every 250 ms. No real model is called by the end-to-end tests.
 
-test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+// Reading the clipboard back needs a permission only Chromium grants (KI-19). Elsewhere the test
+// records what the page copied by wrapping navigator.clipboard.writeText, which still runs.
+test.use({
+  permissions: async ({ browserName }, use) =>
+    use(browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : []),
+});
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const clipboard = navigator.clipboard;
+    if (!clipboard) return;
+    const original = clipboard.writeText.bind(clipboard);
+    clipboard.writeText = async (text: string) => {
+      (window as unknown as { __copied?: string }).__copied = text;
+      await original(text).catch(() => undefined);
+    };
+  });
+});
+
+/** What the page last copied: the real clipboard in Chromium, the recorded text elsewhere. */
+const copiedText = (page: import('@playwright/test').Page, browserName: string) =>
+  page.evaluate((chromium) => {
+    if (chromium) return navigator.clipboard.readText();
+    return (window as unknown as { __copied?: string }).__copied ?? '';
+  }, browserName === 'chromium');
 
 test('a person chats: streaming, persistence, stop, retry, edit, copy, feedback, search, delete', async ({
   page,
+  browserName,
 }) => {
   test.setTimeout(60_000);
   await signInAsAdmin(page, '198.18.0');
@@ -33,7 +57,7 @@ test('a person chats: streaming, persistence, stop, retry, edit, copy, feedback,
 
   // Copy and feedback.
   await page.getByRole('button', { name: 'Copy' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+  expect(await copiedText(page, browserName)).toBe(
     `You said: Plan a ${word} tutoring app for kids`,
   );
   await page.getByRole('button', { name: 'Helpful', exact: true }).click();
@@ -64,12 +88,14 @@ test('a person chats: streaming, persistence, stop, retry, edit, copy, feedback,
 
   // Search finds the conversation; delete removes it.
   await page.goto('/chat');
+  await ready(page);
   await page.getByLabel('Search conversations').fill(word);
   await expect(page.getByRole('link', { name: new RegExp(word) })).toBeVisible();
   await page.goto(conversationUrl);
   page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Delete conversation' }).click();
   await expect(page).toHaveURL(/\/chat$/);
+  await ready(page);
   await page.getByLabel('Search conversations').fill(word);
   await expect(page.getByText('Nothing matches that search.')).toBeVisible();
 });
@@ -77,6 +103,7 @@ test('a person chats: streaming, persistence, stop, retry, edit, copy, feedback,
 test('the welcome prompt opens a conversation in chat mode', async ({ page }) => {
   await signInAsAdmin(page, '198.18.0');
   await page.goto('/');
+  await ready(page);
   await page.getByRole('radio', { name: 'Ask anything' }).check({ force: true });
   await page.getByRole('textbox').fill('Do I even need AI for tagging tickets?');
   await page.getByRole('textbox').press('Enter');

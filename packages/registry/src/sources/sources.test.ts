@@ -138,11 +138,36 @@ describe('capability and lifecycle fields', () => {
     expect(values.input_price).toBe('1');
   });
 
-  it('LiteLLM gives retirement dates and no capabilities', () => {
+  it('LiteLLM gives retirement dates and the tool-use and reasoning flags only', () => {
     const { records } = parseLiteLlm(fixture('litellm.json'));
     const flash = find(records, 'google', 'gemini-2.5-flash')?.values ?? {};
     expect(flash.retirement_date).toBe('2026-12-01');
-    expect(flash.tool_call).toBeUndefined();
     expect(flash.input_modalities).toBeUndefined();
+    expect(flash.open_weights).toBeUndefined();
+  });
+
+  it('LiteLLM flags count only when they are real booleans', () => {
+    const { records } = parseLiteLlm({
+      'gpt-a': {
+        litellm_provider: 'openai',
+        input_cost_per_token: 0.000001,
+        supports_function_calling: true,
+        supports_reasoning: false,
+        supports_vision: true,
+      },
+      'gpt-b': {
+        litellm_provider: 'openai',
+        input_cost_per_token: 0.000001,
+        supports_function_calling: 'yes',
+      },
+    });
+    expect(find(records, 'openai', 'gpt-a')?.values).toMatchObject({
+      tool_call: 'true',
+      reasoning: 'false',
+    });
+    expect(find(records, 'openai', 'gpt-a')?.values.input_modalities).toBeUndefined();
+    const b = find(records, 'openai', 'gpt-b')?.values ?? {};
+    expect(b.tool_call).toBeUndefined();
+    expect(b.reasoning).toBeUndefined();
   });
 });

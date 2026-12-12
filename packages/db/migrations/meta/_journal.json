@@ -106,6 +106,20 @@
       "when": 1796887916286,
       "tag": "0014_workspace_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797012014273,
+      "tag": "0015_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797012034829,
+      "tag": "0016_prooflab_leases",
+      "breakpoints": true
     }
   ]
 }
