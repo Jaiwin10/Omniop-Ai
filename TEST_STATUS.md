@@ -22,6 +22,56 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e --workers=2` | 68/69; the one failure, the long journey running out of its 60 s while another program used the Mac's CPU, **passed 2/2** when rerun with the entrance tests |
 | CI's WebKit job | — | Not yet seen for this commit |
 
+## Direct from the model maker (2026-12-12, branch `slice/17-chat-tools`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **503/503**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **193/193 pass** |
+| Live import | `pnpm registry:ingest` (omniop_dev) | models.dev 10,077 offerings; **8,975 makers recorded** (89 distinct makers) |
+| Live search | cheapest with tool use and 200k context, free hidden | Without the filter: 7,242 matches, the 10 cheapest all resellers. With it: **208**, led by Qwen (Alibaba), Amazon Nova (on Bedrock) and Meta; 129 ms |
+| Live per seller | `provider=…` with and without `directOnly` | Google 58/58, OpenAI 105/105, Anthropic 20/20, DeepSeek 7/7, xAI 54/54, Mistral 61/65, NVIDIA 18/32, Amazon Bedrock 20/174, OpenRouter 0/353, Google Vertex (Anthropic) 0/13, Azure 0/75 (KI-87) |
+
+What the tests prove: the importer reads the maker from `canonical_model_id` and ignores malformed or unsafe ids. The filter keeps a maker's own listings (named or not) and its own platforms, and leaves out resold copies, a reseller's own models, another maker's model hosted under its id, and a maker's platform reselling someone else's model. The chat and coding tools pass `directOnly` through, and the explorer box sends it.
+
+## Hide free listings (2026-12-12, branch `slice/17-chat-tools`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **502/502**, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **192/192 pass** |
+| Live, real catalogue | `/api/v1/models?sort=input_price&toolCall=true&minContext=200000` with and without `excludeFree=true` | Before: 7,546 matches, the 6 cheapest all USD 0. After: 7,240 matches, **306 free listings hidden**, the cheapest now priced (from USD 0.005 per million input tokens); resellers still lead (KI-86) |
+
+What the tests prove: the search leaves out listings whose input and output prices are both USD 0 and counts them, and keeps listings that are partly free or unpriced. The chat and coding-tool search leave free listings out unless `includeFree` is passed, and say how many they left out. The Model Explorer's "Hide free (USD 0) listings" box sends the filter and shows the count.
+
+## Omniop in coding tools: MCP and access keys (2026-12-12, branch `slice/17-chat-tools`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **500/500**, 3 skipped (opt-in live tests) |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **191/191 pass** (8 new) |
+| End-to-end | — | **Not run locally:** the local demo app was using the test ports; left to CI |
+| Live, through the web proxy | Account page → Make a key, then MCP `initialize`, `tools/list` and `tools/call` with only the key | Pass: 3 tools listed; Google Flash models with tool use found with prices sourced from models.dev (checked 2026-12-11); Gemini 2.5 Flash-Lite at 1M requests × 3,000 in / 500 out = **USD 500.00** a month (checked by hand: 300 + 200); no key → 401 |
+
+### What the tests prove
+- **Keys:** a key is `omk_` plus 43 characters, returned once, stored only as its SHA-256 hash and listed by name and hint only (`no-store`); other sites and visitors cannot make or list keys; at most 10 at once; one person cannot revoke another's key; keys go with the account and appear (names and dates) in the data export.
+- **MCP:** the official SDK client connects over Streamable HTTP, sees Omniop's instructions and three read-only tools, searches the catalogue, gets an exact cost (1M × 1,000 in / 200 out at 0.30 / 2.50 = USD 800.00) and a readable error for an unknown model; last-used is recorded; nothing is added to the AI spend ledger. A missing, wrong, revoked or suspended person's key gets 401 with `WWW-Authenticate: Bearer`; GET and DELETE get 405.
+- **Account page:** making a key shows it once with a Claude Code command and a Cursor config filled in with this site's address; after Done only the hint remains; revoking removes it; the server's refusal (too many keys) is shown.
+
+## Chat catalogue lookups (2026-12-12, branch `slice/17-chat-tools`, on `fix/known-issues`): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **495/495**, 3 skipped (opt-in live tests) |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **182/182 pass** |
+| End-to-end, Chromium | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **69/69 pass** in 3 of 4 runs; one run had the welcome-prompt test fail at random (KI-83) |
+| End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e` | **69/69 pass** |
+| Live Gemini chat with lookups | — | **Not run:** no Gemini key on the development machine (KI-84) |
+
+### What the tests prove
+- **Gemini adapter:** tools are declared as functions with their JSON schema; tool calls in a streamed reply are reported with every part the model sent (thought signatures included) and sent back unchanged; results go back as function responses (parsed JSON, or text).
+- **Tools:** search turns the model's arguments into an explorer query (at most 10 results); each fact carries its status, source names and the date each source last confirmed it; `get_model` lists open disputes; `estimate_cost` is exact (10,000 requests of 1,000 in / 500 out at 0.30 / 2.50 = USD 15.50) and refuses disputed or unknown prices; bad arguments, unknown tools and database failures become readable errors without internal details; results stay under 12 KB.
+- **Chat:** a reply looks a model up in the real catalogue, receives its price with source, shows a "Checking the model catalogue…" note, answers, and the ledger records both rounds' usage; after two lookup rounds the model must answer without tools; more than three lookups at once are refused without running any; the reservation covers every round.
+
+### Review
+Self-review. CI not yet run on this branch.
+
 ## Known-issues fixes (2026-12-11, branch `fix/known-issues`): passing locally
 Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI-25 (device list), KI-36, KI-38, KI-40, KI-45 and KI-55. KI-11 and KI-54 were already resolved on `main`, so those versions were dropped.
 

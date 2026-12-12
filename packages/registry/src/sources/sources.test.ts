@@ -29,6 +29,28 @@ describe('parseModelsDev', () => {
     });
   });
 
+  it('records who made the model from its canonical id, and nothing when none is given', () => {
+    const result = parseModelsDev({
+      coralbricks: {
+        name: 'Coral Bricks',
+        models: {
+          resold: { canonical_model_id: 'deepseek/deepseek-v4.1-flash' },
+          own: {},
+          odd: { canonical_model_id: 'no-slash' },
+          unsafe: { canonical_model_id: 'Bad Maker!/x' },
+          long: { canonical_model_id: `${'a'.repeat(101)}/x` },
+        },
+      },
+    });
+    const maker = (key: string) => result.records.find((r) => r.modelKey === key)?.values.maker;
+    expect(maker('resold')).toBe('deepseek');
+    expect(maker('own')).toBeUndefined();
+    expect(maker('odd')).toBeUndefined();
+    expect(maker('unsafe')).toBeUndefined();
+    expect(maker('long')).toBeUndefined();
+    expect(find(records, 'google', 'gemini-2.5-flash')?.values.maker).toBe('google');
+  });
+
   it('keeps the context window and a separate input limit when both are given', () => {
     const result = parseModelsDev({
       openai: {

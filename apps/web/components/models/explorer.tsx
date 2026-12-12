@@ -158,6 +158,11 @@ export function Explorer() {
             {t.loadFailed}
           </p>
         ) : null}
+        {data?.freeHidden ? (
+          <p className="rounded-xl border border-line bg-raised px-4 py-3 text-sm">
+            {t.freeHiddenNote(data.freeHidden)}
+          </p>
+        ) : null}
         {data?.hidden.map((h) => (
           <p key={h.field} className="rounded-xl border border-line bg-raised px-4 py-3 text-sm">
             {t.hiddenNote(h.count, t.fields[h.field] ?? h.field)}

@@ -27,6 +27,7 @@ export const privacyPolicy: LegalDocument = {
         'Your sign-in sessions, with the device and network address they came from, so you can see and end them.',
         'What you create: project descriptions, answers, designs, cost figures, chats, test examples, hand-off packages and feedback you send.',
         'Provider API keys you add for testing, stored encrypted. We never show them again, and they are never logged or included in exports.',
+        'Access keys you make for your coding tools: their names, when they were made and last used, and a one-way fingerprint of each key (never the key itself, which only you see, once).',
         'How much AI each account used (amounts and dates, never what was written), to keep within spending limits.',
         'If you join the waitlist: your email address.',
       ],

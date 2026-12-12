@@ -6,5 +6,8 @@ export const GROUPS = [
     id: 'capabilities',
     fields: ['input_modalities', 'output_modalities', 'tool_call', 'reasoning', 'open_weights'],
   },
-  { id: 'lifecycle', fields: ['release_date', 'knowledge_cutoff', 'retirement_date', 'status'] },
+  {
+    id: 'lifecycle',
+    fields: ['maker', 'release_date', 'knowledge_cutoff', 'retirement_date', 'status'],
+  },
 ] as const;

@@ -93,4 +93,31 @@ describe('MessageView', () => {
     );
     expect(screen.queryByRole('button', { name: t.regenerate })).toBeNull();
   });
+
+  it('says when a streaming reply is checking the model catalogue', () => {
+    const live = reply({ status: 'streaming', content: 'Let me check.' });
+    const { rerender } = render(
+      <MessageView message={live} isLast streaming lookingUp {...actions()} />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(t.lookingUp);
+    rerender(<MessageView message={live} isLast streaming {...actions()} />);
+    expect(screen.queryByText(t.lookingUp)).toBeNull();
+  });
+
+  it('names the model that answered, and says plainly when a test stand-in did', () => {
+    const { rerender } = render(
+      <MessageView message={reply()} isLast streaming={false} {...actions()} />,
+    );
+    expect(screen.getByText('google/gemini-3.5-flash-lite')).toBeInTheDocument();
+    rerender(
+      <MessageView
+        message={reply({ model: 'fake/stand-in' })}
+        isLast
+        streaming={false}
+        {...actions()}
+      />,
+    );
+    expect(screen.getByText(t.standIn)).toBeInTheDocument();
+    expect(screen.queryByText('fake/stand-in')).toBeNull();
+  });
 });

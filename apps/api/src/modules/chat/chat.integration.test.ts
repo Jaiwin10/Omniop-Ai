@@ -1,7 +1,7 @@
 import { createDatabase } from '@omniop/db';
 import { resetTestDatabase } from '@omniop/db/testing';
 import { createLogger } from '@omniop/observability';
-import { createFakeProvider, type ModelProvider } from '@omniop/providers';
+import { createFakeProvider, type GenerateRequest, type ModelProvider } from '@omniop/providers';
 import { applyRun, CATALOG_SOURCES } from '@omniop/registry';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ADMIN, createHarness, WEB_ORIGIN } from '../../testing/harness';
@@ -102,7 +102,8 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
         ['assistant', 'complete'],
       ],
     );
-    expect(saved.messages[1].model).toBe('google/test-chat-model');
+    // The scripted stand-in answered, so the reply says so rather than naming the configured model.
+    expect(saved.messages[1].model).toBe('fake/stand-in');
     const [ledger] = await rows<Record<string, unknown>>(
       `select l.status, l.actual_usd, l.input_tokens, l.output_tokens from ai_spend_ledger l
        join messages m on m.spend_id = l.id where m.id = $1`,
@@ -111,6 +112,15 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
     // The fake reports UTF-8 bytes as tokens: input = system prompt + message, output = reply.
     expect(ledger).toMatchObject({ status: 'settled', output_tokens: 29 });
     expect(Number(ledger?.actual_usd)).toBeGreaterThan(0);
+    await h.app.close();
+  });
+
+  it('a reply from the real provider is labelled with the configured model', async () => {
+    const real = { ...createFakeProvider({ delayMs: 0 }), id: 'google' };
+    const { h, create, say, detail } = await chat({ provider: real });
+    const conversation = await create();
+    await say(conversation.id, 'Hello');
+    expect((await detail(conversation.id)).messages[1].model).toBe('google/test-chat-model');
     await h.app.close();
   });
 
@@ -342,6 +352,114 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
     const output = lines.join('');
     expect(output.length).toBeGreaterThan(0);
     expect(output).not.toContain('Zephyrine');
+  });
+
+  describe('catalogue lookups', () => {
+    const lookup = {
+      id: 'c1',
+      name: 'get_model',
+      args: { provider: 'google', model: MODEL.model },
+    };
+
+    it('looks a model up in the catalogue and answers from what it found, paying for both rounds', async () => {
+      const requests: GenerateRequest[] = [];
+      const provider = createFakeProvider({
+        delayMs: 0,
+        script: (request) => {
+          requests.push(request);
+          return request.turns.at(-1)?.toolResults
+            ? { deltas: ['Input costs 0.30.'] }
+            : { deltas: ['Let me check. '], toolCalls: [lookup] };
+        },
+      });
+      const { h, create, say } = await chat({ provider });
+      const conversation = await create();
+      const events = parseSse((await say(conversation.id, 'What does it cost?')).payload);
+
+      expect(requests).toHaveLength(2);
+      expect(requests[0]?.tools?.map((t) => t.name)).toEqual([
+        'search_models',
+        'get_model',
+        'estimate_cost',
+      ]);
+      const result = requests[1]?.turns.at(-1)?.toolResults?.[0];
+      expect(result?.id).toBe('c1');
+      expect(JSON.parse(result?.content ?? '{}')).toMatchObject({
+        model: MODEL.model,
+        facts: {
+          input_price: {
+            value: '0.30',
+            status: 'single-source',
+            sources: [{ source: 'models.dev' }],
+          },
+        },
+      });
+      expect(events.filter((e) => e.event === 'lookup')).toEqual([
+        { event: 'lookup', data: { tool: 'get_model' } },
+      ]);
+      expect(events.at(-1)).toMatchObject({
+        event: 'done',
+        data: { message: { status: 'complete', content: 'Let me check. \n\nInput costs 0.30.' } },
+      });
+
+      const [ledger] = await rows<{ status: string; output_tokens: number }>(
+        `select l.status, l.output_tokens from ai_spend_ledger l
+         join messages m on m.spend_id = l.id
+         where m.conversation_id = $1 and m.role = 'assistant'`,
+        [conversation.id],
+      );
+      // Both rounds' output: "Let me check. " (14 bytes) and "Input costs 0.30." (17).
+      expect(ledger).toEqual({ status: 'settled', output_tokens: 31 });
+      await h.app.close();
+    });
+
+    it('after two lookup rounds the model must answer without tools', async () => {
+      const requests: GenerateRequest[] = [];
+      const provider = createFakeProvider({
+        delayMs: 0,
+        script: (request) => {
+          requests.push(request);
+          return { deltas: ['Still looking.'], toolCalls: [lookup] };
+        },
+      });
+      const { h, create, say } = await chat({ provider });
+      const conversation = await create();
+      const events = parseSse((await say(conversation.id, 'Cheapest?')).payload);
+      expect(requests.map((r) => (r.tools ? 'tools' : 'answer'))).toEqual([
+        'tools',
+        'tools',
+        'answer',
+      ]);
+      expect(events.at(-1)).toMatchObject({
+        event: 'done',
+        data: { message: { status: 'complete' } },
+      });
+      await h.app.close();
+    });
+
+    it('refuses more than three lookups at once without running any', async () => {
+      const requests: GenerateRequest[] = [];
+      const provider = createFakeProvider({
+        delayMs: 0,
+        script: (request) => {
+          requests.push(request);
+          return request.turns.at(-1)?.toolResults
+            ? { deltas: ['Fine.'] }
+            : {
+                deltas: [],
+                toolCalls: [1, 2, 3, 4].map((n) => ({ ...lookup, id: `c${n}` })),
+              };
+        },
+      });
+      const { h, create, say } = await chat({ provider });
+      const conversation = await create();
+      const events = parseSse((await say(conversation.id, 'Everything?')).payload);
+      expect(events.some((e) => e.event === 'lookup')).toBe(false);
+      const results = requests[1]?.turns.at(-1)?.toolResults ?? [];
+      expect(results).toHaveLength(4);
+      for (const r of results) expect(r.content).toMatch(/At most 3 lookups/);
+      await h.app.close();
+    });
   });
 });
 

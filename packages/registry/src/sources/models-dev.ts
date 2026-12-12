@@ -38,6 +38,15 @@ const Model = z.looseObject({
     .optional(),
 });
 
+/** A maker id: the part before the slash of models.dev's `canonical_model_id` ("maker/model"). */
+const MAKER = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+function makerOf(canonical: unknown): string | undefined {
+  if (typeof canonical !== 'string') return undefined;
+  const slash = canonical.indexOf('/');
+  const maker = slash > 0 ? canonical.slice(0, slash) : '';
+  return MAKER.test(maker) ? maker : undefined;
+}
+
 const httpsOnly = (url?: string) => (url?.startsWith('https://') ? url : undefined);
 
 /** models.dev `api.json`: providers, each with models priced in USD per 1M tokens. */
@@ -80,6 +89,7 @@ export function parseModelsDev(json: unknown): ParseResult {
         tool_call: asFlag(raw.tool_call),
         reasoning: asFlag(raw.reasoning),
         open_weights: asFlag(raw.open_weights),
+        maker: makerOf(raw.canonical_model_id),
       };
       for (const [field, value] of Object.entries(optional)) {
         if (value !== undefined) values[field as Field] = value;

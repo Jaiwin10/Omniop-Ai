@@ -182,4 +182,154 @@ describe('Gemini adapter', () => {
     ).catch((caught: Error) => caught);
     expect((error as Error).message).not.toContain('Price?');
   });
+
+  describe('tools', () => {
+    const tools = [
+      {
+        name: 'search_models',
+        description: 'Search the catalogue.',
+        parameters: { type: 'object', properties: { query: { type: 'string' } } },
+      },
+    ];
+
+    it('declares tools as functions with their JSON schema', async () => {
+      const { fake, calls } = client([text('ok', { finishReason: 'STOP' })]);
+      await collect(
+        createGeminiProvider({ apiKey: 'k', client: fake }).stream({ ...request, tools }),
+      );
+      expect((calls[0]?.config as Record<string, unknown> | undefined)?.tools).toEqual([
+        {
+          functionDeclarations: [
+            {
+              name: 'search_models',
+              description: 'Search the catalogue.',
+              parametersJsonSchema: tools[0]?.parameters,
+            },
+          ],
+        },
+      ]);
+      const { fake: plain, calls: plainCalls } = client([text('ok', { finishReason: 'STOP' })]);
+      await collect(createGeminiProvider({ apiKey: 'k', client: plain }).stream(request));
+      expect((plainCalls[0]?.config as Record<string, unknown> | undefined)?.tools).toBeUndefined();
+    });
+
+    it('reports the tool calls a reply asks for, with what to send back next round', async () => {
+      const callPart = {
+        functionCall: { id: 'c1', name: 'search_models', args: { query: 'flash' } },
+        thoughtSignature: 'sig',
+      };
+      const { fake } = client([
+        { candidates: [{ content: { role: 'model', parts: [{ text: 'Let me check. ' }] } }] },
+        {
+          candidates: [
+            {
+              content: {
+                role: 'model',
+                parts: [callPart, { functionCall: { name: 'get_model' } }],
+              },
+              finishReason: 'STOP',
+            },
+          ],
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 4 },
+        },
+      ]);
+      const events = await collect(
+        createGeminiProvider({ apiKey: 'k', client: fake }).stream({ ...request, tools }),
+      );
+      expect(events).toEqual([
+        { type: 'delta', text: 'Let me check. ' },
+        {
+          type: 'tool_calls',
+          calls: [
+            { id: 'c1', name: 'search_models', args: { query: 'flash' } },
+            { id: 'call-1', name: 'get_model', args: {} },
+          ],
+          replay: [{ text: 'Let me check. ' }, callPart, { functionCall: { name: 'get_model' } }],
+        },
+        {
+          type: 'done',
+          finish: 'stop',
+          usage: { inputTokens: 10, outputTokens: 4, cachedInputTokens: 0 },
+        },
+      ]);
+    });
+
+    it('sends earlier calls back as the model sent them, and results as function responses', async () => {
+      const replay = [
+        { functionCall: { id: 'c1', name: 'search_models' }, thoughtSignature: 'sig' },
+      ];
+      const { fake, calls } = client([text('ok', { finishReason: 'STOP' })]);
+      await collect(
+        createGeminiProvider({ apiKey: 'k', client: fake }).stream({
+          ...request,
+          tools,
+          turns: [
+            { role: 'user', text: 'Cheapest?' },
+            {
+              role: 'assistant',
+              text: '',
+              toolCalls: [{ id: 'c1', name: 'search_models', args: {} }],
+              replay,
+            },
+            {
+              role: 'user',
+              text: '{"models":[]}',
+              toolResults: [{ id: 'c1', name: 'search_models', content: '{"models":[]}' }],
+            },
+          ],
+        }),
+      );
+      expect(calls[0]?.contents).toEqual([
+        { role: 'user', parts: [{ text: 'Cheapest?' }] },
+        { role: 'model', parts: replay },
+        {
+          role: 'user',
+          parts: [
+            {
+              functionResponse: {
+                id: 'c1',
+                name: 'search_models',
+                response: { output: { models: [] } },
+              },
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('rebuilds calls without a replay, and passes a result that is not JSON as text', async () => {
+      const { fake, calls } = client([text('ok', { finishReason: 'STOP' })]);
+      await collect(
+        createGeminiProvider({ apiKey: 'k', client: fake }).stream({
+          ...request,
+          turns: [
+            { role: 'user', text: 'Hi' },
+            {
+              role: 'assistant',
+              text: '',
+              toolCalls: [{ id: 'c1', name: 'get_model', args: { model: 'x' } }],
+            },
+            {
+              role: 'user',
+              text: 'not json',
+              toolResults: [{ id: 'c1', name: 'get_model', content: 'not json' }],
+            },
+          ],
+        }),
+      );
+      expect(calls[0]?.contents).toEqual([
+        { role: 'user', parts: [{ text: 'Hi' }] },
+        {
+          role: 'model',
+          parts: [{ functionCall: { id: 'c1', name: 'get_model', args: { model: 'x' } } }],
+        },
+        {
+          role: 'user',
+          parts: [
+            { functionResponse: { id: 'c1', name: 'get_model', response: { output: 'not json' } } },
+          ],
+        },
+      ]);
+    });
+  });
 });

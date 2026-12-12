@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { CodingTools } from '../../components/account/coding-tools';
 import { DeleteAccount } from '../../components/account/delete-account';
 import { PrivacyToggle } from '../../components/account/privacy-toggle';
 import { SessionsList } from '../../components/account/sessions-list';
@@ -44,6 +45,14 @@ export default async function AccountPage() {
         </h2>
         <p className="mb-4 text-muted text-sm">{t.sessions.help}</p>
         <SessionsList />
+      </section>
+
+      <section aria-labelledby="account-coding-tools" className={card}>
+        <h2 id="account-coding-tools" className={heading}>
+          {t.codingTools.title}
+        </h2>
+        <p className="mb-4 text-muted text-sm">{t.codingTools.help}</p>
+        <CodingTools />
       </section>
 
       <section aria-labelledby="account-data" className={card}>

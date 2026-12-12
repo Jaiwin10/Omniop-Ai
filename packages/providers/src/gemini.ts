@@ -1,11 +1,26 @@
 import { GoogleGenAI } from '@google/genai';
 import { collectStream } from './collect';
 import { kindForStatus, ProviderError } from './errors';
-import type { Finish, GenerateRequest, ModelProvider, StreamEvent, Usage } from './types';
+import type {
+  ChatTurn,
+  Finish,
+  GenerateRequest,
+  ModelProvider,
+  StreamEvent,
+  ToolCall,
+  Usage,
+} from './types';
+
+type GeminiPart = {
+  text?: string;
+  thought?: boolean;
+  functionCall?: { id?: string; name?: string; args?: Record<string, unknown> };
+  thoughtSignature?: string;
+};
 
 type GeminiChunk = {
   candidates?: {
-    content?: { parts?: { text?: string; thought?: boolean }[] };
+    content?: { parts?: GeminiPart[] };
     finishReason?: string;
   }[];
   promptFeedback?: { blockReason?: string };
@@ -59,6 +74,45 @@ function translate(error: unknown, signal?: AbortSignal): ProviderError {
   return new ProviderError('unknown');
 }
 
+/** A tool result as Gemini's function response: parsed JSON when it is JSON, else the text. */
+function responseOf(content: string): { output: unknown } {
+  try {
+    return { output: JSON.parse(content) };
+  } catch {
+    return { output: content };
+  }
+}
+
+/** Conversation turns as Gemini contents, including tool calls and their results. */
+function contentsOf(turns: ChatTurn[]) {
+  return turns.map((turn) => {
+    if (turn.role === 'assistant' && turn.toolCalls?.length) {
+      const parts = Array.isArray(turn.replay)
+        ? turn.replay
+        : turn.toolCalls.map((call) => ({
+            functionCall: { id: call.id, name: call.name, args: call.args },
+          }));
+      return { role: 'model', parts };
+    }
+    if (turn.toolResults?.length) {
+      return {
+        role: 'user',
+        parts: turn.toolResults.map((result) => ({
+          functionResponse: {
+            id: result.id,
+            name: result.name,
+            response: responseOf(result.content),
+          },
+        })),
+      };
+    }
+    return {
+      role: turn.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: turn.text }],
+    };
+  });
+}
+
 /** Google Gemini through the official `@google/genai` SDK. Registry provider id: `google`. */
 export function createGeminiProvider(options: {
   apiKey: string;
@@ -73,16 +127,26 @@ export function createGeminiProvider(options: {
     try {
       chunks = await client.models.generateContentStream({
         model: request.model,
-        contents: request.turns.map((turn) => ({
-          role: turn.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: turn.text }],
-        })),
+        contents: contentsOf(request.turns),
         config: {
           ...(request.system ? { systemInstruction: request.system } : {}),
           maxOutputTokens: request.maxOutputTokens,
           ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
           thinkingConfig: leastThinking(request.model),
           ...(request.responseFormat === 'json' ? { responseMimeType: 'application/json' } : {}),
+          ...(request.tools?.length
+            ? {
+                tools: [
+                  {
+                    functionDeclarations: request.tools.map((tool) => ({
+                      name: tool.name,
+                      description: tool.description,
+                      parametersJsonSchema: tool.parameters,
+                    })),
+                  },
+                ],
+              }
+            : {}),
           ...(signal ? { abortSignal: signal } : {}),
         },
       });
@@ -91,12 +155,25 @@ export function createGeminiProvider(options: {
     }
     let finish: Finish | undefined;
     let usage: Usage | null = null;
+    // Every part the model sent (signatures included): sent back as-is if it asked for tools.
+    const parts: GeminiPart[] = [];
+    const calls: ToolCall[] = [];
     try {
       for await (const chunk of chunks) {
         if (signal?.aborted) throw new ProviderError('aborted', usage);
         if (chunk.promptFeedback?.blockReason) finish = 'refused';
         if (chunk.usageMetadata) usage = usageOf(chunk.usageMetadata);
         const candidate = chunk.candidates?.[0];
+        for (const part of candidate?.content?.parts ?? []) {
+          parts.push(part);
+          if (part.functionCall) {
+            calls.push({
+              id: part.functionCall.id ?? `call-${calls.length}`,
+              name: part.functionCall.name ?? '',
+              args: part.functionCall.args ?? {},
+            });
+          }
+        }
         const text = (candidate?.content?.parts ?? [])
           .filter((part) => !part.thought && part.text)
           .map((part) => part.text)
@@ -111,6 +188,7 @@ export function createGeminiProvider(options: {
       const translated = translate(error, signal);
       throw new ProviderError(translated.kind, translated.usage ?? usage);
     }
+    if (calls.length > 0) yield { type: 'tool_calls', calls, replay: parts };
     yield { type: 'done', finish: finish ?? 'stop', usage };
   }
 

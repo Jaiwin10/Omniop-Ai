@@ -1,6 +1,6 @@
 import { collectStream } from './collect';
 import { ProviderError, type ProviderErrorKind } from './errors';
-import type { Finish, GenerateRequest, ModelProvider, StreamEvent } from './types';
+import type { Finish, GenerateRequest, ModelProvider, StreamEvent, ToolCall } from './types';
 
 export type FakeScript = {
   deltas?: string[];
@@ -8,6 +8,8 @@ export type FakeScript = {
   /** Throw after this many deltas. */
   failAfter?: number;
   failKind?: ProviderErrorKind;
+  /** Ask for these tool calls after the deltas (only when the request offers tools). */
+  toolCalls?: ToolCall[];
 };
 
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
@@ -53,6 +55,9 @@ export function createFakeProvider(
       yield { type: 'delta', text };
       sent += 1;
       if (request.signal?.aborted) throw new ProviderError('aborted');
+    }
+    if (script.toolCalls?.length && request.tools?.length) {
+      yield { type: 'tool_calls', calls: script.toolCalls };
     }
     const input =
       request.turns.reduce((sum, turn) => sum + bytes(turn.text), 0) +

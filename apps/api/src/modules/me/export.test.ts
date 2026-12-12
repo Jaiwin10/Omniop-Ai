@@ -19,6 +19,14 @@ const records: ExportRecords = {
       ipAddress: '203.0.113.7',
     },
   ],
+  accessKeys: [
+    {
+      name: 'Claude Code',
+      createdAt: at('2026-12-01T10:30:00Z'),
+      lastUsedAt: at('2026-12-01T11:00:00Z'),
+      revokedAt: null,
+    },
+  ],
   workspaces: [
     {
       id: '6f1c2d1e-0000-4000-8000-000000000002',
@@ -138,6 +146,14 @@ describe('buildExport', () => {
       },
     ]);
     expect(document.sessions).toHaveLength(1);
+    expect(document.accessKeys).toEqual([
+      {
+        name: 'Claude Code',
+        createdAt: '2026-12-01T10:30:00.000Z',
+        lastUsedAt: '2026-12-01T11:00:00.000Z',
+        revokedAt: null,
+      },
+    ]);
     expect(document.invites).toHaveLength(1);
   });
 

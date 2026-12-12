@@ -15,6 +15,8 @@ export const FIELDS = [
   'reasoning',
   'open_weights',
   'retirement_date',
+  /** Who made the model, as a maker id (e.g. `deepseek`); given by models.dev for resold models. */
+  'maker',
 ] as const;
 export type Field = (typeof FIELDS)[number];
 
@@ -37,6 +39,7 @@ export const TEXT_FIELDS: readonly Field[] = [
   'reasoning',
   'open_weights',
   'retirement_date',
+  'maker',
 ];
 
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

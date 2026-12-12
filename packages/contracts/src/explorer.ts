@@ -21,6 +21,10 @@ export const ExploreQuery = z.object({
   reasoning: flag.optional(),
   openWeights: flag.optional(),
   includeRetired: flag.optional(),
+  /** Hide listings whose input and output prices are both USD 0 (free tiers, often resold or limited). */
+  excludeFree: flag.optional(),
+  /** Only listings sold by the company that made the model (from models.dev's maker ids). */
+  directOnly: flag.optional(),
   sort: z
     .enum(['name', 'input_price', 'output_price', 'context_window', 'release_date'])
     .default('name'),
@@ -43,6 +47,8 @@ export const ModelList = z.object({
   models: z.array(ModelSummary),
   total: z.number().int(),
   hidden: z.array(z.object({ field: z.string(), count: z.number().int() })),
+  /** With `excludeFree`: how many free listings matched otherwise and were left out. */
+  freeHidden: z.number().int().optional(),
 });
 export type ModelList = z.infer<typeof ModelList>;
 
