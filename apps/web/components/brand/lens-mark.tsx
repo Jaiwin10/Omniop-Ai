@@ -1,7 +1,7 @@
 import { LOCKUP } from '@omniop/brand';
 
 /**
- * The Omniop mark (approved 2026-12-10, ADR-048): a solid disc with a liquid mint lens inside,
+ * The Omniop mark (approved 2026-12-10, ADR-056): a solid disc with a liquid mint lens inside,
  * seeing clearly through the noise. On the home page the lens is alive (LivingMark).
  */
 export function LensShapes() {

@@ -117,7 +117,7 @@ for (const size of SIZES) {
     }
 
     if (size.name !== 'phone') {
-      // The home page scrolls on purpose to its story sections (ADR-048); the first screen fits.
+      // The home page scrolls on purpose to its story sections (ADR-056); the first screen fits.
       test('the welcome screen fits the viewport without a stray scrollbar', async ({ page }) => {
         await openSettled(page);
         const overflow = await page.evaluate(() => {
