@@ -169,6 +169,33 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
     await h.app.close();
   });
 
+  it('a brief busy moment is retried quietly and the reply completes once, not twice', async () => {
+    let calls = 0;
+    const provider = createFakeProvider({
+      delayMs: 0,
+      script: () => {
+        calls += 1;
+        return calls === 1
+          ? { deltas: ['Half', ' more'], failAfter: 1, failKind: 'rate_limited' }
+          : {};
+      },
+    });
+    const { h, create, say, detail } = await chat({ provider });
+    const conversation = await create('Hello');
+    const events = parseSse((await say(conversation.id, 'Hello')).payload);
+    expect(events.map((e) => e.event)).toContain('rewind');
+    expect(events.at(-1)).toMatchObject({
+      event: 'done',
+      data: { message: { status: 'complete' } },
+    });
+    expect((await detail(conversation.id)).messages[1]).toMatchObject({
+      status: 'complete',
+      content: 'You said: Hello',
+    });
+    expect(calls).toBe(2);
+    await h.app.close();
+  });
+
   it('a refusal is kept and explained', async () => {
     const provider = createFakeProvider({ delayMs: 0, script: { deltas: [], finish: 'refused' } });
     const { h, create, say } = await chat({ provider });

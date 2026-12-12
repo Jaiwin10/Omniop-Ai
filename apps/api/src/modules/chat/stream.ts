@@ -19,6 +19,22 @@ export type ErrorCode = 'provider_busy' | 'provider_failed';
 
 const BUSY = new Set(['rate_limited', 'unavailable', 'timeout']);
 /**
+ * Waits before trying a busy round again (KI-96). Google's free plan often answers "busy" for a
+ * moment; giving up at once cut replies off halfway. After these, the reply fails as before.
+ */
+export const BUSY_RETRY_DELAYS_MS = process.env.VITEST ? [0, 0, 0] : [2_000, 5_000, 15_000];
+
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (ms === 0 || signal.aborted) return resolve();
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+/**
  * How often the text so far is saved while a reply streams (KI-38). If the API stops mid-reply,
  * at most this much of the reply is lost; the rest is shown as cut off.
  */
@@ -160,30 +176,49 @@ export async function streamReply(input: {
       let calls: ToolCall[] = [];
       let replay: unknown;
       let roundUsage: Usage | null = null;
-      for await (const event of input.provider.stream({
-        model: input.model,
-        system: input.system ?? SYSTEM_PROMPT,
-        turns,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        ...(offered ? { tools: offered.specs } : {}),
-        signal: controller.signal,
-      })) {
-        if (event.type === 'delta') {
-          // Text from an earlier lookup round ("Let me check…") stays, as its own paragraph.
-          const gap = text.length > 0 && text.length === roundStart ? '\n\n' : '';
-          text += gap + event.text;
-          events.send('delta', { text: gap + event.text });
-          savePartial();
-          continue;
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          for await (const event of input.provider.stream({
+            model: input.model,
+            system: input.system ?? SYSTEM_PROMPT,
+            turns,
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            ...(offered ? { tools: offered.specs } : {}),
+            signal: controller.signal,
+          })) {
+            if (event.type === 'delta') {
+              // Text from an earlier lookup round ("Let me check…") stays, as its own paragraph.
+              const gap = text.length > 0 && text.length === roundStart ? '\n\n' : '';
+              text += gap + event.text;
+              events.send('delta', { text: gap + event.text });
+              savePartial();
+              continue;
+            }
+            if (event.type === 'tool_calls') {
+              calls = event.calls;
+              replay = event.replay;
+              continue;
+            }
+            finish = event.finish;
+            roundUsage = event.usage;
+            break;
+          }
+          break;
+        } catch (error) {
+          const kind = error instanceof ProviderError ? error.kind : 'unknown';
+          const delay = BUSY_RETRY_DELAYS_MS[attempt];
+          if (!BUSY.has(kind) || delay === undefined || controller.signal.aborted) throw error;
+          input.request.log.info({ kind, attempt: attempt + 1 }, 'provider busy; trying again');
+          if (text.length > roundStart) {
+            // The cut-off attempt's text is replaced by the retry's; its tokens are unknown, so
+            // the reply is settled at its reserved worst case.
+            text = text.slice(0, roundStart);
+            events.send('rewind', { length: roundStart });
+            priced = false;
+          }
+          calls = [];
+          await pause(delay, controller.signal);
         }
-        if (event.type === 'tool_calls') {
-          calls = event.calls;
-          replay = event.replay;
-          continue;
-        }
-        finish = event.finish;
-        roundUsage = event.usage;
-        break;
       }
       if (roundUsage) total = addUsage(total, roundUsage);
       else priced = false;
