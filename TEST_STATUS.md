@@ -3,6 +3,16 @@
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
 
+
+## Safari pickers, second fix (2026-12-12, branch `fix/known-issues`, KI-89)
+| Check | How | Result |
+|---|---|---|
+| Cause | CI's WebKit report: 547 px wide while every element fitted; the same 547 px as the picker text measured on macOS | Linux WebKit ignores `overflow` on a native `<select>` |
+| Fix | `contain: paint` on pickers | Picker shows "Cheapest working · Balanced · Priva…" within 390 px (checked at 390 px) |
+| Width check | The e2e helper now also names a picker whose text reaches past the edge | No false reports: Chromium 69/69, Firefox 69/69 (`--workers=2`) |
+| `pnpm check` | All packages | Pass |
+| Linux WebKit | CI only (KI-80) | Pending the CI run on this commit |
+
 ## Safari fixes (2026-12-12, branch `fix/known-issues`): checked locally
 | Check | Command | Result |
 |---|---|---|
