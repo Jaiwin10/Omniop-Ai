@@ -4,6 +4,14 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## Natural chat (2026-12-12, branch `fix/natural-chat`, KI-103)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 533 passed, 3 skipped |
+| Database | `pnpm test:integration` (`--no-file-parallelism`) | 208/208, including a 0 budget giving `noOptionFits` and the real cheapest cost |
+| Real AI | 7 messages after options were shown, gemini-3.5-flash-lite (free key), through the evaluation spend guard; one model round each | New project: explains and links Start a new plan. Weather: honest no, offers help. Thanks / "hmm": short natural replies, no options repeated. Why more expensive: looks the models up instead of guessing. 5,000 users: records and redesigns in one call. Cheaper: searches the catalogue |
+| Not covered | The full multi-round reply after a tool call was not run live | Check on the live site after deploying |
+
 ## Understanding the main job (2026-12-12, branch `fix/understand-core-job`, KI-100)
 | Check | How | Result |
 |---|---|---|

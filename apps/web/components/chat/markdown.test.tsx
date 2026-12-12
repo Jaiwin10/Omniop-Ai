@@ -49,6 +49,11 @@ describe('Markdown', () => {
     expect(screen.queryByRole('link', { name: 'admin' })).toBeNull();
   });
 
+  it('links to the home page to start a new plan (KI-103)', () => {
+    render(<Markdown text={'[Start a new plan](/)'} />);
+    expect(screen.getByRole('link', { name: 'Start a new plan' })).toHaveAttribute('href', '/');
+  });
+
   it('highlights code blocks that name a known language, and leaves the rest plain', () => {
     const { container } = render(
       <Markdown text={'```ts\nconst answer = 42; // reply\n```\n\n```\nplain text\n```'} />,
