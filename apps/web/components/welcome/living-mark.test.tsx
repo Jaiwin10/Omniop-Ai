@@ -35,6 +35,20 @@ describe('LivingMark', () => {
     expect(screen.getByLabelText('prompt')).toHaveFocus();
   });
 
+  it('jumps to the prompt without animating when motion is reduced', async () => {
+    mockReducedMotion(true);
+    const scrollIntoView = vi.fn();
+    render(
+      <>
+        <LivingMark />
+        <textarea aria-label="prompt" data-welcome-prompt />
+      </>,
+    );
+    (screen.getByLabelText('prompt') as HTMLElement).scrollIntoView = scrollIntoView;
+    await userEvent.click(screen.getByRole('button', { name: en.welcome.markLabel }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+  });
+
   it('keeps the mint lens still and says hello at once with reduced motion', () => {
     mockReducedMotion(true);
     const { container } = render(<LivingMark />);

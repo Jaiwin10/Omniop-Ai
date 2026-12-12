@@ -85,7 +85,7 @@ Press Enter to skip everything except the GitHub client ID and secret.
 After new code is merged into `main`, in Cloud Shell:
 
 ```bash
-cd ~/Omniop-Ai && git pull && bash deploy/cloud-run.sh
+cd ~/Omniop-Ai && git checkout main && git pull --ff-only origin main && bash deploy/cloud-run.sh
 ```
 
 Settings are kept. Only the code changes.
