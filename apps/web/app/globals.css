@@ -32,11 +32,13 @@
 /* Base and component rules live in layers so utilities (e.g. focus:outline-none) can override them. */
 @layer base {
   /*
-   * A box that scrolls sideways takes the width it is given and never widens to fit its content.
-   * Safari otherwise lets a wide table, code block or diagram stretch the page on phones (KI-89).
+   * A picker never widens the page: Safari otherwise lets a long option's text stretch the page
+   * on phones even though the picker itself fits (KI-89; measured 547 px wide at 390).
    */
-  .overflow-x-auto {
-    contain: inline-size;
+  select {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   html,

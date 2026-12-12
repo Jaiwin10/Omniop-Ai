@@ -28,8 +28,8 @@ export function Diagram({ option }: { option: BlueprintOption }) {
 
   return (
     <div>
-      {/* Safari otherwise lets the drawing widen the page past this scroll box (KI-89). */}
-      <div className="max-w-full overflow-x-auto [contain:inline-size_paint]">
+      {/* contain-paint: Safari otherwise lets the drawing widen the page past this scroll box. */}
+      <div className="max-w-full overflow-x-auto [contain:paint]">
         <svg
           role="img"
           aria-label={t.diagramLabel}

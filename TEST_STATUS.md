@@ -2,6 +2,16 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+
+## Safari fixes (2026-12-12, branch `fix/known-issues`): checked locally
+| Check | Command | Result |
+|---|---|---|
+| Project page at 390 px in WebKit | The page saved from the end-to-end test at phone width, measured in macOS's WebKit (`WKWebView`) | Before: **547 px**, caused by the two option pickers (found by hiding parts one at a time). With the picker rule: **390 px** |
+| Entrance in WebKit | Welcome page in macOS's WebKit, reduce-motion off, first and return visit | 4/4 runs: the mint point and the headline end fully visible (`o-pop`, `o-mask`, `o-fade` finished) |
+| End-to-end, Chromium | `E2E_BROWSERS=chromium pnpm test:e2e --workers=2` | **69/69 pass** |
+| End-to-end, Firefox | `E2E_BROWSERS=firefox pnpm test:e2e --workers=2` | 68/69; the one failure, the long journey running out of its 60 s while another program used the Mac's CPU, **passed 2/2** when rerun with the entrance tests |
+| CI's WebKit job | — | Not yet seen for this commit |
+
 ## Direct from the model maker (2026-12-12, branch `slice/17-chat-tools`): passing locally
 | Check | Command | Result |
 |---|---|---|
