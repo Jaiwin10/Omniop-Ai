@@ -46,6 +46,7 @@ function palette() {
 
 /** The fallback where WebGL is unavailable: the field on a small grid, stretched (KI-104). */
 function start2d(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D): () => void {
+  cv.dataset.painted = '2d';
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   let colours = palette();
   let W = 0;
@@ -481,9 +482,22 @@ export function Satin({ className, ...rest }: { className?: string; 'data-satin-
     // The GPU draws every pixel at full sharpness; the 2D grid is only a fallback (KI-104).
     const stopGl = startGl(cv);
     if (stopGl) return stopGl;
-    const ctx = cv.getContext('2d');
+    // A canvas that already holds a WebGL context (it opened, but a shader failed, as in some
+    // Firefox set-ups) can never give a 2D one, so the fallback draws on a fresh canvas.
+    let target = cv;
+    let ctx = cv.getContext('2d');
+    if (!ctx) {
+      target = document.createElement('canvas');
+      target.className = cv.className;
+      cv.replaceWith(target);
+      ctx = target.getContext('2d');
+    }
     if (!ctx) return;
-    return start2d(cv, ctx);
+    const stop2d = start2d(target, ctx);
+    return () => {
+      stop2d();
+      if (target !== cv) target.replaceWith(cv);
+    };
   }, []);
 
   return (
