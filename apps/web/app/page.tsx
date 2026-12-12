@@ -51,7 +51,8 @@ export default function WelcomePage() {
           style={delay(0.9)}
         >
           <StartButton />
-          <p>{t.hint}</p>
+          <p className="motion-only">{t.hint}</p>
+          <p className="still-only">{t.hintStill}</p>
           <span aria-hidden="true" className="scroll-cue" />
         </div>
       </section>

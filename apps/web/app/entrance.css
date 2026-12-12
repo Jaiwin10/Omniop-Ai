@@ -319,3 +319,16 @@
 body:has([data-satin-page]) {
   background: transparent;
 }
+
+/* The hint matches what the page does: with reduced motion the silk is still (KI-104). */
+.still-only {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-only {
+    display: none;
+  }
+  .still-only {
+    display: block;
+  }
+}
