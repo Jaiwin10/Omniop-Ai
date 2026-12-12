@@ -33,12 +33,15 @@
 @layer base {
   /*
    * A picker never widens the page: Safari otherwise lets a long option's text stretch the page
-   * on phones even though the picker itself fits (KI-89; measured 547 px wide at 390).
+   * on phones even though the picker itself fits (KI-89; measured 547 px wide at 390). Linux
+   * WebKit ignores overflow on a native picker, so paint containment keeps its text inside its box
+   * (as for the diagram); the focus ring is the picker's own and is not clipped.
    */
   select {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+    contain: paint;
   }
 
   html,

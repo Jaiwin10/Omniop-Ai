@@ -59,7 +59,17 @@ export async function overflowing(page: Page): Promise<string[]> {
     const out: string[] = [];
     for (const el of Array.from(document.body.querySelectorAll('*'))) {
       const box = el.getBoundingClientRect();
-      if (box.width === 0 || box.right <= limit + 0.5) continue;
+      // Text drawn inside a native control (a picker's option) is not an element of its own,
+      // so an element whose contents reach past the edge counts as reaching it. A box that
+      // scrolls or clips on its own is skipped (its contents do not widen the page), except a
+      // picker: Linux WebKit ignores overflow there (KI-89). Inputs scroll their text natively.
+      const ownsOverflow =
+        el.tagName !== 'SELECT' && /(auto|scroll|hidden|clip)/.test(getComputedStyle(el).overflowX);
+      const inner =
+        el instanceof HTMLElement && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA';
+      const reach =
+        ownsOverflow || !inner ? box.right : Math.max(box.right, box.left + el.scrollWidth);
+      if (box.width === 0 || reach <= limit + 0.5) continue;
       // Skip anything inside a box that scrolls on its own: it does not widen the page.
       let parent = el.parentElement;
       let contained = false;
@@ -83,7 +93,7 @@ export async function overflowing(page: Page): Promise<string[]> {
           ? el.className.trim().split(/\s+/).slice(0, 4).join('.')
           : '';
       out.push(
-        `${el.tagName.toLowerCase()}${classes ? `.${classes}` : ''} (right edge ${Math.round(box.right)}px)`,
+        `${el.tagName.toLowerCase()}${classes ? `.${classes}` : ''} (right edge ${Math.round(reach)}px)`,
       );
       if (out.length >= 8) break;
     }
