@@ -54,6 +54,9 @@ describe.skipIf(!databaseUrl)('candidate models (requires a *_test DATABASE_URL)
       'nano-gpt',
       'cheap-resold',
     );
+    // A USD 0 listing is a free tier or a missing price, not what running it costs (KI-86).
+    await extra(modelsDev, { input_price: '0', output_price: '0' }, 'anthropic', 'test-free');
+    await extra(modelsDev, { input_price: '0', output_price: '1' }, 'anthropic', 'test-free-input');
   });
 
   afterAll(async () => {
@@ -68,6 +71,8 @@ describe.skipIf(!databaseUrl)('candidate models (requires a *_test DATABASE_URL)
     expect(found).not.toContain('nano-gpt/cheap-resold');
     expect(found).not.toContain('google/gemini-2.5-flash');
     expect(found).not.toContain('openai/test-disputed');
+    expect(found).not.toContain('anthropic/test-free');
+    expect(found).toContain('anthropic/test-free-input');
   });
 
   it('respects modality, tool and open-weight needs', async () => {

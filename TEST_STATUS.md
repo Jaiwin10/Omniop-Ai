@@ -2,6 +2,17 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+
+## The real AI, live (2026-12-12, branch `slice/19-cloud-run`, Gemini 3.5 Flash-Lite, free-tier key)
+| Check | How | Result |
+|---|---|---|
+| Chat looks facts up | "Cheapest Google Gemini with tool calling; cost of 100,000 requests at 2,000 in / 400 out?" | Pass: Gemini 2.5 Flash-Lite (USD 0.10 / 0.40, matches the catalogue), sources and date named, **USD 36.00** (checked by hand: 20 + 16) |
+| Understanding a description | Home page, "A WhatsApp bot for my bakery that answers customer questions about the menu and takes cake orders" | Pass: summary and parts (conversational assistant, scheduling, data storage); the chat opened with the first two questions |
+| Planning in the chat | Casual answers: "maybe 2k customers a month, budget around 1500 rupees", "yes phone numbers and addresses. english and hindi", "live, while they wait. ok show me the options" | Pass: one or two questions at a time; saved as answered facts (2,000; INR 1,500; sensitive; English, Hindi; interactive), checked in the database; options designed in the chat with models, prices and monthly costs, and a plan link |
+| Bug found and fixed | The cheapest option used a USD 0 listing | Option candidates leave out USD 0/0 listings (new test); redesigned: Gemma 4 E2B on Amazon Bedrock, **USD 3.68 a month** (range 1.84–7.36) |
+| Not yet | — | Options over a budget in another currency are not flagged (KI-92) |
+| Cost of the live tests | Spend ledger | USD 0.014 at list prices (8 calls); the free-tier key is not billed |
+
 ## Safari fixes (2026-12-12, branch `fix/known-issues`): checked locally
 | Check | Command | Result |
 |---|---|---|
