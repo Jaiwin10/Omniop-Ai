@@ -20,7 +20,7 @@ function palette() {
   return {
     light,
     bg: toRgb(css.getPropertyValue('--o-bg'), light ? [247, 247, 245] : [10, 10, 11]),
-    fg: toRgb(css.getPropertyValue('--o-fg'), light ? [20, 20, 22] : [237, 237, 235]),
+    fg: toRgb(css.getPropertyValue('--o-text'), light ? [20, 20, 22] : [237, 237, 235]),
     accent: toRgb(css.getPropertyValue('--o-accent'), [61, 242, 169]),
   };
 }
@@ -190,5 +190,9 @@ export function Satin({ className }: { className?: string }) {
     };
   }, []);
 
-  return <canvas ref={canvas} aria-hidden="true" className={className} />;
+  return (
+    <div aria-hidden="true" className={className}>
+      <canvas ref={canvas} className="satin block size-full" />
+    </div>
+  );
 }

@@ -12,6 +12,7 @@ export function focusWelcomePrompt() {
 }
 
 const REST = { x: 5, y: -5 };
+const GREETING = en.welcome.greeting;
 
 /**
  * The living mark: the mint lens springs toward the pointer, stretches along its motion, and a
@@ -29,7 +30,7 @@ export function LivingMark({ className }: { className?: string }) {
   useEffect(() => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (reduce) {
-      setSaid(t.greeting);
+      setSaid(GREETING);
       return;
     }
     let typing = 0;
@@ -37,8 +38,8 @@ export function LivingMark({ className }: { className?: string }) {
       let i = 0;
       typing = window.setInterval(() => {
         i += 1;
-        setSaid(t.greeting.slice(0, i));
-        if (i >= t.greeting.length) window.clearInterval(typing);
+        setSaid(GREETING.slice(0, i));
+        if (i >= GREETING.length) window.clearInterval(typing);
       }, 38);
     }, 1600);
 
@@ -114,7 +115,7 @@ export function LivingMark({ className }: { className?: string }) {
       window.removeEventListener('pointermove', onMove);
       observer?.disconnect();
     };
-  }, [t.greeting]);
+  }, []);
 
   return (
     <div className={['welcome-mark relative', className].filter(Boolean).join(' ')}>

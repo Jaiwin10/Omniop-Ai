@@ -19,7 +19,7 @@ export default function WelcomePage() {
         data-welcome-hero
         className="relative isolate flex min-h-[calc(100svh-4.75rem)] flex-col"
       >
-        <Satin className="satin pointer-events-none absolute inset-0 -z-10 size-full" />
+        <Satin className="pointer-events-none absolute inset-0 -z-10" />
         <div className="flex flex-1 flex-col items-center justify-center px-4 pt-6 pb-8 text-center sm:px-10 short:pt-2 short:pb-5">
           <LivingMark className="enter size-16 sm:size-20 short:size-14" />
           <h1 className="mt-7 font-medium short:mt-4 text-[length:var(--o-text-display)] leading-[1.02] tracking-[-0.045em]">
