@@ -4,6 +4,14 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## ProofLab close race (2026-12-13, branch `fix/prooflab-cancel-close`, KI-106)
+| Check | How | Result |
+|---|---|---|
+| Reproduced | `runs.integration.test.ts` 30 times in a row (omniop_test) before the fix | 29/30: one failure, `stops before a call that could pass the spend limit` got `['done', 'pending']` (the same race as the CI failure of `closes a run cancelled while nobody was executing it`) |
+| New test | `never shows a cancelled run as finished while one of its results is still pending` | Failed before the fix (`finished_at` set while the result was still pending); passes after |
+| Database | `runs.integration.test.ts` 30 times in a row after the fix | 30/30 (10 tests each) |
+| Unit and lint | `pnpm check` | 537 passed, 3 skipped; lint clean |
+
 ## Engaging chat (2026-12-13, branch `feat/engaging-chat`, ADR-060, KI-105)
 | Check | How | Result |
 |---|---|---|
