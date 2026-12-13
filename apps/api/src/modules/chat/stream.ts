@@ -10,7 +10,8 @@ import {
   type ToolSpec,
   type Usage,
 } from '@omniop/providers';
-import type { SpendGuard } from '@omniop/spend';
+// Busy-retry delays (KI-96) are shared with guarded AI calls in @omniop/spend.
+import { BUSY_RETRY_DELAYS_MS, type SpendGuard } from '@omniop/spend';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { MAX_OUTPUT_TOKENS, SYSTEM_PROMPT } from './prompt';
 import { getMessage, messageView, updateMessage } from './store';
@@ -19,11 +20,6 @@ import { TOOL_RESULT_MAX_BYTES } from './tools';
 export type ErrorCode = 'provider_busy' | 'provider_failed';
 
 const BUSY = new Set(['rate_limited', 'unavailable', 'timeout']);
-/**
- * Waits before trying a busy round again (KI-96). Google's free plan often answers "busy" for a
- * moment; giving up at once cut replies off halfway. After these, the reply fails as before.
- */
-export const BUSY_RETRY_DELAYS_MS = process.env.VITEST ? [0, 0, 0] : [2_000, 5_000, 15_000];
 
 function pause(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
