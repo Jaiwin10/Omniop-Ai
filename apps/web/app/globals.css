@@ -141,9 +141,8 @@
     }
   }
 
-  /* Starter cards and next-step chips lift a little and take the accent on hover or focus. */
-  .chat-card,
-  .chat-chip {
+  /* Starter cards lift a little on hover or focus. */
+  .chat-card {
     transition:
       border-color var(--o-duration-fast) var(--o-ease-standard),
       background-color var(--o-duration-fast) var(--o-ease-standard),
@@ -158,12 +157,6 @@
     transform: translateY(-2px);
   }
 
-  .chat-chip:hover,
-  .chat-chip:focus-visible {
-    border-color: var(--o-focus);
-    color: var(--o-text);
-  }
-
   .chat-send {
     transition:
       background-color var(--o-duration-fast) var(--o-ease-standard),
@@ -172,24 +165,12 @@
   }
 
   .chat-card:active,
-  .chat-chip:active,
   .chat-send:active {
     transform: scale(0.97);
   }
 
   .chat-send[data-ready]:hover {
     transform: translateY(-1px);
-  }
-
-  /* On phones the next-step chips are one row that scrolls sideways; like other sideways boxes it
-     never widens the page in Safari (KI-89). */
-  .chat-chips {
-    contain: paint;
-    scrollbar-width: none;
-  }
-
-  .chat-chips::-webkit-scrollbar {
-    display: none;
   }
 
   /* The message box sits on the page colour, so long replies fade out under it. */
@@ -257,7 +238,6 @@
     .chat-card:hover,
     .chat-card:focus-visible,
     .chat-card:active,
-    .chat-chip:active,
     .chat-send:active,
     .chat-send[data-ready]:hover {
       transform: none;

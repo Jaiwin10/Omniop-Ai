@@ -38,8 +38,8 @@ describe('chat prompt', () => {
     expect(history[0]?.role).toBe('user');
   });
 
-  it('asks for suggested next questions, and never feeds them back to the model', () => {
-    expect(SYSTEM_PROMPT).toContain(FOLLOW_UPS_MARKER);
+  it('no longer asks for suggested next questions, and never feeds old ones back to the model', () => {
+    expect(SYSTEM_PROMPT).not.toContain(FOLLOW_UPS_MARKER);
     const history = historyFor([
       m('user', 'Which model?'),
       m('assistant', `Use a small one.\n\n${FOLLOW_UPS_MARKER} Cheaper? | Faster?`),
