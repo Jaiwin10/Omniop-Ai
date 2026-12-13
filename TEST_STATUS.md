@@ -12,6 +12,13 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | New test, after the fix | same, 3 times | 3/3 passed: the run stays `running` with no lease, handed back |
 | Database | `vitest run src/modules/prooflab/` (omniop_test) | 13/13 |
 | Not run | Full `pnpm test:integration` | Only the ProofLab files were run |
+## ProofLab close race (2026-12-13, branch `fix/prooflab-cancel-close`, KI-106)
+| Check | How | Result |
+|---|---|---|
+| Reproduced | `runs.integration.test.ts` 30 times in a row (omniop_test) before the fix | 29/30: one failure, `stops before a call that could pass the spend limit` got `['done', 'pending']` (the same race as the CI failure of `closes a run cancelled while nobody was executing it`) |
+| New test | `never shows a cancelled run as finished while one of its results is still pending` | Failed before the fix (`finished_at` set while the result was still pending); passes after |
+| Database | `runs.integration.test.ts` 30 times in a row after the fix | 30/30 (10 tests each) |
+| Unit and lint | `pnpm check` | 537 passed, 3 skipped; lint clean |
 
 ## Engaging chat (2026-12-13, branch `feat/engaging-chat`, ADR-060, KI-105)
 | Check | How | Result |
@@ -173,7 +180,19 @@ Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI
 ### Review
 Self-review. CI not yet run on this branch.
 
-## Full home experience (2026-12-12, branch `slice/21-immersive-home`, ADR-059): passing locally
+## Chat workspace (2026-12-13, branch `feat/chat-workspace`, ADR-061): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **547** tests, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **209/209 pass** |
+| End-to-end | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **76/76 pass** |
+| Visual check, signed in | 1440×900 at 2× | Sidebar with conversations and sections; welcome with the glowing mark, capabilities and starters; neon message box with nothing under it; suggestions changed after the second reply |
+
+### What the tests prove
+- The suggestions line is split from the answer (also while it streams, so a half-arrived marker never shows), at most three short distinct questions; the system prompt asks for it; history sent to the model drops it.
+- Next questions: the reply's own suggestions first; never what was already asked; without suggestions, questions that fit the topic, preferring ones not just offered.
+
+, branch `slice/21-immersive-home`, ADR-059): passing locally
 | Check | Command | Result |
 |---|---|---|
 | Lint, typecheck, unit | `pnpm check` | Pass: **533/533**, 3 skipped |

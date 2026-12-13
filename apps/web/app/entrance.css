@@ -332,3 +332,72 @@ body:has([data-satin-page]) {
     display: block;
   }
 }
+
+/* --- Chat workspace (ADR-061): ambient glow, neon message box, glowing welcome mark ---------- */
+.chat-main {
+  isolation: isolate;
+}
+.chat-main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60% 45% at 50% 0%,
+      color-mix(in srgb, var(--o-accent) 9%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 35% at 100% 60%,
+      color-mix(in srgb, var(--o-accent) 5%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 30% at 0% 85%,
+      color-mix(in srgb, var(--o-accent) 4%, transparent),
+      transparent 70%
+    );
+}
+.chat-sidebar {
+  background: color-mix(in srgb, var(--o-surface) 55%, transparent);
+}
+
+/* The message box glows mint like a soft neon tube; brighter while you type. */
+.chat-composer {
+  border-color: color-mix(in srgb, var(--o-accent) 55%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--o-accent) 18%, transparent),
+    0 0 18px color-mix(in srgb, var(--o-accent) 22%, transparent),
+    0 0 48px color-mix(in srgb, var(--o-accent) 10%, transparent);
+}
+.chat-composer:focus-within {
+  border-color: var(--o-accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--o-accent) 45%, transparent),
+    0 0 22px color-mix(in srgb, var(--o-accent) 38%, transparent),
+    0 0 64px color-mix(in srgb, var(--o-accent) 16%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-composer {
+    transition:
+      box-shadow 0.35s var(--o-ease-out),
+      border-color 0.35s var(--o-ease-out);
+  }
+}
+
+/* A soft mint halo behind the big mark on the welcome screen. */
+.chat-hero-glow::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--o-accent) 22%, transparent),
+    transparent 65%
+  );
+  filter: blur(6px);
+}

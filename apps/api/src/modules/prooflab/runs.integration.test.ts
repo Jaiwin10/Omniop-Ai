@@ -15,7 +15,7 @@ import { applyRun, CATALOG_SOURCES, candidateModels } from '@omniop/registry';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, createHarness, uniqueEmail } from '../../testing/harness';
 import { createProject } from '../projects/store';
-import { createRunner } from './runner';
+import { closeOrphanedCancels, createRunner } from './runner';
 
 const databaseUrl = process.env.DATABASE_URL;
 const keyEncryptionKey = randomBytes(32).toString('base64');
@@ -459,6 +459,52 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
     );
     expect(results.rows.at(-1)?.status).toBe('skipped');
     await other.app.close();
+  });
+
+  it('never shows a cancelled run as finished while one of its results is still pending', async () => {
+    const byok = scripted(
+      ab(() => ({ deltas: ['x'] }), undefined),
+      0,
+    );
+    const { h, start } = await setup(byok);
+    const run = (await start({ models: [both()[0]], spendLimitUsd: '1' })).json();
+    await h.app.close();
+    await database.pool.query(
+      "update proof_results set status = 'pending' where run_id = $1 and position = 1",
+      [run.id],
+    );
+    await database.pool.query(
+      `update proof_runs set status = 'cancelled', finished_at = null, lease_owner = null,
+         lease_expires_at = null where id = $1`,
+      [run.id],
+    );
+    // Holds the run's results, so the close stops part-way: between closing the run and skipping
+    // its unfinished results. Nobody may see the run finished at that point.
+    const holder = await database.pool.connect();
+    let closing: Promise<number> | undefined;
+    try {
+      await holder.query('begin');
+      await holder.query('select id from proof_results where run_id = $1 for update', [run.id]);
+      closing = closeOrphanedCancels(database.db, new Date());
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const { rows } = await database.pool.query(
+        'select finished_at from proof_runs where id = $1',
+        [run.id],
+      );
+      expect(rows[0].finished_at).toBeNull();
+    } finally {
+      await holder.query('commit');
+      holder.release();
+      await closing;
+    }
+    const after = await database.pool.query(
+      `select r.finished_at, array_agg(p.status order by p.position) as statuses
+       from proof_runs r join proof_results p on p.run_id = r.id
+       where r.id = $1 group by r.finished_at`,
+      [run.id],
+    );
+    expect(after.rows[0].finished_at).not.toBeNull();
+    expect(after.rows[0].statuses.at(-1)).toBe('skipped');
   });
 
   // KI-107: a shutdown while the poller's claim is in flight must not start that run afterwards.

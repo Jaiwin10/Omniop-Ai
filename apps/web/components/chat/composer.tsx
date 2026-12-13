@@ -1,15 +1,7 @@
 'use client';
 
 import { MESSAGE_MAX_LENGTH } from '@omniop/contracts';
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { en } from '../../lib/i18n/en';
 import { ArrowUpIcon, StopIcon } from './icons';
 
@@ -20,8 +12,6 @@ export function ChatComposer(props: {
   onSend: (text: string) => void;
   onStop: () => void;
   autoFocus?: boolean;
-  /** Fine print under the box (e.g. the free AI plan notice). */
-  footer?: ReactNode;
 }) {
   const t = en.chat;
   const id = useId();
@@ -66,7 +56,7 @@ export function ChatComposer(props: {
     <div>
       <form
         onSubmit={onSubmit}
-        className="chat-composer flex items-end gap-2 rounded-[1.75rem] border border-line-strong bg-surface p-2 pl-3 transition-colors duration-200 focus-within:border-focus"
+        className="chat-composer flex items-end gap-2 rounded-[1.75rem] border bg-surface p-2 pl-3"
       >
         <label htmlFor={`${id}-message`} className="sr-only">
           {t.promptLabel}
@@ -78,7 +68,6 @@ export function ChatComposer(props: {
           value={text}
           maxLength={MESSAGE_MAX_LENGTH}
           placeholder={t.placeholder}
-          aria-describedby={`${id}-hint`}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
           className="max-h-60 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-[1.0625rem] text-fg outline-none placeholder:text-faint"
@@ -104,17 +93,14 @@ export function ChatComposer(props: {
           </button>
         )}
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-2 text-faint text-xs">
-        <p id={`${id}-hint`} className="hidden sm:block">
-          {t.sendHint}
+      {left <= 200 ? (
+        <p
+          aria-live="polite"
+          className={`px-4 pt-2 text-xs ${left <= 50 ? 'text-danger-fg' : 'text-faint'}`}
+        >
+          {t.charsLeft(left)}
         </p>
-        {left <= 200 ? (
-          <p aria-live="polite" className={left <= 50 ? 'text-danger-fg' : undefined}>
-            {t.charsLeft(left)}
-          </p>
-        ) : null}
-      </div>
-      {props.footer}
+      ) : null}
     </div>
   );
 }

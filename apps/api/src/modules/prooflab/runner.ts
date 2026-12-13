@@ -5,7 +5,7 @@ import type { Logger } from '@omniop/observability';
 import { evaluate, LIMITS, summarize } from '@omniop/prooflab';
 import { isByokProvider, type ModelProvider, ProviderError } from '@omniop/providers';
 import { costNano, fromNano, inputBound, toNano, worstCaseNano } from '@omniop/spend/money';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Vault } from '../vault/vault';
 import { type ByokFactory, openKey, touchKey } from './keys';
 
@@ -19,27 +19,38 @@ export const LEASE_MS = 3 * CALL_TIMEOUT_MS;
 
 /**
  * Closes runs cancelled while their executor was gone: the cancel was recorded, but nobody was
- * left to finish the run and skip its remaining cases.
+ * left to finish the run and skip its remaining cases. One transaction (KI-106): a run is never
+ * seen finished while one of its results is still pending, and a crash cannot leave it so.
  */
 export async function closeOrphanedCancels(db: Database, at: Date): Promise<number> {
-  const rows = await db
-    .update(proofRuns)
-    .set({ finishedAt: at, leaseOwner: null, leaseExpiresAt: null })
-    .where(
-      and(
-        eq(proofRuns.status, 'cancelled'),
-        isNull(proofRuns.finishedAt),
-        sql`(${proofRuns.leaseExpiresAt} is null or ${proofRuns.leaseExpiresAt} < now())`,
-      ),
-    )
-    .returning({ id: proofRuns.id });
-  if (rows.length > 0) {
-    await db.execute(sql`
-      update proof_results set status = 'skipped'
-      where status = 'pending'
-        and run_id in (select id from proof_runs where status = 'cancelled')`);
-  }
-  return rows.length;
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .update(proofRuns)
+      .set({ finishedAt: at, leaseOwner: null, leaseExpiresAt: null })
+      .where(
+        and(
+          eq(proofRuns.status, 'cancelled'),
+          isNull(proofRuns.finishedAt),
+          sql`(${proofRuns.leaseExpiresAt} is null or ${proofRuns.leaseExpiresAt} < now())`,
+        ),
+      )
+      .returning({ id: proofRuns.id });
+    if (rows.length > 0) {
+      await tx
+        .update(proofResults)
+        .set({ status: 'skipped' })
+        .where(
+          and(
+            inArray(
+              proofResults.runId,
+              rows.map((r) => r.id),
+            ),
+            eq(proofResults.status, 'pending'),
+          ),
+        );
+    }
+    return rows.length;
+  });
 }
 
 /** A run as the project page shows it, with each model's summary. */
@@ -168,15 +179,18 @@ export function createRunner(deps: {
       .where(and(eq(proofRuns.id, runId), eq(proofRuns.leaseOwner, owner)));
   }
 
+  /** Closes the run and skips its unfinished results together (KI-106). */
   async function finish(runId: string, status: string, stopReason: string | null) {
-    await db
-      .update(proofRuns)
-      .set({ status, stopReason, finishedAt: deps.now(), leaseOwner: null, leaseExpiresAt: null })
-      .where(eq(proofRuns.id, runId));
-    await db
-      .update(proofResults)
-      .set({ status: 'skipped' })
-      .where(and(eq(proofResults.runId, runId), eq(proofResults.status, 'pending')));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(proofRuns)
+        .set({ status, stopReason, finishedAt: deps.now(), leaseOwner: null, leaseExpiresAt: null })
+        .where(eq(proofRuns.id, runId));
+      await tx
+        .update(proofResults)
+        .set({ status: 'skipped' })
+        .where(and(eq(proofResults.runId, runId), eq(proofResults.status, 'pending')));
+    });
   }
 
   async function call(
