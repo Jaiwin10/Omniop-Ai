@@ -2,6 +2,13 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## One retry-delay constant (2026-12-13, branch `fix/one-retry-constant`, KI-96)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 547 passed, 3 skipped; lint clean |
+| One definition | `grep -rn "2_000, 5_000, 15_000" apps packages --include=*.ts` | Exactly one line: `packages/spend/src/guarded.ts:25` |
+| Busy-first-call retry | `npx vitest run --project integration apps/api/src/modules/chat` on `omniop_test` (run by the reviewer, not on this machine) | 36 passed (36), including "a brief busy moment is retried quietly and the reply completes once, not twice" |
+| No behaviour change | The same delays are now read from `@omniop/spend`; no retry test was edited | — |
 
 
 ## ProofLab shutdown during a claim (2026-12-13, branch `claude/nice-goodall-tlpeau`, KI-107)
