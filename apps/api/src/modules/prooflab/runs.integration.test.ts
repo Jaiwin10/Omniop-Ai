@@ -15,6 +15,7 @@ import { applyRun, CATALOG_SOURCES, candidateModels } from '@omniop/registry';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, createHarness, uniqueEmail } from '../../testing/harness';
 import { createProject } from '../projects/store';
+import { createRunner } from './runner';
 
 const databaseUrl = process.env.DATABASE_URL;
 const keyEncryptionKey = randomBytes(32).toString('base64');
@@ -458,5 +459,85 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
     );
     expect(results.rows.at(-1)?.status).toBe('skipped');
     await other.app.close();
+  });
+
+  // KI-107: a shutdown while the poller's claim is in flight must not start that run afterwards.
+  it('hands back a run claimed by the poller while its instance shuts down', async () => {
+    const byok = scripted(
+      ab(() => ({ deltas: ['x'] }), undefined),
+      0,
+    );
+    const { h, start, finished } = await setup(byok);
+    const run = (await start({ models: [both()[0]], spendLimitUsd: '1' })).json();
+    await finished(run.id);
+    await h.app.close();
+    await database.pool.query(
+      `update proof_runs set status = 'running', finished_at = null, stop_reason = null,
+         lease_owner = null, lease_expires_at = null where id = $1`,
+      [run.id],
+    );
+
+    // The claim's `for update skip locked` skips locked rows instead of waiting, so a row lock
+    // cannot hold it. This trigger makes any update that takes the lease wait on an advisory lock
+    // held here, pausing the claim mid-query; every update of the run is logged.
+    const LOCK = 7_107_001;
+    const holder = await database.pool.connect();
+    try {
+      await holder.query('create table ki107_lease_log (seq serial, owner text)');
+      await holder.query(`
+        create function ki107_gate() returns trigger language plpgsql as $$
+        begin
+          if new.lease_owner is not null then perform pg_advisory_xact_lock_shared(${LOCK}); end if;
+          insert into ki107_lease_log (owner) values (new.lease_owner);
+          return new;
+        end $$`);
+      await holder.query(
+        'create trigger ki107_gate before update on proof_runs for each row execute function ki107_gate()',
+      );
+      await holder.query('select pg_advisory_lock($1)', [LOCK]);
+
+      // No vault: if the run were launched it would be finished as stopped at once.
+      const runner = createRunner({ db: database.db, vault: null, byok, now: () => new Date() });
+      runner.startPolling(60_000, 1);
+      const waiting = async () =>
+        (
+          await database.pool.query(
+            "select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted",
+          )
+        ).rows[0].n > 0;
+      for (let i = 0; i < 200 && !(await waiting()); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(await waiting()).toBe(true);
+
+      await runner.shutdown();
+      await holder.query('select pg_advisory_unlock($1)', [LOCK]);
+
+      // The claim takes the lease, then the lease is cleared again (released, or finished if run).
+      const log = async () =>
+        (await database.pool.query('select owner from ki107_lease_log order by seq')).rows.map(
+          (r) => r.owner as string | null,
+        );
+      for (let i = 0; i < 200; i++) {
+        const owners = await log();
+        if (owners.length >= 2 && owners.at(-1) === null) break;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      const owners = await log();
+      expect(owners[0]).not.toBeNull();
+      expect(owners.at(-1)).toBeNull();
+      const { rows } = await database.pool.query(
+        'select status, finished_at, lease_owner from proof_runs where id = $1',
+        [run.id],
+      );
+      // Handed back untouched for another instance, not executed after shutdown returned.
+      expect(rows[0]).toMatchObject({ status: 'running', finished_at: null, lease_owner: null });
+    } finally {
+      await holder.query('select pg_advisory_unlock_all()');
+      await holder.query('drop trigger if exists ki107_gate on proof_runs');
+      await holder.query('drop function if exists ki107_gate()');
+      await holder.query('drop table if exists ki107_lease_log');
+      holder.release();
+    }
   });
 });

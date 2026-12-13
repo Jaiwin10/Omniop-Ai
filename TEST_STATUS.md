@@ -4,6 +4,15 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## ProofLab shutdown during a claim (2026-12-13, branch `claude/nice-goodall-tlpeau`, KI-107)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 537 passed, 3 skipped; lint clean |
+| New test, before the fix | `vitest run src/modules/prooflab/runs.integration.test.ts -t "claimed by the poller"` (omniop_test) | Failed as expected: the run was executed after shutdown returned (status `stopped`, `finished_at` set) |
+| New test, after the fix | same, 3 times | 3/3 passed: the run stays `running` with no lease, handed back |
+| Database | `vitest run src/modules/prooflab/` (omniop_test) | 13/13 |
+| Not run | Full `pnpm test:integration` | Only the ProofLab files were run |
+
 ## Engaging chat (2026-12-13, branch `feat/engaging-chat`, ADR-060, KI-105)
 | Check | How | Result |
 |---|---|---|
