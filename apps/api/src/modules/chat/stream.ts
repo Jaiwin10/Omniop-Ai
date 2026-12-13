@@ -1,4 +1,5 @@
 import type { ChatMessage } from '@omniop/contracts';
+import { splitFollowUps } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import {
   type ChatTurn,
@@ -254,7 +255,8 @@ export async function streamReply(input: {
     }
     usage = priced ? total : null;
     await settled();
-    if (finish !== 'refused' && text.trim() === '') {
+    // Only the suggested next questions, with no answer, counts as blank too.
+    if (finish !== 'refused' && splitFollowUps(text).text.trim() === '') {
       // The model ended without a word (seen with Gemini Flash-Lite, KI-105). A blank is never
       // shown as an answer: the reply fails, so the person sees why and can try again.
       input.request.log.warn({ finish }, 'chat reply was empty');

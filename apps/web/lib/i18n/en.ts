@@ -395,9 +395,30 @@ export const en = {
     noMatches: 'Nothing matches that search.',
     showList: 'Show conversations',
     hideList: 'Hide conversations',
+    hello: "Hi, I'm Omniop",
     emptyTitle: 'How may I help you?',
     emptyLede:
-      'Plain-language answers about building with AI. Omniop never makes up prices or benchmarks.',
+      'Tell me what you want to build. I answer in plain words, look up real model prices with their sources, and never make up prices or benchmarks.',
+    canLabel: 'What Omniop can do',
+    can: [
+      'Live model prices, with sources',
+      'Costs in your currency',
+      'Plans your developers can build from',
+    ],
+    sidebar: {
+      explore: 'Explore',
+      projects: 'Projects',
+      models: 'Model explorer',
+      compare: 'Compare models',
+      you: 'You',
+      settings: 'Settings',
+      codingTools: 'Connect coding tools',
+      admin: 'Admin',
+      dataFree:
+        "Omniop's AI runs on Google's free plan, so Google may use what you send to improve its products.",
+      dataPaid: 'Your chats are never used to train AI models.',
+      dataLink: 'How your data is used',
+    },
     startersLabel: 'Start with one of these',
     starters: [
       {
