@@ -5,6 +5,7 @@ import { createFakeProvider, type GenerateRequest, type ModelProvider } from '@o
 import { applyRun, CATALOG_SOURCES } from '@omniop/registry';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ADMIN, createHarness, WEB_ORIGIN } from '../../testing/harness';
+import { FINAL_ROUND_NOTE } from './stream';
 
 const databaseUrl = process.env.DATABASE_URL;
 const MODEL = { provider: 'google', model: 'test-chat-model' };
@@ -205,6 +206,17 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
       event: 'done',
       data: { message: { status: 'refused', errorCode: 'reply_refused' } },
     });
+    await h.app.close();
+  });
+
+  it('an empty reply is not shown as an answer: it fails and can be tried again', async () => {
+    const provider = createFakeProvider({ delayMs: 0, script: { deltas: [' '], finish: 'stop' } });
+    const { h, create, say, detail } = await chat({ provider });
+    const conversation = await create('x');
+    const events = parseSse((await say(conversation.id, 'x')).payload);
+    expect(events.at(-1)).toMatchObject({ event: 'error', data: { code: 'provider_failed' } });
+    const saved = await detail(conversation.id);
+    expect(saved.messages.at(-1)).toMatchObject({ status: 'failed', errorCode: 'provider_failed' });
     await h.app.close();
   });
 
@@ -457,6 +469,10 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
         'tools',
         'answer',
       ]);
+      // The last round is told plainly to answer now: without it Gemini kept asking for lookups
+      // it could no longer make and wrote nothing (KI-105).
+      expect(requests[0]?.system).not.toContain(FINAL_ROUND_NOTE);
+      expect(requests[2]?.system).toContain(FINAL_ROUND_NOTE);
       expect(events.at(-1)).toMatchObject({
         event: 'done',
         data: { message: { status: 'complete' } },
