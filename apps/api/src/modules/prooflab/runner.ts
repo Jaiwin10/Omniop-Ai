@@ -395,6 +395,8 @@ export function createRunner(deps: {
     while (!stopping && active.size < maxActive) {
       const run = await claim();
       if (!run) return;
+      // Shut down while claiming: shutdown() did not wait for this run, so hand it back (KI-107).
+      if (stopping) return release(run.id);
       deps.logger?.info({ runId: run.id }, 'prooflab run resumed');
       launch(run);
     }
