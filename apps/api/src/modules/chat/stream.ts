@@ -70,6 +70,14 @@ export function replyBounds(conversationBound: number, tools?: Pick<ReplyTools, 
   };
 }
 
+/**
+ * Added to the instructions for the last round of a reply that used its lookups. Without it,
+ * Gemini kept asking for lookups it could no longer make and ended the reply with no words
+ * (KI-105).
+ */
+export const FINAL_ROUND_NOTE =
+  'You have used every lookup for this reply. Answer now in plain words, using only the facts the lookups above returned. If something could not be checked, say so briefly. Do not ask for more lookups.';
+
 const addUsage = (a: Usage, b: Usage): Usage => ({
   inputTokens: a.inputTokens + b.inputTokens,
   outputTokens: a.outputTokens + b.outputTokens,
@@ -180,7 +188,10 @@ export async function streamReply(input: {
         try {
           for await (const event of input.provider.stream({
             model: input.model,
-            system: input.system ?? SYSTEM_PROMPT,
+            system:
+              input.tools && !offered
+                ? `${input.system ?? SYSTEM_PROMPT}\n\n${FINAL_ROUND_NOTE}`
+                : (input.system ?? SYSTEM_PROMPT),
             turns,
             maxOutputTokens: MAX_OUTPUT_TOKENS,
             ...(offered ? { tools: offered.specs } : {}),
@@ -242,8 +253,25 @@ export async function streamReply(input: {
       );
     }
     usage = priced ? total : null;
-    // A stream that ends without reporting how is treated as complete, priced at the worst case.
     await settled();
+    if (finish !== 'refused' && text.trim() === '') {
+      // The model ended without a word (seen with Gemini Flash-Lite, KI-105). A blank is never
+      // shown as an answer: the reply fails, so the person sees why and can try again.
+      input.request.log.warn({ finish }, 'chat reply was empty');
+      await updateMessage(db, workspaceId, id, {
+        content: '',
+        status: 'failed',
+        errorCode: 'provider_failed',
+      });
+      await guard.settle(spendId, usage ?? worstCase, { estimated: usage === null });
+      events.send('error', {
+        code: 'provider_failed',
+        message: MESSAGES.provider_failed,
+        messageId: id,
+      });
+      return;
+    }
+    // A stream that ends without reporting how is treated as complete, priced at the worst case.
     await updateMessage(db, workspaceId, id, {
       content: text,
       status: finish === 'refused' ? 'refused' : 'complete',

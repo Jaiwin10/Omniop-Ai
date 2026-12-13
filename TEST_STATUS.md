@@ -4,6 +4,15 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## Engaging chat (2026-12-13, branch `feat/engaging-chat`, ADR-060, KI-105)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 537 passed, 3 skipped; lint clean |
+| Database | `pnpm test:integration` for `apps/api/src/modules/chat` (omniop_test) | 36/36, including: an empty reply fails as `provider_failed`; the last lookup round carries `FINAL_ROUND_NOTE` |
+| End-to-end | `pnpm build && pnpm test:e2e` (Chromium) | 76/76. With the local demo `.env` (`SIGNUP_MODE=open`) two invite-only tests fail as expected; without it they pass |
+| Real AI | "What does it cost to run a chatbot for 1,000 users a month?", gemini-3.5-flash-lite (local key) | Before KI-105: two lookup rounds, then a third round asking for `get_model` with no words, saved as an empty "complete" reply (twice). After: a full answer quoting gpt-4o-mini's price with its source and date |
+| Browser | 1440x900, 1280x800 light theme, 390x844, 375x812 | Welcome with starters, thinking lens, lookup pill, actions, chips (one sideways row on phones), failed reply with Try again; no sideways scroll at 390 |
+
 ## Natural chat (2026-12-12, branch `fix/natural-chat`, KI-103)
 | Check | How | Result |
 |---|---|---|

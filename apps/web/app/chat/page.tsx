@@ -11,9 +11,6 @@ export default async function ChatPage() {
   const viewer = await getViewer();
   if (!viewer) redirect('/sign-in?next=/chat');
   return (
-    <>
-      <AiDataNotice />
-      <ChatView conversationId={null} />
-    </>
+    <ChatView conversationId={null} notice={<AiDataNotice className="px-4 pt-1 text-faint" />} />
   );
 }
