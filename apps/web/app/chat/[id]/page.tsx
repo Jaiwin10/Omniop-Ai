@@ -12,9 +12,10 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const viewer = await getViewer();
   if (!viewer) redirect(`/sign-in?next=${encodeURIComponent(`/chat/${id}`)}`);
   return (
-    <>
-      <AiDataNotice />
-      <ChatView key={id} conversationId={id} />
-    </>
+    <ChatView
+      key={id}
+      conversationId={id}
+      notice={<AiDataNotice className="px-4 pt-1 text-faint" />}
+    />
   );
 }

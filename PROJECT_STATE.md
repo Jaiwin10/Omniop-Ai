@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Where we are
 - Discovery complete; product direction, architecture and private-beta strategy **approved by the founder on 2026-12-02**.
@@ -32,6 +32,7 @@ _Last updated: 2026-12-12_
 - **Omniop in coding tools (branch `slice/17-chat-tools`, 2026-12-12, ADR-051):** developers make a personal access key on their account page and connect Claude Code, Cursor or any MCP tool to `/api/v1/mcp`, which offers the catalogue look-ups and exact cost estimates (no AI is called). First paying users: developers (co-founder decision, 2026-12-12).
 - **Projects planned in the chat (branch `slice/18-chat-planning`, on `slice/17-chat-tools`, 2026-12-12, ADR-053):** describing an idea on the home page opens the project's conversation, which asks one or two questions at a time, saves answers into the project, and designs the options in the chat on request (same rules and quota as the project page). The project page and its form are one click away. Needs a real AI to hold the conversation; not yet tried with Gemini (KI-84, KI-88).
 - **Free hosting on Google Cloud Run (branch `slice/19-cloud-run`, 2026-12-12, ADR-054):** the co-founder chose Cloud Run + Neon for a ₹0 launch. One command in Cloud Shell (`bash deploy/cloud-run.sh`) builds and publishes Omniop. A daily scheduled call refreshes model prices. Guide: [`docs/operations/cloud-run-guide.md`](docs/operations/cloud-run-guide.md). Not yet run on a real project (KI-91). Before launch: merge PRs #1–#4, test the AI for real with a key (KI-84, KI-88), and have the legal pages reviewed (KI-74).
+- **Engaging chat (branch `feat/engaging-chat`, 2026-12-13, ADR-060, KI-105):** the chat gets Omniop's face (the Lens mark, alive while thinking), a welcome with starter cards, next-step chips, a roomier message box, icon actions and conversations grouped by date. Also fixes blank replies after two catalogue lookups (KI-105). The live site still runs code from before PR #10; redeploy after merging.
 - **Admin work waiting:** prices are done except Gemini 2.5 Pro, left disputed on purpose (KI-71); 6 token limits were settled from official pages; 134 have no official figure and stay disputed (KI-73).
 
 ## Slice status

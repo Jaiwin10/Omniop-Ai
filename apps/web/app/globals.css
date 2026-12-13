@@ -93,31 +93,174 @@
   }
 }
 
-/* Chat's one signature motion: the reply's caret breathes while Omniop writes. At rest, or with
-   reduced motion, it is simply visible. */
+/*
+ * Chat. Its one signature motion is the Lens mark beside each reply: while Omniop thinks or
+ * writes, the mint lens drifts inside the disc. Everything else is a short, quiet transition
+ * (messages rise in, buttons respond to touch). With reduced motion all of it is still, and every
+ * rest state is visible.
+ */
 @layer components {
-  .chat-caret {
-    animation: chat-caret 1.1s ease-in-out infinite;
+  .reply-lens {
+    transform-box: view-box;
+    transform-origin: 32px 32px;
   }
 
-  /* While a reply streams, its last paragraph stays inline so the caret follows the words. */
+  .reply-mark[data-live] .reply-lens {
+    animation: reply-lens 2.4s var(--o-ease-standard) infinite;
+  }
+
+  @keyframes reply-lens {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    25% {
+      transform: translate(-7px, 4px);
+    }
+    50% {
+      transform: translate(-9px, 12px);
+    }
+    75% {
+      transform: translate(-2px, 9px);
+    }
+  }
+
+  /* The reply's caret follows the words; it does not blink, the lens already shows life. */
   .chat-live > p:last-of-type {
     display: inline;
   }
 
-  @keyframes chat-caret {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.25;
+  .chat-rise {
+    animation: chat-rise 320ms var(--o-ease-out) both;
+  }
+
+  @keyframes chat-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
     }
   }
 
+  /* Starter cards and next-step chips lift a little and take the accent on hover or focus. */
+  .chat-card,
+  .chat-chip {
+    transition:
+      border-color var(--o-duration-fast) var(--o-ease-standard),
+      background-color var(--o-duration-fast) var(--o-ease-standard),
+      color var(--o-duration-fast) var(--o-ease-standard),
+      transform var(--o-duration-base) var(--o-ease-out);
+  }
+
+  .chat-card:hover,
+  .chat-card:focus-visible {
+    border-color: var(--o-line-strong);
+    background: var(--o-surface-raised);
+    transform: translateY(-2px);
+  }
+
+  .chat-chip:hover,
+  .chat-chip:focus-visible {
+    border-color: var(--o-focus);
+    color: var(--o-text);
+  }
+
+  .chat-send {
+    transition:
+      background-color var(--o-duration-fast) var(--o-ease-standard),
+      color var(--o-duration-fast) var(--o-ease-standard),
+      transform var(--o-duration-base) var(--o-ease-spring);
+  }
+
+  .chat-card:active,
+  .chat-chip:active,
+  .chat-send:active {
+    transform: scale(0.97);
+  }
+
+  .chat-send[data-ready]:hover {
+    transform: translateY(-1px);
+  }
+
+  /* On phones the next-step chips are one row that scrolls sideways; like other sideways boxes it
+     never widens the page in Safari (KI-89). */
+  .chat-chips {
+    contain: paint;
+    scrollbar-width: none;
+  }
+
+  .chat-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The message box sits on the page colour, so long replies fade out under it. */
+  .chat-dock {
+    background: linear-gradient(to bottom, transparent, var(--o-bg) 1.5rem);
+  }
+
+  /* Older messages show their actions on hover or keyboard focus, where hovering exists. */
+  @media (hover: hover) {
+    .chat-reveal {
+      opacity: 0;
+      transition: opacity var(--o-duration-fast) var(--o-ease-standard);
+    }
+
+    .group:hover .chat-reveal,
+    .group:focus-within .chat-reveal {
+      opacity: 1;
+    }
+  }
+
+  /* A short label above icon buttons on hover and keyboard focus. */
+  .chat-tip {
+    position: relative;
+  }
+
+  .chat-tip[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    z-index: 20;
+    translate: -50% 4px;
+    padding: 4px 8px;
+    border-radius: var(--o-radius-sm);
+    background: var(--o-text);
+    color: var(--o-bg);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity var(--o-duration-fast) var(--o-ease-standard),
+      translate var(--o-duration-fast) var(--o-ease-standard);
+  }
+
+  .chat-tip-below[data-tip]::after {
+    top: calc(100% + 4px);
+    bottom: auto;
+    translate: -50% -4px;
+  }
+
+  .chat-tip[data-tip]:hover::after,
+  .chat-tip[data-tip]:focus-visible::after {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .chat-caret {
+    .reply-mark[data-live] .reply-lens,
+    .chat-rise {
       animation: none;
+    }
+
+    .chat-card:hover,
+    .chat-card:focus-visible,
+    .chat-card:active,
+    .chat-chip:active,
+    .chat-send:active,
+    .chat-send[data-ready]:hover {
+      transform: none;
     }
   }
 }
