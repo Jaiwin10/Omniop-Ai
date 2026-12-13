@@ -1,6 +1,7 @@
 'use client';
 
 import type { ChatMessage } from '@omniop/contracts';
+import { splitFollowUps } from '@omniop/contracts';
 import { useId, useState } from 'react';
 import { en } from '../../lib/i18n/en';
 import { CheckIcon, CopyIcon, EditIcon, ReplyMark, RetryIcon, Thumb } from './icons';
@@ -125,7 +126,9 @@ function AssistantMessage({
   const note = live ? null : ending(message);
   const unfinished = message.status === 'failed' || message.status === 'stopped';
   const rating = message.feedback?.rating ?? null;
-  const waiting = live && !message.content;
+  // The suggested next questions at the end are shown as buttons, never as part of the answer.
+  const shown = splitFollowUps(message.content).text;
+  const waiting = live && !shown;
 
   return (
     <div className="chat-rise group flex max-w-full gap-3 sm:gap-4">
@@ -146,8 +149,8 @@ function AssistantMessage({
           <p className="sr-only">{t.thinking}</p>
         ) : null}
         <div className={`break-words pt-0.5 text-fg leading-relaxed ${live ? 'chat-live' : ''}`}>
-          {message.content ? <Markdown text={message.content} /> : null}
-          {live && message.content ? (
+          {shown ? <Markdown text={shown} /> : null}
+          {live && shown ? (
             <span
               aria-hidden="true"
               className="chat-caret ml-0.5 inline-block h-[1.1em] w-[2px] translate-y-[0.2em] bg-accent"
@@ -163,14 +166,14 @@ function AssistantMessage({
           <div
             className={`mt-1 -ml-2.5 flex flex-wrap items-center gap-0.5 ${isLast ? '' : 'chat-reveal'}`}
           >
-            {message.content ? (
+            {shown ? (
               <button
                 type="button"
                 className={action}
                 aria-label={copied ? t.copied : t.copy}
                 data-tip={copied ? t.copied : t.copy}
                 onClick={async () => {
-                  await onCopy(message.content);
+                  await onCopy(shown);
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 1500);
                 }}

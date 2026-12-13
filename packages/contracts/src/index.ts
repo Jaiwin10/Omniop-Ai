@@ -59,6 +59,7 @@ export {
   ModelSummary,
 } from './explorer';
 export { DeleteAccountRequest, ExportDocument } from './export';
+export { FOLLOW_UPS_MARKER, splitFollowUps } from './follow-ups';
 export {
   HandoffFile,
   HandoffSnapshot,

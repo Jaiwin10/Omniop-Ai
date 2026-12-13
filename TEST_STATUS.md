@@ -164,7 +164,19 @@ Rebuilt on `main` after free hosting; fixes KI-9, KI-13/21 (and KI-8), KI-19, KI
 ### Review
 Self-review. CI not yet run on this branch.
 
-## Full home experience (2026-12-12, branch `slice/21-immersive-home`, ADR-059): passing locally
+## Chat workspace (2026-12-13, branch `feat/chat-workspace`, ADR-061): passing locally
+| Check | Command | Result |
+|---|---|---|
+| Lint, typecheck, unit | `pnpm check` | Pass: **547** tests, 3 skipped |
+| Integration | `DATABASE_URL=<omniop_test> pnpm test:integration` | **209/209 pass** |
+| End-to-end | `pnpm build && DATABASE_URL=<omniop_test> pnpm test:e2e` | **76/76 pass** |
+| Visual check, signed in | 1440×900 at 2× | Sidebar with conversations and sections; welcome with the glowing mark, capabilities and starters; neon message box with nothing under it; suggestions changed after the second reply |
+
+### What the tests prove
+- The suggestions line is split from the answer (also while it streams, so a half-arrived marker never shows), at most three short distinct questions; the system prompt asks for it; history sent to the model drops it.
+- Next questions: the reply's own suggestions first; never what was already asked; without suggestions, questions that fit the topic, preferring ones not just offered.
+
+, branch `slice/21-immersive-home`, ADR-059): passing locally
 | Check | Command | Result |
 |---|---|---|
 | Lint, typecheck, unit | `pnpm check` | Pass: **533/533**, 3 skipped |

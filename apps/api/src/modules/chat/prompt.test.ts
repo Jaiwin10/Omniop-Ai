@@ -1,5 +1,6 @@
+import { FOLLOW_UPS_MARKER } from '@omniop/contracts';
 import { describe, expect, it } from 'vitest';
-import { historyFor, titleFrom } from './prompt';
+import { historyFor, SYSTEM_PROMPT, titleFrom } from './prompt';
 
 const m = (role: 'user' | 'assistant', content: string, status = 'complete' as const) => ({
   role,
@@ -35,5 +36,19 @@ describe('chat prompt', () => {
   it('starts with a person, never the assistant', () => {
     const history = historyFor([m('user', 'q'.repeat(30)), m('assistant', 'a'), m('user', 'b')], 5);
     expect(history[0]?.role).toBe('user');
+  });
+
+  it('asks for suggested next questions, and never feeds them back to the model', () => {
+    expect(SYSTEM_PROMPT).toContain(FOLLOW_UPS_MARKER);
+    const history = historyFor([
+      m('user', 'Which model?'),
+      m('assistant', `Use a small one.\n\n${FOLLOW_UPS_MARKER} Cheaper? | Faster?`),
+      m('user', 'Cheaper?'),
+    ]);
+    expect(history).toEqual([
+      { role: 'user', text: 'Which model?' },
+      { role: 'assistant', text: 'Use a small one.' },
+      { role: 'user', text: 'Cheaper?' },
+    ]);
   });
 });
