@@ -4,6 +4,14 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## A quieter chat (2026-12-13, branch `feat/chat-quieter`, ADR-062)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 542 passed, 3 skipped; lint has only the 3 warnings already on `main` |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76 on the second full run; the first full run had 75/76, with the planning test timing out before the line this change touches, then it passed 4/4 on its own |
+| By hand | Local chat in the browser pane, real Gemini reply to a model question | Reply shown with copy, retry and rating buttons only: no model name, no suggestion buttons, no stray `<<next>>` line |
+| Not run | Full `pnpm test:integration` | The API change only removes prompt text; covered by the prompt unit test |
+
 ## ProofLab shutdown during a claim (2026-12-13, branch `claude/nice-goodall-tlpeau`, KI-107)
 | Check | How | Result |
 |---|---|---|

@@ -110,11 +110,11 @@ describe('MessageView', () => {
     expect(screen.getByRole('status')).toHaveTextContent(t.updatingProject);
   });
 
-  it('names the model that answered, and says plainly when a test stand-in did', () => {
+  it('keeps the answering model private, and says plainly when a test stand-in answered', () => {
     const { rerender } = render(
       <MessageView message={reply()} isLast streaming={false} {...actions()} />,
     );
-    expect(screen.getByText('google/gemini-3.5-flash-lite')).toBeInTheDocument();
+    expect(screen.queryByText('google/gemini-3.5-flash-lite')).toBeNull();
     rerender(
       <MessageView
         message={reply({ model: 'fake/stand-in' })}

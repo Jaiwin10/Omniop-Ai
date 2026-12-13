@@ -9,7 +9,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AiProviderTier } from '../../lib/ai-tier';
 import { apiRequest } from '../../lib/api';
-import { nextQuestions } from '../../lib/chat-follow-ups';
 import { startStream } from '../../lib/chat-stream';
 import { en } from '../../lib/i18n/en';
 import { ChatSidebar } from './chat-sidebar';
@@ -218,21 +217,6 @@ export function ChatView({
   const lastUser = [...messages].reverse().find((m) => m.role === 'user');
   const last = messages.at(-1);
   const empty = !loading && !missing && messages.length === 0;
-  // Next questions fit the latest reply and never repeat what was already asked (ADR-061).
-  const asked = messages.filter((m) => m.role === 'user').map((m) => m.content);
-  const previousReply = [...messages]
-    .reverse()
-    .filter((m) => m.role === 'assistant' && m.status === 'complete')[1];
-  const offeredBefore = previousReply ? nextQuestions(previousReply.content, asked) : [];
-  const followUps =
-    !streaming && !missing && last?.role === 'assistant' && last.status === 'complete'
-      ? [
-          ...(project?.status === 'draft' ? [t.showOptions] : []),
-          ...nextQuestions(last.content, asked, offeredBefore),
-        ]
-      : project?.status === 'draft' && !streaming && !missing && messages.length > 0
-        ? [t.showOptions]
-        : [];
 
   return (
     <div className="chat-shell flex w-full flex-1">
@@ -424,24 +408,6 @@ export function ChatView({
               >
                 {error}
               </p>
-            ) : null}
-            {followUps.length > 0 ? (
-              <div className="chat-rise">
-                <h2 className="sr-only">{t.followUpsLabel}</h2>
-                <ul className="chat-chips -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-                  {followUps.map((text) => (
-                    <li key={text}>
-                      <button
-                        type="button"
-                        onClick={() => void send(text)}
-                        className={`chat-chip inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm ${text === t.showOptions ? 'border-focus text-accent-fg' : 'border-line-strong text-muted'}`}
-                      >
-                        {text}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             ) : null}
             <ChatComposer
               streaming={streaming}

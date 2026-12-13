@@ -22,7 +22,7 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
   await ready(page);
   await expect(page.getByText(/To work out what it will cost/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Just show me the options' })).toBeVisible();
+  await expect(page.getByText(/just show me the options/)).toBeVisible();
   expect(await overflowing(page)).toEqual([]);
   await page.getByRole('link', { name: 'Open the full plan' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);

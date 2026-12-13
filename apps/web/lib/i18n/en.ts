@@ -438,7 +438,6 @@ export const en = {
         prompt: 'Explain embeddings like I am new to AI.',
       },
     ],
-    followUpsLabel: 'Ask next',
     followUps: [
       'How would this scale to 10,000 users?',
       'Are there cheaper options?',
@@ -459,7 +458,6 @@ export const en = {
     planning: 'Planning',
     planningDone: 'Options ready',
     openPlan: 'Open the full plan',
-    showOptions: 'Just show me the options',
     standIn: 'Test stand-in, not a real AI',
     copy: 'Copy',
     copied: 'Copied',

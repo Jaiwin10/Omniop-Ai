@@ -227,9 +227,10 @@ function AssistantMessage({
                 </button>
               </>
             ) : null}
-            {message.model ? (
+            {/* Which AI model answered stays private (ADR-062); only the test stand-in says what it is. */}
+            {message.model?.startsWith('fake/') ? (
               <span className="ml-auto rounded-full border border-line px-2.5 py-1 font-mono text-[0.6875rem] text-muted">
-                {message.model.startsWith('fake/') ? t.standIn : message.model}
+                {t.standIn}
               </span>
             ) : null}
           </div>
