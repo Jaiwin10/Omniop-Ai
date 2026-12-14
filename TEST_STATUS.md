@@ -4,6 +4,16 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## A chat that is hard to break (2026-12-15, branch `fix/chat-unbreakable`, ADR-064, KI-109)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 550 passed, 3 skipped; lint and typecheck clean |
+| Database | `vitest run src/modules/chat/ src/modules/coding-tools/ --no-file-parallelism` (omniop_test) | 72/72, including: a blank reply is retried once with the facts as text; two lookup rounds, a cost-only round, then the answer |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76 |
+| Real AI, before | 18 questions to the local chat on real Gemini | Empty cost answers, an invented exchange rate, resellers first, "I am neither ChatGPT nor Gemini" (KI-109) |
+| Real AI, after | The 9 hardest questions again (retired DeepSeek V4 Flash ×2, Gemini 2.5 Flash in rupees ×2, cheapest with tools, "cheap", GPT-5 mini in pounds, "are you gemini?", legal summariser follow-up in euros) | No failed replies. Costs exact: USD 153.00 for DeepSeek's current Flash; ₹147.89 (USD 1.60 at 92.4251) twice; EUR 44.37 for Gemini 2.5 Flash-Lite; "cheap" answered with a question. Identity: "I am Omniop, built on AI models from providers such as Google." Still loose: GPT-5 mini (retired 11 Dec 2026) got an offer to price a current model rather than a figure |
+| Not run | Full `pnpm test:integration`; live check on Cloud Run | Only the chat and coding-tools database files; the live site is checked after deploy |
+
 ## A quieter chat (2026-12-13, branch `feat/chat-quieter`, ADR-062)
 | Check | How | Result |
 |---|---|---|

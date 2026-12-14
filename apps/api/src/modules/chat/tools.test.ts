@@ -1,4 +1,5 @@
 import type { ModelDetail, ModelList, ResolvedField } from '@omniop/contracts';
+import type { Rates } from '@omniop/registry';
 import { describe, expect, it, vi } from 'vitest';
 import { CATALOG_TOOLS, createCatalogTools, TOOL_RESULT_MAX_BYTES } from './tools';
 
@@ -36,14 +37,31 @@ const flash = {
   },
 };
 
-function tools(overrides: { list?: ModelList; detail?: ModelDetail | null } = {}) {
-  const explore = vi.fn(async () => overrides.list ?? { models: [flash], total: 1, hidden: [] });
+function tools(
+  overrides: {
+    list?: ModelList;
+    detail?: ModelDetail | null;
+    rates?: Rates | null;
+    /** The search limited to makers' own listings. */
+    direct?: ModelList;
+    /** The same search with retired models included. */
+    withRetired?: ModelList;
+  } = {},
+) {
+  const explore = vi.fn(async (query: { directOnly?: boolean; includeRetired?: boolean }) =>
+    query.includeRetired && overrides.withRetired
+      ? overrides.withRetired
+      : query.directOnly && overrides.direct
+        ? overrides.direct
+        : (overrides.list ?? { models: [flash], total: 1, hidden: [] }),
+  );
   const detail = vi.fn(async () =>
     overrides.detail === undefined
       ? { model: flash, history: [], openDisputes: [] }
       : overrides.detail,
   );
-  return { run: createCatalogTools({ explore, detail }), explore, detail };
+  const rates = async () => (overrides.rates === undefined ? null : overrides.rates);
+  return { run: createCatalogTools({ explore, detail, rates }), explore, detail };
 }
 
 const parse = (content: string) => JSON.parse(content) as Record<string, unknown>;
@@ -63,8 +81,9 @@ describe('catalogue tools for chat', () => {
 
   describe('search_models', () => {
     it('turns the model’s arguments into an explorer query, at most 10 results', async () => {
-      const { run, explore } = tools();
-      await run({
+      const many = Array.from({ length: 12 }, (_, i) => ({ ...flash, modelKey: `m${i}` }));
+      const { run, explore } = tools({ list: { models: many, total: 12, hidden: [] } });
+      const result = await run({
         id: 'c1',
         name: 'search_models',
         args: {
@@ -83,10 +102,12 @@ describe('catalogue tools for chat', () => {
           excludeFree: true,
           sort: 'input_price',
           dir: 'asc',
-          limit: 10,
+          // A price sort reads more, to leave out half-free listings, then shows at most 10.
+          limit: 25,
           offset: 0,
         }),
       );
+      expect(parse(result).shown).toBe(10);
     });
 
     it('returns each fact with its status, sources and the date each source last confirmed it', async () => {
@@ -132,9 +153,174 @@ describe('catalogue tools for chat', () => {
       expect(explore).toHaveBeenLastCalledWith(expect.objectContaining({ excludeFree: true }));
       expect(result.freeListingsLeftOut).toMatchObject({ count: 4 });
       expect(String((result.freeListingsLeftOut as { note: string }).note)).toMatch(/includeFree/);
-      await run({ id: 'c2', name: 'search_models', args: { includeFree: true, directOnly: true } });
-      expect(explore).toHaveBeenLastCalledWith(expect.objectContaining({ directOnly: true }));
+      await run({ id: 'c2', name: 'search_models', args: { includeFree: true } });
       expect(explore).toHaveBeenLastCalledWith(expect.not.objectContaining({ excludeFree: true }));
+    });
+
+    it("shows the maker's own listings first, and resellers only when asked or when the maker has none (KI-109)", async () => {
+      // Seen live: "DeepSeek V4 Flash" came back as resellers' copies, one at a 50 times lower price.
+      const reseller = { ...flash, providerId: 'joingonka', providerName: 'Joingonka' };
+      const { run, explore } = tools({
+        direct: { models: [flash], total: 1, hidden: [] },
+        list: { models: [reseller, flash], total: 2, hidden: [] },
+      });
+      const direct = parse(
+        await run({ id: 'c1', name: 'search_models', args: { query: 'flash' } }),
+      );
+      // Only makers' listings were read (the second read looks for retired matches).
+      expect(explore.mock.calls.every(([q]) => q.directOnly === true)).toBe(true);
+      expect(direct.models).toEqual([expect.objectContaining({ provider: 'google' })]);
+      expect(String(direct.sellers)).toMatch(/company that made the model/);
+
+      const asked = parse(
+        await run({
+          id: 'c2',
+          name: 'search_models',
+          args: { query: 'flash', includeResellers: true },
+        }),
+      );
+      expect(explore).toHaveBeenLastCalledWith(expect.not.objectContaining({ directOnly: true }));
+      expect(asked.models).toHaveLength(2);
+
+      const none = tools({
+        direct: { models: [], total: 0, hidden: [] },
+        list: { models: [reseller], total: 1, hidden: [] },
+      });
+      const fallback = parse(await none.run({ id: 'c3', name: 'search_models', args: {} }));
+      expect(fallback.models).toEqual([expect.objectContaining({ provider: 'joingonka' })]);
+      expect(String(fallback.sellers)).toMatch(/these are resellers/);
+    });
+
+    it("says the maker retired a model rather than quoting resellers' copies of it (KI-109)", async () => {
+      // Seen live: DeepSeek retired V4 Flash, and the chat priced resellers' copies instead.
+      const retiredV4 = {
+        ...flash,
+        providerId: 'deepseek',
+        modelKey: 'deepseek-v4-flash',
+        displayName: 'DeepSeek V4 Flash',
+        fields: { ...flash.fields, retirement_date: field('2026-09-10', 'single-source') },
+      };
+      const { run, explore } = tools({
+        direct: { models: [], total: 0, hidden: [] },
+        withRetired: { models: [retiredV4], total: 1, hidden: [] },
+      });
+      const result = parse(
+        await run({ id: 'c1', name: 'search_models', args: { query: 'DeepSeek V4 Flash' } }),
+      );
+      expect(explore.mock.calls.every(([q]) => q.directOnly === true)).toBe(true);
+      expect(result.models).toEqual([]);
+      expect(String(result.sellers)).toMatch(/has retired it/);
+      expect(result.retiredOrDeprecatedLeftOut).toMatchObject({
+        models: [{ provider: 'deepseek', facts: { retirement_date: { value: '2026-09-10' } } }],
+      });
+    });
+
+    it("gives every model's exact monthly cost when the usage is passed to the search (KI-109)", async () => {
+      // Seen live: after searching, Gemini wrote "₹7.31 a month" itself instead of asking for
+      // the cost; the true figure was about ₹148.
+      const { run } = tools({
+        list: { models: [flash], total: 1, hidden: [] },
+        rates: {
+          date: '2026-12-11',
+          perEur: { EUR: '1', USD: '1.05', INR: '94.5' },
+          source: 'European Central Bank euro reference rates',
+        },
+      });
+      const usage = {
+        requestsPerMonth: 10_000,
+        inputTokensPerRequest: 600,
+        outputTokensPerRequest: 250,
+        currency: 'INR',
+      };
+      const result = parse(
+        await run({ id: 'c1', name: 'search_models', args: { query: 'flash', usage } }),
+      );
+      // 10,000 × (600 × 0.30 + 250 × 2.50) / 1M = USD 8.05, at 90 INR to the dollar.
+      expect(result.models).toEqual([
+        expect.objectContaining({
+          model: 'gemini-2.5-flash',
+          costForThisUsage: expect.objectContaining({
+            perMonthUsd: '8.05',
+            inOtherCurrency: expect.objectContaining({ currency: 'INR', perMonth: '724.50' }),
+          }),
+        }),
+      ]);
+      expect(String(result.costNote)).toMatch(/exact/);
+      const without = parse(
+        await run({ id: 'c2', name: 'search_models', args: { query: 'flash' } }),
+      );
+      expect((without.models as Record<string, unknown>[])[0]).not.toHaveProperty(
+        'costForThisUsage',
+      );
+    });
+
+    it('leaves out fine-tuned listings, which nobody else can buy (KI-109)', async () => {
+      const tuned = { ...flash, providerId: 'openai', modelKey: 'ft:gpt-4.1-mini-2025-04-14' };
+      const { run } = tools({ list: { models: [tuned, flash], total: 2, hidden: [] } });
+      const result = parse(await run({ id: 'c1', name: 'search_models', args: {} }));
+      expect(result.models).toEqual([expect.objectContaining({ model: 'gemini-2.5-flash' })]);
+    });
+
+    it('leaves out listings with one price of USD 0 when sorting by price (KI-109)', async () => {
+      // Seen live: "cheap" listed old Perplexity models at USD 0 input and an embedding model.
+      const halfFree = {
+        ...flash,
+        modelKey: 'pplx-7b-online',
+        fields: { ...flash.fields, input_price: field('0') },
+      };
+      const { run, explore } = tools({ list: { models: [halfFree, flash], total: 2, hidden: [] } });
+      const cheap = parse(
+        await run({ id: 'c1', name: 'search_models', args: { sort: 'input_price', limit: 1 } }),
+      );
+      expect(explore).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 25 }));
+      expect(cheap.models).toEqual([expect.objectContaining({ model: 'gemini-2.5-flash' })]);
+      const asked = parse(
+        await run({
+          id: 'c2',
+          name: 'search_models',
+          args: { sort: 'input_price', includeFree: true },
+        }),
+      );
+      expect(asked.models).toHaveLength(2);
+    });
+
+    it('puts the closest names first and says which matching models are retired (KI-109)', async () => {
+      // Seen live: "Gemini 2.5 Flash" showed only its voice and audio variants, because the plain
+      // model retired on 1 Dec 2026 and the search did not say so; the chat then invented a reason.
+      const variant = (key: string, name: string) => ({
+        ...flash,
+        modelKey: key,
+        displayName: name,
+      });
+      const tts = variant('gemini-2.5-flash-tts', 'Gemini 2.5 Flash TTS');
+      const lite = variant('gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite');
+      const exact = variant('gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite');
+      const retiredFlash = {
+        ...flash,
+        fields: { ...flash.fields, retirement_date: field('2026-12-01', 'single-source') },
+      };
+      const { run, explore } = tools({
+        list: { models: [tts, lite], total: 2, hidden: [] },
+        withRetired: { models: [retiredFlash, tts, lite], total: 3, hidden: [] },
+      });
+      const result = parse(
+        await run({
+          id: 'c1',
+          name: 'search_models',
+          args: { query: 'Gemini 2.5 Flash-Lite', limit: 1 },
+        }),
+      );
+      expect(explore).toHaveBeenCalledWith(expect.objectContaining({ limit: 25 }));
+      expect(result.models).toEqual([expect.objectContaining({ name: exact.displayName })]);
+      expect(result.retiredOrDeprecatedLeftOut).toMatchObject({
+        models: [
+          {
+            model: 'gemini-2.5-flash',
+            facts: { retirement_date: { value: '2026-12-01' } },
+          },
+        ],
+        note: expect.stringMatching(/say so plainly/),
+      });
     });
 
     it('answers bad arguments with an error the model can read, without querying', async () => {
@@ -198,6 +384,45 @@ describe('catalogue tools for chat', () => {
         },
       });
       expect(result.note).toMatch(/model calls only/i);
+    });
+
+    it('gives the cost in another currency only at a stored official rate, with its date (KI-109)', async () => {
+      // Seen live: the chat converted to rupees at a rate it made up ("around 87 INR per USD").
+      const rates: Rates = {
+        date: '2026-12-12',
+        perEur: { EUR: '1', USD: '1.05', INR: '94.5' },
+        source: 'European Central Bank euro reference rates',
+      };
+      const { run } = tools({ rates });
+      const result = parse(
+        await run({ id: 'c1', name: 'estimate_cost', args: { ...args, currency: 'INR' } }),
+      );
+      // 15.50 USD at 94.5 / 1.05 = 90 INR per USD
+      expect(result).toMatchObject({
+        perMonthUsd: '15.50',
+        inOtherCurrency: {
+          currency: 'INR',
+          perMonth: '1395.00',
+          rate: '1 USD = 90.0000 INR',
+          rateDate: '2026-12-12',
+          source: 'European Central Bank euro reference rates',
+        },
+      });
+      const unknown = parse(
+        await tools({ rates: null }).run({
+          id: 'c2',
+          name: 'estimate_cost',
+          args: { ...args, currency: 'INR' },
+        }),
+      );
+      expect(unknown.perMonthUsd).toBe('15.50');
+      expect(unknown.inOtherCurrency).toMatchObject({
+        currency: 'INR',
+        error: expect.stringMatching(/USD only/),
+      });
+      expect(unknown.inOtherCurrency).not.toHaveProperty('perMonth');
+      const plain = parse(await run({ id: 'c3', name: 'estimate_cost', args }));
+      expect(plain).not.toHaveProperty('inOtherCurrency');
     });
 
     it('refuses to estimate from a disputed or unknown price', async () => {
