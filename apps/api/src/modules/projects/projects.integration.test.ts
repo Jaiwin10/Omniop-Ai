@@ -120,6 +120,17 @@ describe.skipIf(!databaseUrl)('projects API (requires a *_test DATABASE_URL)', (
     await h.app.close();
   });
 
+  it('a greeting is not a project: nothing is saved and the app is told to chat instead', async () => {
+    const count = async (table: string) =>
+      (await rows<{ n: number }>(`select count(*)::int as n from ${table}`))[0]?.n;
+    const before = [await count('projects'), await count('conversations')];
+    const greeting = await setup(replies('{"notAProject": true}'));
+    const response = await greeting.create();
+    expect([response.statusCode, response.json().error.code]).toEqual([422, 'not_a_project']);
+    expect([await count('projects'), await count('conversations')]).toEqual(before);
+    await greeting.h.app.close();
+  });
+
   it('repairs once; twice invalid saves nothing and says so', async () => {
     const repaired = await setup(replies('not json', JSON.stringify(BRIEF)));
     expect((await repaired.create()).statusCode).toBe(201);

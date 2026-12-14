@@ -92,6 +92,28 @@ describe('Composer in chat mode', () => {
     vi.unstubAllGlobals();
   });
 
+  it('planning mode sends a greeting to a normal chat instead of a project', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ error: { code: 'not_a_project', message: 'x', requestId: 'r' } }),
+            { status: 422 },
+          ),
+      ),
+    );
+    render(
+      <ViewerContext.Provider value={signedIn}>
+        <Composer />
+      </ViewerContext.Provider>,
+    );
+    await userEvent.type(screen.getByRole('textbox'), 'hello{Enter}');
+    await vi.waitFor(() => expect(goTo).toHaveBeenCalledWith('/chat'));
+    expect(window.sessionStorage.getItem(PENDING_CHAT_KEY)).toBe('hello');
+    vi.unstubAllGlobals();
+  });
+
   it('signed out, chat mode explains instead of opening chat', async () => {
     render(<Composer />);
     await userEvent.click(screen.getByRole('radio', { name: en.welcome.modes.chat }));

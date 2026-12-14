@@ -17,8 +17,13 @@ const KEYWORDS: [RegExp, string][] = [
   [/dashboard|report|analytics/i, 'analytics'],
 ];
 
+const GREETING =
+  /^(hi|hello|hey|hiya|yo|sup|what'?s up|thanks|thank you|good (morning|afternoon|evening))[\s!.?]*$/i;
+
 export function fakeExtraction(prompt: string): string {
   const description = /<description>\n([\s\S]*?)\n<\/description>/.exec(prompt)?.[1] ?? prompt;
+  // Like the real model, a bare greeting or thanks is not a project.
+  if (GREETING.test(description.trim())) return JSON.stringify({ notAProject: true });
   const capabilities = KEYWORDS.filter(([pattern]) => pattern.test(description)).map(([, id]) => ({
     id,
     origin: 'assumed',

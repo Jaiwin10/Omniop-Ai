@@ -4,6 +4,15 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## Greetings open a chat, not a project (2026-12-14, branch `fix/greeting-not-a-plan`, ADR-063, KI-108)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 545 passed, 3 skipped; lint has only the 3 warnings already on `main` |
+| Database | `vitest run --no-file-parallelism src/modules/projects/ src/modules/chat/` (omniop_test) | 65/65, including the new "a greeting is not a project" test (nothing saved, 422 `not_a_project`) |
+| Live, real Gemini | `LIVE_PROVIDER_TESTS=1 vitest run src/extract.live.test.ts` (gemini-3.5-flash-lite) | 2/2. Greetings and questions ("hello", "hey", "whats up", "how do i exist in a relationship", "thanks!") all `not_a_project`; "Can I build a resume screener for free?", "A hiring tool that ranks candidates for a job" and "a booking app" all projects. Evaluation set: 14/14 still projects, recall 94 %, precision 69 %, USD 0.0136 |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76 |
+| By hand | Local home page, Plan mode, "hello", real Gemini | Opened a normal chat that answered "Hello! How can I help you build with AI today?"; no project, no planning card |
+
 ## A quieter chat (2026-12-13, branch `feat/chat-quieter`, ADR-062)
 | Check | How | Result |
 |---|---|---|

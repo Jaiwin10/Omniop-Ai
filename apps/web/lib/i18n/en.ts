@@ -556,6 +556,8 @@ export const en = {
     errors: {
       not_understood:
         "Omniop couldn't turn that into a project brief. Try saying what people will do with it.",
+      not_a_project:
+        'That sounds like a question rather than something to build. Ask it in the chat, or describe what you want to make.',
       ai_budget_reached: "Omniop has reached this month's AI budget. Try again next month.",
       ai_quota_reached:
         "You've reached today's limit for project analyses. It resets at midnight UTC.",
