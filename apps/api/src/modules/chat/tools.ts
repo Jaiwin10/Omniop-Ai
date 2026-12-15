@@ -205,6 +205,10 @@ function usd(nano: bigint, places: number): string {
   return `${whole}.${fraction.slice(0, places)}`;
 }
 
+/** Names of models for speech, live audio, embeddings or images rather than text answers. */
+const SPECIAL =
+  /(embed|tts|transcribe|realtime|audio|speech|whisper|image|imagen|banana|veo|lyria|live|robotics|diarize)/i;
+
 /** One price is USD 0 and the other is not: incomplete data rather than a real price. */
 function halfFree(fields: Record<string, ResolvedField>) {
   const zero = (name: string) => {
@@ -318,8 +322,14 @@ export function createCatalogTools(lookups: CatalogLookups) {
     const found = all ?? direct;
     if (!found) return { error: 'The catalogue could not be read just now.' };
     // Fine-tuned listings ("ft:…") are one customer's private copies, not models anyone can buy.
+    // Speech, live, embedding and image models are left out unless asked for: seen live, a
+    // WhatsApp bot was offered "Gemini 2.5 Flash TTS" as a current equivalent (KI-109).
+    const special = SPECIAL.test(a.query ?? '') || a.inputModality !== undefined;
     const priced = found.models.filter(
-      (m) => !m.modelKey.startsWith('ft:') && !(byPrice && halfFree(m.fields)),
+      (m) =>
+        !m.modelKey.startsWith('ft:') &&
+        !(byPrice && halfFree(m.fields)) &&
+        (special || !SPECIAL.test(m.modelKey)),
     );
     const models = (ranked ? closestFirst(priced, a.query ?? '') : priced).slice(0, wanted);
     const list = { ...found, models };

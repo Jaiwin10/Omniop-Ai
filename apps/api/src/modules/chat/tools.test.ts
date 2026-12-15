@@ -254,6 +254,18 @@ describe('catalogue tools for chat', () => {
       );
     });
 
+    it('leaves out speech, live and image models unless they are asked for (KI-109)', async () => {
+      const tts = { ...flash, modelKey: 'gemini-2.5-flash-tts' };
+      const live = { ...flash, modelKey: 'gemini-3.1-flash-live-preview' };
+      const { run } = tools({ list: { models: [tts, live, flash], total: 3, hidden: [] } });
+      const plain = parse(await run({ id: 'c1', name: 'search_models', args: { query: 'flash' } }));
+      expect(plain.models).toEqual([expect.objectContaining({ model: 'gemini-2.5-flash' })]);
+      const asked = parse(
+        await run({ id: 'c2', name: 'search_models', args: { query: 'flash tts' } }),
+      );
+      expect(asked.models).toHaveLength(3);
+    });
+
     it('leaves out fine-tuned listings, which nobody else can buy (KI-109)', async () => {
       const tuned = { ...flash, providerId: 'openai', modelKey: 'ft:gpt-4.1-mini-2025-04-14' };
       const { run } = tools({ list: { models: [tuned, flash], total: 2, hidden: [] } });
