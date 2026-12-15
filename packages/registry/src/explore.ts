@@ -67,7 +67,17 @@ function otherFilters(query: Query, today: string): SQL[] {
   const conditions: SQL[] = [];
   if (query.q) {
     const pattern = `%${escapeLike(query.q)}%`;
-    conditions.push(sql`(o.model_key ilike ${pattern} or o.display_name ilike ${pattern})`);
+    // Names also match without spaces, hyphens and slashes, so "Flash-Lite" finds a listing
+    // named "Flash Lite" and "llama v3p1 8b" finds "llama-v3p1-8b" (KI-109).
+    const squashed = query.q.toLowerCase().replace(/[^a-z0-9.]+/g, '');
+    const loose = `%${squashed}%`;
+    conditions.push(
+      squashed
+        ? sql`(o.model_key ilike ${pattern} or o.display_name ilike ${pattern}
+            or regexp_replace(lower(o.model_key), '[^a-z0-9.]+', '', 'g') like ${loose}
+            or regexp_replace(lower(o.display_name), '[^a-z0-9.]+', '', 'g') like ${loose})`
+        : sql`(o.model_key ilike ${pattern} or o.display_name ilike ${pattern})`,
+    );
   }
   if (query.provider) conditions.push(sql`o.provider_id = ${query.provider}`);
   if (query.inputModality) {

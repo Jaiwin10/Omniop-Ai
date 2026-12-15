@@ -202,6 +202,15 @@ describe.skipIf(!databaseUrl)('model explorer queries (requires a *_test DATABAS
     expect(search.total).toBe(search.models.length);
   });
 
+  it('matches names whatever their spaces, hyphens and slashes (KI-109)', async () => {
+    // Seen live: "Gemini 3.5 Flash-Lite" missed Google's own "Gemini 3.5 Flash Lite".
+    expect(keys((await explore({ q: 'Llama V3P1 8B' })).models)).toContain(
+      'accounts/fireworks/models/llama-v3p1-8b',
+    );
+    expect(keys((await explore({ q: 'deepseek v9-cheap' })).models)).toContain('deepseek-v9-cheap');
+    expect(keys((await explore({ q: '--' })).models).length).toBe(0);
+  });
+
   it('pages with a total', async () => {
     const page = await explore({ includeRetired: true, limit: 2, offset: 2 });
     expect(page.models).toHaveLength(2);
