@@ -731,8 +731,29 @@ export const en = {
           "Omniop couldn't draft examples just now. Write a few of your own, or try again later.",
       },
     },
+    steps: {
+      label: 'ProofLab steps',
+      of: (n: number, total: number) => `Step ${n} of ${total}`,
+      names: ['Key', 'Examples', 'Models', 'Results'],
+      status: {
+        keys: (n: number) => (n === 0 ? 'Add a key' : n === 1 ? '1 key' : `${n} keys`),
+        examples: (n: number) =>
+          n === 0 ? 'Not saved yet' : n === 1 ? '1 example' : `${n} examples`,
+        models: (ran: boolean) => (ran ? 'Run again any time' : 'Choose and run'),
+        results: (state: 'none' | 'running' | 'done') =>
+          state === 'none' ? 'No run yet' : state === 'running' ? 'Running…' : 'Ready',
+      },
+      locked: (previous: string) => `Finish "${previous}" first`,
+      modelsLede:
+        'Pick up to 4 models to compare. Models from your plan are listed first. Before anything runs, you see the most it could cost.',
+      back: 'Back',
+      next: 'Continue',
+      lastResults: 'See the last results',
+      again: 'Change models and run again',
+    },
     runs: {
       title: 'Run a test',
+      resultsTitle: 'Results',
       models: 'Models to test (up to 4)',
       addModel: 'Add another model to compare',
       addModelPlaceholder: 'Choose a model…',
