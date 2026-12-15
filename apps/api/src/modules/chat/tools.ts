@@ -1,6 +1,6 @@
 import type { ExploreQuery, ModelDetail, ModelList, ResolvedField } from '@omniop/contracts';
 import type { ToolCall, ToolSpec } from '@omniop/providers';
-import { ADMIN_SOURCE, CATALOG_SOURCES } from '@omniop/registry';
+import { ADMIN_SOURCE, BUDGET_CURRENCIES, CATALOG_SOURCES, type Rates } from '@omniop/registry';
 import { costNano, fromNano } from '@omniop/spend';
 import { z } from 'zod';
 
@@ -45,10 +45,11 @@ const SearchArgs = z.object({
   reasoning: z.boolean().optional(),
   openWeights: z.boolean().optional(),
   includeFree: z.boolean().optional(),
-  directOnly: z.boolean().optional(),
+  includeResellers: z.boolean().optional(),
   sort: z.enum(SORTS).optional(),
   descending: z.boolean().optional(),
   limit: z.number().int().min(1).optional(),
+  usage: z.lazy(() => Usage).optional(),
 });
 
 const ModelArgs = z.object({
@@ -57,11 +58,31 @@ const ModelArgs = z.object({
 });
 
 const volume = (max: number) => z.number().int().nonnegative().max(max);
-const CostArgs = ModelArgs.extend({
+const Usage = z.object({
   requestsPerMonth: volume(1_000_000_000),
   inputTokensPerRequest: volume(10_000_000),
   outputTokensPerRequest: volume(10_000_000),
+  currency: z.enum(BUDGET_CURRENCIES).optional(),
 });
+type UsageArgs = z.infer<typeof Usage>;
+const CostArgs = ModelArgs.extend(Usage.shape);
+
+/** The usage properties, shared by estimate_cost and search_models' usage. */
+const USAGE_PROPERTIES: Record<string, unknown> = {
+  requestsPerMonth: {
+    type: 'integer',
+    description:
+      'Model calls a month across everyone, for example 500 people × 40 documents each = 20000.',
+  },
+  inputTokensPerRequest: { type: 'integer', description: 'Tokens sent in one call.' },
+  outputTokensPerRequest: { type: 'integer', description: 'Tokens written back in one call.' },
+  currency: {
+    type: 'string',
+    enum: [...BUDGET_CURRENCIES],
+    description:
+      'Also give the monthly cost in this currency, at the official exchange rate Omniop stores (with its date and source). Never convert currencies yourself.',
+  },
+};
 
 export const CATALOG_TOOLS: ToolSpec[] = [
   {
@@ -80,10 +101,10 @@ export const CATALOG_TOOLS: ToolSpec[] = [
         toolCall: { type: 'boolean', description: 'Only models that can call tools.' },
         reasoning: { type: 'boolean', description: 'Only reasoning models.' },
         openWeights: { type: 'boolean', description: 'Only models with open weights.' },
-        directOnly: {
+        includeResellers: {
           type: 'boolean',
           description:
-            "Only listings sold by the company that made the model (e.g. Google's own Gemini, not a reseller's copy). Use it when someone wants a provider they can rely on.",
+            "Also show resellers' copies of models (other companies selling access to someone else's model, sometimes at unusual or promotional prices). Off by default: results come from the company that made each model, e.g. Google's own Gemini. Use it only when the person asks about resellers or other places to buy a model.",
         },
         includeFree: {
           type: 'boolean',
@@ -93,13 +114,20 @@ export const CATALOG_TOOLS: ToolSpec[] = [
         sort: { type: 'string', enum: [...SORTS] },
         descending: { type: 'boolean' },
         limit: { type: 'integer', description: `At most ${SEARCH_LIMIT}.` },
+        usage: {
+          type: 'object',
+          description:
+            "The person's usage, whenever they have given it: each model then comes back with its exact monthly cost (costForThisUsage), so no cost needs working out.",
+          properties: USAGE_PROPERTIES,
+          required: ['requestsPerMonth', 'inputTokensPerRequest', 'outputTokensPerRequest'],
+        },
       },
     },
   },
   {
     name: 'get_model',
     description:
-      'Every catalogue fact about one model (prices, limits, abilities, dates), each with its status and sources, and any open disputes between sources.',
+      'Every catalogue fact about one model (prices, limits, abilities, dates), each with its status and sources, and any open disputes between sources. Not needed for prices or a cost: search_models already gives the prices, and estimate_cost works out costs.',
     parameters: {
       type: 'object',
       properties: {
@@ -112,15 +140,13 @@ export const CATALOG_TOOLS: ToolSpec[] = [
   {
     name: 'estimate_cost',
     description:
-      "Work out exactly what one model's calls cost per request and per month from its catalogue prices. Use it for any cost figure instead of doing the arithmetic yourself.",
+      "Work out exactly what one model's calls cost per request and per month from its catalogue prices. Use it for any cost figure instead of doing the arithmetic yourself. Call it straight away with the provider and model ids from search_models: get_model is not needed first. To compare several models, call it once per model in the same round.",
     parameters: {
       type: 'object',
       properties: {
         provider: { type: 'string' },
         model: { type: 'string' },
-        requestsPerMonth: { type: 'integer' },
-        inputTokensPerRequest: { type: 'integer' },
-        outputTokensPerRequest: { type: 'integer' },
+        ...USAGE_PROPERTIES,
       },
       required: [
         'provider',
@@ -179,6 +205,42 @@ function usd(nano: bigint, places: number): string {
   return `${whole}.${fraction.slice(0, places)}`;
 }
 
+/** One price is USD 0 and the other is not: incomplete data rather than a real price. */
+function halfFree(fields: Record<string, ResolvedField>) {
+  const zero = (name: string) => {
+    const value = fields[name]?.value;
+    return value !== null && value !== undefined && Number(value) === 0;
+  };
+  return zero('input_price') !== zero('output_price');
+}
+
+/** How many listings a name search reads before putting the closest names first. */
+const RANK_POOL = 25;
+
+const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Exact name or id matches first, then names that start with the query, then the rest, each in
+ * the catalogue's order: "Gemini 2.5 Flash" before its voice and audio variants.
+ */
+export function closestFirst<T extends { modelKey: string; displayName: string }>(
+  models: T[],
+  query: string,
+): T[] {
+  const q = squash(query);
+  const rank = (m: T) => {
+    const key = m.modelKey.split('/').at(-1) ?? '';
+    const names = [squash(m.displayName), squash(m.modelKey), squash(key)];
+    if (names.includes(q)) return 0;
+    if (names.some((n) => n.startsWith(q))) return 1;
+    return 2;
+  };
+  return models
+    .map((m, i) => ({ m, i, r: rank(m) }))
+    .sort((x, y) => x.r - y.r || x.i - y.i)
+    .map(({ m }) => m);
+}
+
 const NOT_FOUND = {
   error:
     'That model is not in the catalogue. Use search_models to find the exact provider and model ids.',
@@ -187,7 +249,28 @@ const NOT_FOUND = {
 export type CatalogLookups = {
   explore: (query: ExploreQuery) => Promise<ModelList>;
   detail: (provider: string, model: string) => Promise<ModelDetail | null>;
+  /** The newest stored official exchange rates (absent or null: none known). */
+  rates?: () => Promise<Rates | null>;
 };
+
+/**
+ * A USD amount in another currency at a stored official rate, rounded up to 2 decimals, with the
+ * rate and its date in words; null when the rate is unknown, so nothing is guessed (KI-109).
+ */
+export function inCurrency(usdAmount: string, currency: string, rates: Rates | null) {
+  const usd = Number(rates?.perEur.USD);
+  const local = Number(rates?.perEur[currency]);
+  if (!rates || !(usd > 0) || !(local > 0)) return null;
+  const perUsd = local / usd;
+  return {
+    currency,
+    // Rounded up to the cent, after dropping floating-point noise (8.05 × 90 is 724.5000000001).
+    perMonth: (Math.ceil(Number((Number(usdAmount) * perUsd * 100).toFixed(6))) / 100).toFixed(2),
+    rate: `1 USD = ${perUsd.toFixed(4)} ${currency}`,
+    rateDate: rates.date,
+    source: rates.source,
+  };
+}
 
 /** Runs one tool call and returns its result as JSON text, never throwing. */
 export function createCatalogTools(lookups: CatalogLookups) {
@@ -195,25 +278,71 @@ export function createCatalogTools(lookups: CatalogLookups) {
     const args = SearchArgs.safeParse(raw);
     if (!args.success) return { error: 'Those search arguments are not valid.' };
     const a = args.data;
-    const list = await lookups.explore({
-      ...(a.query ? { q: a.query } : {}),
-      ...(a.provider ? { provider: a.provider } : {}),
-      ...(a.maxInputPrice === undefined ? {} : { maxInputPrice: a.maxInputPrice }),
-      ...(a.maxOutputPrice === undefined ? {} : { maxOutputPrice: a.maxOutputPrice }),
-      ...(a.minContext === undefined ? {} : { minContext: a.minContext }),
-      ...(a.inputModality ? { inputModality: a.inputModality } : {}),
-      ...(a.toolCall === undefined ? {} : { toolCall: a.toolCall }),
-      ...(a.reasoning === undefined ? {} : { reasoning: a.reasoning }),
-      ...(a.openWeights === undefined ? {} : { openWeights: a.openWeights }),
-      ...(a.includeFree ? {} : { excludeFree: true }),
-      ...(a.directOnly ? { directOnly: true } : {}),
-      sort: a.sort ?? 'name',
-      dir: a.descending ? 'desc' : 'asc',
-      limit: Math.min(a.limit ?? 8, SEARCH_LIMIT),
-      offset: 0,
-    });
+    const ranked = Boolean(a.query) && !a.sort;
+    const rates = a.usage ? await ratesFor(a.usage) : null;
+    // Sorting by price, a listing with one price of USD 0 and the other not is incomplete data
+    // (old or embedding-only listings), not a bargain: it is left out unless free ones are asked
+    // for (KI-109: "cheap" came back as Perplexity listings with USD 0 input).
+    const byPrice = !a.includeFree && (a.sort === 'input_price' || a.sort === 'output_price');
+    const wanted = Math.min(a.limit ?? 8, SEARCH_LIMIT);
+    const explore = (directOnly: boolean, includeRetired = false) =>
+      lookups.explore({
+        ...(a.query ? { q: a.query } : {}),
+        ...(a.provider ? { provider: a.provider } : {}),
+        ...(a.maxInputPrice === undefined ? {} : { maxInputPrice: a.maxInputPrice }),
+        ...(a.maxOutputPrice === undefined ? {} : { maxOutputPrice: a.maxOutputPrice }),
+        ...(a.minContext === undefined ? {} : { minContext: a.minContext }),
+        ...(a.inputModality ? { inputModality: a.inputModality } : {}),
+        ...(a.toolCall === undefined ? {} : { toolCall: a.toolCall }),
+        ...(a.reasoning === undefined ? {} : { reasoning: a.reasoning }),
+        ...(a.openWeights === undefined ? {} : { openWeights: a.openWeights }),
+        ...(a.includeFree ? {} : { excludeFree: true }),
+        ...(directOnly ? { directOnly: true } : {}),
+        ...(includeRetired ? { includeRetired: true } : {}),
+        sort: a.sort ?? 'name',
+        dir: a.descending ? 'desc' : 'asc',
+        // A name search reads more, so the closest names can come first (KI-109).
+        limit: ranked || byPrice ? RANK_POOL : wanted,
+        offset: 0,
+      });
+    // The maker's own listing first (KI-109): resellers' copies, often at odd or promotional
+    // prices, appear only when asked for or when the maker does not sell the model itself.
+    const direct = a.includeResellers ? null : await explore(true);
+    // When the maker sells nothing current under that name, a retired listing of the maker's
+    // comes before resellers' copies: the answer is "the maker retired it", not a reseller's
+    // price for a model its maker no longer supports (KI-109: DeepSeek V4 Flash).
+    const makerRetired =
+      direct && direct.total === 0 && a.query ? (await explore(true, true)).models : [];
+    const all =
+      (direct && direct.total > 0) || makerRetired.length > 0 ? null : await explore(false);
+    const found = all ?? direct;
+    if (!found) return { error: 'The catalogue could not be read just now.' };
+    // Fine-tuned listings ("ft:…") are one customer's private copies, not models anyone can buy.
+    const priced = found.models.filter(
+      (m) => !m.modelKey.startsWith('ft:') && !(byPrice && halfFree(m.fields)),
+    );
+    const models = (ranked ? closestFirst(priced, a.query ?? '') : priced).slice(0, wanted);
+    const list = { ...found, models };
+    // A name search also says which matching models are retired, so "that model was retired" can
+    // be the answer instead of a guess (KI-109: Gemini 2.5 Flash retired on 1 Dec 2026).
+    const current = new Set(found.models.map((m) => `${m.providerId}/${m.modelKey}`));
+    const retired = !a.query
+      ? []
+      : makerRetired.length > 0
+        ? makerRetired
+        : (await explore(direct !== null && all === null, true)).models.filter(
+            (m) => !current.has(`${m.providerId}/${m.modelKey}`),
+          );
+    const sellers = a.includeResellers
+      ? 'Makers and resellers.'
+      : makerRetired.length > 0
+        ? "The company that made this model has retired it (see retiredOrDeprecatedLeftOut). Say so, and look up the same company's current models (search with its provider id) to suggest instead. Resellers may still sell copies: mention them only if the person asks."
+        : all
+          ? 'No listing from the company that made these models matched, so these are resellers: say so when you name them.'
+          : "Each listing is from the company that made the model. Resellers' copies were left out; search with includeResellers: true only if the person asks for them.";
     return {
       prices: PRICES,
+      sellers,
       matching: list.total,
       shown: list.models.length,
       ...(list.hidden.length
@@ -225,6 +354,21 @@ export function createCatalogTools(lookups: CatalogLookups) {
             })),
           }
         : {}),
+      ...(retired.length
+        ? {
+            retiredOrDeprecatedLeftOut: {
+              models: closestFirst(retired, a.query ?? '')
+                .slice(0, 5)
+                .map((m) => ({
+                  provider: m.providerId,
+                  model: m.modelKey,
+                  name: m.displayName,
+                  facts: factsOf(m.fields, ['retirement_date', 'status']),
+                })),
+              note: "These matching models are retired or deprecated, so they were left out. If the person asked about one of them, say so plainly with the date, and suggest the same company's current model instead.",
+            },
+          }
+        : {}),
       ...(list.freeHidden
         ? {
             freeListingsLeftOut: {
@@ -233,12 +377,21 @@ export function createCatalogTools(lookups: CatalogLookups) {
             },
           }
         : {}),
-      models: list.models.map((m) => ({
-        provider: m.providerId,
-        model: m.modelKey,
-        name: m.displayName,
-        facts: factsOf(m.fields, SEARCH_FIELDS),
-      })),
+      ...(a.usage
+        ? {
+            costNote:
+              'costForThisUsage is exact for the usage given: model calls only, at list prices, rounded up; no caching discounts, taxes, hosting or other services. Quote it as it is.',
+          }
+        : {}),
+      models: await Promise.all(
+        list.models.map(async (m) => ({
+          provider: m.providerId,
+          model: m.modelKey,
+          name: m.displayName,
+          facts: factsOf(m.fields, SEARCH_FIELDS),
+          ...(a.usage ? { costForThisUsage: await costFor(m.fields, a.usage, rates) } : {}),
+        })),
+      ),
     };
   }
 
@@ -257,6 +410,42 @@ export function createCatalogTools(lookups: CatalogLookups) {
     };
   }
 
+  /** The official rates, read only when a cost in another currency is asked for. */
+  async function ratesFor(usage: UsageArgs) {
+    return usage.currency && usage.currency !== 'USD' ? ((await lookups.rates?.()) ?? null) : null;
+  }
+
+  /** One model's cost for the person's usage, from its catalogue prices: never estimated. */
+  async function costFor(
+    fields: Record<string, ResolvedField>,
+    a: UsageArgs,
+    rates: Rates | null,
+  ): Promise<{ error: string } | Record<string, unknown>> {
+    const input = usablePrice(fields, 'input_price');
+    if (input.error !== undefined) return { error: input.error };
+    const output = usablePrice(fields, 'output_price');
+    if (output.error !== undefined) return { error: output.error };
+    const price = { inputPerM: input.value, outputPerM: output.value };
+    const usage = (n: number) => ({
+      inputTokens: a.inputTokensPerRequest * n,
+      outputTokens: a.outputTokensPerRequest * n,
+      cachedInputTokens: 0,
+    });
+    const perMonthUsd = usd(costNano(price, usage(a.requestsPerMonth)), 2);
+    const converted =
+      a.currency && a.currency !== 'USD'
+        ? (inCurrency(perMonthUsd, a.currency, rates) ?? {
+            currency: a.currency,
+            error: `No official ${a.currency} exchange rate is stored yet, so give the cost in USD only and say so.`,
+          })
+        : null;
+    return {
+      perRequestUsd: usd(costNano(price, usage(1)), 6),
+      perMonthUsd,
+      ...(converted ? { inOtherCurrency: converted } : {}),
+    };
+  }
+
   async function cost(raw: unknown) {
     const args = CostArgs.safeParse(raw);
     if (!args.success) {
@@ -268,21 +457,12 @@ export function createCatalogTools(lookups: CatalogLookups) {
     const found = await lookups.detail(a.provider, a.model);
     if (!found) return NOT_FOUND;
     const { fields } = found.model;
-    const input = usablePrice(fields, 'input_price');
-    if (input.error !== undefined) return { error: input.error };
-    const output = usablePrice(fields, 'output_price');
-    if (output.error !== undefined) return { error: output.error };
-    const price = { inputPerM: input.value, outputPerM: output.value };
-    const usage = (n: number) => ({
-      inputTokens: a.inputTokensPerRequest * n,
-      outputTokens: a.outputTokensPerRequest * n,
-      cachedInputTokens: 0,
-    });
+    const priced = await costFor(fields, a, await ratesFor(a));
+    if ('error' in priced) return priced;
     return {
       provider: found.model.providerId,
       model: found.model.modelKey,
-      perRequestUsd: usd(costNano(price, usage(1)), 6),
-      perMonthUsd: usd(costNano(price, usage(a.requestsPerMonth)), 2),
+      ...priced,
       pricesUsed: factsOf(fields, ['input_price', 'output_price']),
       note: 'Model calls only, at list prices, rounded up; no caching discounts, taxes, hosting or other services.',
     };

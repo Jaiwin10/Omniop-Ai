@@ -5,7 +5,7 @@ import { createFakeProvider, type GenerateRequest, type ModelProvider } from '@o
 import { applyRun, CATALOG_SOURCES } from '@omniop/registry';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ADMIN, createHarness, WEB_ORIGIN } from '../../testing/harness';
-import { FINAL_ROUND_NOTE } from './stream';
+import { FINAL_ROUND_NOTE, FINISHING_ROUND_NOTE } from './stream';
 
 const databaseUrl = process.env.DATABASE_URL;
 const MODEL = { provider: 'google', model: 'test-chat-model' };
@@ -211,9 +211,12 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
 
   it('an empty reply is not shown as an answer: it fails and can be tried again', async () => {
     const provider = createFakeProvider({ delayMs: 0, script: { deltas: [' '], finish: 'stop' } });
+    const stream = vi.spyOn(provider, 'stream');
     const { h, create, say, detail } = await chat({ provider });
     const conversation = await create('x');
     const events = parseSse((await say(conversation.id, 'x')).payload);
+    // Tried once more before it fails (KI-109).
+    expect(stream).toHaveBeenCalledTimes(2);
     expect(events.at(-1)).toMatchObject({ event: 'error', data: { code: 'provider_failed' } });
     const saved = await detail(conversation.id);
     expect(saved.messages.at(-1)).toMatchObject({ status: 'failed', errorCode: 'provider_failed' });
@@ -452,7 +455,7 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
       await h.app.close();
     });
 
-    it('after two lookup rounds the model must answer without tools', async () => {
+    it('after two lookup rounds and a cost-only round, the model must answer without tools', async () => {
       const requests: GenerateRequest[] = [];
       const provider = createFakeProvider({
         delayMs: 0,
@@ -464,19 +467,57 @@ describe.skipIf(!databaseUrl)('chat API (requires a *_test DATABASE_URL)', () =>
       const { h, create, say } = await chat({ provider });
       const conversation = await create();
       const events = parseSse((await say(conversation.id, 'Cheapest?')).payload);
-      expect(requests.map((r) => (r.tools ? 'tools' : 'answer'))).toEqual([
-        'tools',
-        'tools',
+      // Two lookup rounds, then a round that may only work out costs (KI-109), then the answer.
+      expect(requests.map((r) => r.tools?.map((t) => t.name).join(',') ?? 'answer')).toEqual([
+        'search_models,get_model,estimate_cost',
+        'search_models,get_model,estimate_cost',
+        'estimate_cost',
         'answer',
       ]);
+      expect(requests[2]?.system).toContain(FINISHING_ROUND_NOTE);
       // The last round is told plainly to answer now: without it Gemini kept asking for lookups
       // it could no longer make and wrote nothing (KI-105).
       expect(requests[0]?.system).not.toContain(FINAL_ROUND_NOTE);
-      expect(requests[2]?.system).toContain(FINAL_ROUND_NOTE);
+      expect(requests[3]?.system).toContain(FINAL_ROUND_NOTE);
       expect(events.at(-1)).toMatchObject({
         event: 'done',
         data: { message: { status: 'complete' } },
       });
+      await h.app.close();
+    });
+
+    it('a reply still blank after its lookups is tried once more with the facts as text (KI-109)', async () => {
+      // Seen live: a cost question used its lookups, then Gemini answered with no words.
+      const requests: GenerateRequest[] = [];
+      const provider = createFakeProvider({
+        delayMs: 0,
+        script: (request) => {
+          requests.push(request);
+          if (request.tools) return { deltas: [], toolCalls: [lookup] };
+          const facts = request.turns.at(-1)?.text.includes('<looked-up-facts>');
+          return { deltas: facts ? ['It costs USD 4 a month.'] : [''], finish: 'stop' };
+        },
+      });
+      const { h, create, say, detail } = await chat({ provider });
+      const conversation = await create();
+      const events = parseSse((await say(conversation.id, 'What would it cost?')).payload);
+      expect(requests.map((r) => (r.tools ? 'tools' : 'answer'))).toEqual([
+        'tools',
+        'tools',
+        'tools',
+        'answer',
+        'answer',
+      ]);
+      const retry = requests.at(-1);
+      // The retry carries no lookups it could ask to repeat: just the question and the results.
+      expect(retry?.turns.some((t) => t.toolCalls || t.toolResults)).toBe(false);
+      expect(retry?.turns.at(-1)?.text).toMatch(/^What would it cost\?\n\n/);
+      expect(retry?.system).toContain(FINAL_ROUND_NOTE);
+      expect(events.at(-1)).toMatchObject({
+        event: 'done',
+        data: { message: { status: 'complete', content: 'It costs USD 4 a month.' } },
+      });
+      expect((await detail(conversation.id)).messages.at(-1)).toMatchObject({ status: 'complete' });
       await h.app.close();
     });
 
