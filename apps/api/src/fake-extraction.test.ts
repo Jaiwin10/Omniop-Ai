@@ -23,8 +23,16 @@ describe('fakeExtraction (development and tests only)', () => {
   });
 
   it('still answers for a description with no recognisable parts', () => {
-    expect(parseBrief(fakeExtraction('<description>\nhello\n</description>'), 'hello').ok).toBe(
+    const text = 'An internal tool for our team';
+    expect(parseBrief(fakeExtraction(`<description>\n${text}\n</description>`), text).ok).toBe(
       true,
     );
+  });
+
+  it('says a bare greeting is not a project, as the real model does', () => {
+    for (const text of ['hello', 'Hey!', "what's up", 'thanks']) {
+      const result = parseBrief(fakeExtraction(`<description>\n${text}\n</description>`), text);
+      expect(result).toMatchObject({ ok: false, notAProject: true });
+    }
   });
 });
