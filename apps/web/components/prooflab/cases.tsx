@@ -41,9 +41,13 @@ function toExpected(d: Draft): Expectation {
 export function CasesEditor({
   projectId,
   onSaved,
+  onLoad,
 }: {
   projectId: string;
+  /** Called when the person saves examples. */
   onSaved: (set: TaskSet) => void;
+  /** Called once the saved examples (or none) have loaded. */
+  onLoad?: (set: TaskSet | null) => void;
 }) {
   const t = en.prooflab.cases;
   const [loaded, setLoaded] = useState(false);
@@ -84,12 +88,12 @@ export function CasesEditor({
           setMaxTokens(String(set.maxOutputTokens));
           setDrafts(set.cases.map((c) => toDraft(c.expected, c.input)));
           setHasSaved(true);
-          onSaved(set);
         }
+        onLoad?.(result.ok ? result.data.taskSet : null);
         setLoaded(true);
       },
     );
-  }, [projectId, onSaved]);
+  }, [projectId, onLoad]);
 
   const update = (i: number, patch: Partial<Draft>) =>
     setDrafts((current) => current.map((d, j) => (j === i ? { ...d, ...patch } : d)));

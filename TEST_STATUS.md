@@ -2,6 +2,14 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab as four guided steps (2026-12-15, branch `feat/prooflab-steps`, KI-111)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 575 passed, 4 skipped; typecheck clean. New `section.test.tsx` (4): a new person starts on Key with later steps locked; saving the first key moves on to Examples and focus follows; key and examples saved opens on Models; a past run opens on Results, and "Change models and run again" returns to Models with that run's models ticked |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76; the project test now walks the steps (Step 1 → 2 after the first key, → 3 after saving examples, → 4 after Run test) and passes the accessibility scan |
+| By hand | Hiring-tool project in the browser pane, stand-in AI | Opens on Results with the verdict; earlier steps reachable from the bar; Run test jumps to Results; on a 375-pixel phone the bar and steps fit with no sideways scroll |
+| Not run | Live site | Checked after #20 and this are merged and deployed |
+
 ## ProofLab made easier to start and read (2026-12-15, branch `feat/prooflab-easier`, ADR-065, KI-110)
 | Check | How | Result |
 |---|---|---|

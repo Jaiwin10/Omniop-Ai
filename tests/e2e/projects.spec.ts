@@ -119,24 +119,32 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   ).toEqual([]);
   // ProofLab: a key (checked and hidden), private examples, a run on a model with a key, measured
   // results. The fake provider replies "Fake reply to: <example>".
+  // It runs as four steps; saving a key, saving examples and starting a run each move on.
   const lab = page.getByRole('region', { name: 'Test on your own examples' });
-  for (const provider of ['anthropic', 'openai', 'google']) {
+  const steps = lab.getByRole('navigation', { name: 'ProofLab steps' });
+  await expect(lab.getByText('Step 1 of 4')).toBeVisible();
+  for (const [i, provider] of ['anthropic', 'openai', 'google'].entries()) {
+    // The first key moves on to examples; go back to the key step for the others.
+    if (i > 0) await steps.getByRole('button', { name: /^Key/ }).click();
     await lab.getByLabel('Provider', { exact: true }).selectOption(provider);
     await lab.getByLabel('API key', { exact: true }).fill('sk-e2e-never-shown-123456');
     await lab.getByRole('button', { name: 'Check and save key' }).click();
-    await expect(lab.getByText('Key saved.')).toBeVisible();
+    if (i === 0) await expect(lab.getByText('Step 2 of 4')).toBeVisible();
+    else await expect(lab.getByText('Key saved.')).toBeVisible();
   }
   await expect(lab.getByText('sk-e2e-never-shown-123456')).toHaveCount(0);
+  await lab.getByRole('button', { name: 'Continue' }).click();
   await lab.getByLabel('Example 1').fill('Capital of France?');
   await lab.getByLabel('How to check the answer 1').selectOption('contains');
   await lab.getByLabel('Must include (separate with commas) 1').fill('France');
   await lab.getByRole('button', { name: 'Save examples' }).click();
-  await expect(lab.getByText('Examples saved.')).toBeVisible();
+  await expect(lab.getByText('Step 3 of 4')).toBeVisible();
   // The options here use a model Omniop cannot run yet, so compare against one that it can.
   const another = lab.getByLabel('Add another model to compare');
   const firstModel = await another.locator('option').nth(1).getAttribute('value');
   await another.selectOption(firstModel ?? '');
   await lab.getByRole('button', { name: 'Run test' }).click();
+  await expect(lab.getByText('Step 4 of 4')).toBeVisible();
   const summary = lab.getByRole('table', { name: 'Results by model' });
   await expect(summary.getByText('1 of 1')).toBeVisible();
   await expect(lab.getByText('Finished.')).toBeVisible();

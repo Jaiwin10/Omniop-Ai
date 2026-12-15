@@ -26,10 +26,16 @@ export function RunPanel({
   projectId,
   candidates,
   keyProviders,
+  part = 'all',
+  onRun,
 }: {
   projectId: string;
   candidates: Candidate[];
   keyProviders: string[];
+  /** Which part to show: choosing and starting a run, its results, or both. */
+  part?: 'setup' | 'results' | 'all';
+  /** Called with the latest run (or null once there is none), and whether the person just started it. */
+  onRun?: (run: ProofRun | null, started: boolean) => void;
 }) {
   const t = en.prooflab.runs;
   const base = `/v1/projects/${projectId}/prooflab/runs`;
@@ -45,7 +51,9 @@ export function RunPanel({
   const load = useCallback(
     async (runId: string) => {
       const result = await apiRequest(`${base}/${runId}`, {}, ProofRunSchema);
-      if (result.ok) setRun(result.data);
+      if (!result.ok) return null;
+      setRun(result.data);
+      return result.data;
     },
     [base],
   );
@@ -59,9 +67,31 @@ export function RunPanel({
   useEffect(() => {
     void apiRequest<{ runs: { id: string }[] }>(base).then((result) => {
       const latest = result.ok ? result.data.runs[0] : undefined;
-      if (latest) void load(latest.id);
+      if (!latest) {
+        onRun?.(null, false);
+        return;
+      }
+      void load(latest.id).then((last) => {
+        if (!last) return;
+        // Running again starts from the models the last run compared.
+        const models = last.models.map(({ providerId, modelKey, displayName }) => ({
+          providerId,
+          modelKey,
+          displayName,
+        }));
+        setAdded((current) => (current.length > 0 ? current : models));
+        setSelected((current) => (current.length > 0 ? current : models.map(id).slice(0, 4)));
+      });
     });
-  }, [base, load]);
+  }, [base, load, onRun]);
+
+  // Tell the steps about the run as it changes; "started" only right after Run test.
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (!run) return;
+    onRun?.(run, started);
+    if (started) setStarted(false);
+  }, [run, started, onRun]);
 
   // While a run is going, check on it every second.
   useEffect(() => {
@@ -73,7 +103,7 @@ export function RunPanel({
   async function start(confirm: boolean) {
     setStatus('');
     const models = shown
-      .filter((c) => selected.includes(id(c)))
+      .filter((c) => selected.includes(id(c)) && keyProviders.includes(c.providerId))
       .map(({ providerId, modelKey }) => ({ providerId, modelKey }));
     const result = await apiRequest(
       `${base}`,
@@ -82,6 +112,7 @@ export function RunPanel({
     );
     if (result.ok) {
       setPlan(null);
+      setStarted(true);
       setRun(result.data);
       return;
     }
@@ -120,146 +151,169 @@ export function RunPanel({
   const running = run !== null && run.finishedAt === null;
   const done = run ? run.results.filter((r) => r.status !== 'pending').length : 0;
 
+  const setup = part !== 'results';
+  const results = part !== 'setup';
   return (
     <div className="space-y-4">
-      <h3 className="font-medium">{t.title}</h3>
-      <fieldset className="space-y-1">
-        <legend className="text-sm">{t.models}</legend>
-        {shown.map((c) => {
-          const runnable = RUNNABLE.has(c.providerId);
-          const hasKey = keyProviders.includes(c.providerId);
-          const disabled =
-            !runnable || !hasKey || (!selected.includes(id(c)) && selected.length >= 4);
-          const note = !runnable
-            ? t.noAdapter
-            : !hasKey
-              ? t.needsKey(en.prooflab.keys.providers[c.providerId] ?? c.providerId)
-              : '';
-          return (
-            <label key={id(c)} className="flex min-h-11 items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                className="size-5"
-                disabled={disabled}
-                checked={selected.includes(id(c))}
-                onChange={(e) =>
-                  setSelected((current) =>
-                    e.target.checked ? [...current, id(c)] : current.filter((x) => x !== id(c)),
-                  )
-                }
-              />
-              <span>
-                {c.displayName} <span className="text-muted">· {c.providerId}</span>
-                {note ? <span className="block text-muted">{note}</span> : null}
-              </span>
+      {setup ? (
+        <>
+          <h3 className="font-medium">{t.title}</h3>
+          <fieldset className="space-y-1">
+            <legend className="text-sm">{t.models}</legend>
+            {shown.map((c) => {
+              const runnable = RUNNABLE.has(c.providerId);
+              const hasKey = keyProviders.includes(c.providerId);
+              const disabled =
+                !runnable || !hasKey || (!selected.includes(id(c)) && selected.length >= 4);
+              const note = !runnable
+                ? t.noAdapter
+                : !hasKey
+                  ? t.needsKey(en.prooflab.keys.providers[c.providerId] ?? c.providerId)
+                  : '';
+              return (
+                <label key={id(c)} className="flex min-h-11 items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-5"
+                    disabled={disabled}
+                    checked={selected.includes(id(c))}
+                    onChange={(e) =>
+                      setSelected((current) =>
+                        e.target.checked ? [...current, id(c)] : current.filter((x) => x !== id(c)),
+                      )
+                    }
+                  />
+                  <span>
+                    {c.displayName} <span className="text-muted">· {c.providerId}</span>
+                    {note ? <span className="block text-muted">{note}</span> : null}
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+          <div className="max-w-md">
+            <label htmlFor="prooflab-add-model" className="block text-sm">
+              {t.addModel}
             </label>
-          );
-        })}
-      </fieldset>
-      <div className="max-w-md">
-        <label htmlFor="prooflab-add-model" className="block text-sm">
-          {t.addModel}
-        </label>
-        <select
-          id="prooflab-add-model"
-          value=""
-          onChange={(e) => {
-            const pick = runnable.find((c) => id(c) === e.target.value);
-            if (!pick) return;
-            setAdded((current) => [...current.filter((c) => id(c) !== id(pick)), pick]);
-            setSelected((current) =>
-              current.includes(id(pick)) || current.length >= 4 ? current : [...current, id(pick)],
-            );
-          }}
-          className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
-        >
-          <option value="">{t.addModelPlaceholder}</option>
-          {keyProviders.map((provider) => {
-            const choices = runnable.filter(
-              (c) => c.providerId === provider && !shown.some((s) => id(s) === id(c)),
-            );
-            if (choices.length === 0) return null;
-            return (
-              <optgroup key={provider} label={en.prooflab.keys.providers[provider] ?? provider}>
-                {choices.map((c) => (
-                  <option key={id(c)} value={id(c)}>
-                    {c.displayName}
-                  </option>
-                ))}
-              </optgroup>
-            );
-          })}
-        </select>
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="prooflab-limit" className="block text-sm">
-            {t.spendLimit}
-          </label>
-          <input
-            id="prooflab-limit"
-            inputMode="decimal"
-            value={limit}
-            onChange={(e) => setLimit(e.target.value)}
-            className="block min-h-11 w-32 rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
-          />
-        </div>
-        <button
-          type="button"
-          disabled={running || selected.length === 0}
-          onClick={() => void start(false)}
-          className={`${button} bg-accent text-on-accent`}
-        >
-          {t.start}
-        </button>
-        {running ? (
-          <button
-            type="button"
-            disabled={run?.status === 'cancelled'}
-            onClick={() => void cancel()}
-            className={`${button} border border-line-strong`}
-          >
-            {t.cancel}
-          </button>
-        ) : null}
-      </div>
-      {plan ? (
-        <div
-          role="alertdialog"
-          aria-labelledby="prooflab-confirm"
-          className="space-y-3 rounded-xl border border-line-strong p-4"
-        >
-          <p id="prooflab-confirm">
-            {t.confirmText(count.format(plan.calls), formatUsd(plan.worstCaseUsd))}
-          </p>
-          <div className="flex flex-wrap gap-3">
+            <select
+              id="prooflab-add-model"
+              value=""
+              onChange={(e) => {
+                const pick = runnable.find((c) => id(c) === e.target.value);
+                if (!pick) return;
+                setAdded((current) => [...current.filter((c) => id(c) !== id(pick)), pick]);
+                setSelected((current) =>
+                  current.includes(id(pick)) || current.length >= 4
+                    ? current
+                    : [...current, id(pick)],
+                );
+              }}
+              className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+            >
+              <option value="">{t.addModelPlaceholder}</option>
+              {keyProviders.map((provider) => {
+                const choices = runnable.filter(
+                  (c) => c.providerId === provider && !shown.some((s) => id(s) === id(c)),
+                );
+                if (choices.length === 0) return null;
+                return (
+                  <optgroup key={provider} label={en.prooflab.keys.providers[provider] ?? provider}>
+                    {choices.map((c) => (
+                      <option key={id(c)} value={id(c)}>
+                        {c.displayName}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="prooflab-limit" className="block text-sm">
+                {t.spendLimit}
+              </label>
+              <input
+                id="prooflab-limit"
+                inputMode="decimal"
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+                className="block min-h-11 w-32 rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+              />
+            </div>
             <button
               type="button"
-              onClick={() => void start(true)}
+              disabled={running || selected.length === 0}
+              onClick={() => void start(false)}
               className={`${button} bg-accent text-on-accent`}
             >
-              {t.confirm}
+              {t.start}
             </button>
+            {running ? (
+              <button
+                type="button"
+                disabled={run?.status === 'cancelled'}
+                onClick={() => void cancel()}
+                className={`${button} border border-line-strong`}
+              >
+                {t.cancel}
+              </button>
+            ) : null}
+          </div>
+          {plan ? (
+            <div
+              role="alertdialog"
+              aria-labelledby="prooflab-confirm"
+              className="space-y-3 rounded-xl border border-line-strong p-4"
+            >
+              <p id="prooflab-confirm">
+                {t.confirmText(count.format(plan.calls), formatUsd(plan.worstCaseUsd))}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => void start(true)}
+                  className={`${button} bg-accent text-on-accent`}
+                >
+                  {t.confirm}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlan(null)}
+                  className={`${button} border border-line-strong`}
+                >
+                  {t.notNow}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {results ? (
+        <>
+          {part === 'results' ? <h3 className="font-medium">{t.resultsTitle}</h3> : null}
+          <p role="status" className="text-sm">
+            {status}
+            {running && run
+              ? run.status === 'cancelled'
+                ? t.stopping
+                : t.progress(done, run.results.length)
+              : null}
+            {run && !running ? `${t.ended[run.status] ?? ''} ${run.stopReason ?? ''}` : null}
+          </p>
+          {part === 'results' && running ? (
             <button
               type="button"
-              onClick={() => setPlan(null)}
+              disabled={run?.status === 'cancelled'}
+              onClick={() => void cancel()}
               className={`${button} border border-line-strong`}
             >
-              {t.notNow}
+              {t.cancel}
             </button>
-          </div>
-        </div>
+          ) : null}
+          {run ? <Results run={run} onReview={review} /> : null}
+        </>
       ) : null}
-      <p role="status" className="text-sm">
-        {status}
-        {running && run
-          ? run.status === 'cancelled'
-            ? t.stopping
-            : t.progress(done, run.results.length)
-          : null}
-        {run && !running ? `${t.ended[run.status] ?? ''} ${run.stopReason ?? ''}` : null}
-      </p>
-      {run ? <Results run={run} onReview={review} /> : null}
     </div>
   );
 }

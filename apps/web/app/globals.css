@@ -229,10 +229,19 @@
     translate: -50% 0;
   }
 
+  /* ProofLab's step rail fills as the person moves through the steps. */
+  .prooflab-rail {
+    transition: width var(--o-duration-base) var(--o-ease-out);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .reply-mark[data-live] .reply-lens,
     .chat-rise {
       animation: none;
+    }
+
+    .prooflab-rail {
+      transition: none;
     }
 
     .chat-card:hover,
