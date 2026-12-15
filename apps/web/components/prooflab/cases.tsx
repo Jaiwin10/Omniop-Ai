@@ -2,7 +2,7 @@
 
 import { type Expectation, TaskSet } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 
 type Kind = Expectation['kind'];
@@ -51,6 +51,29 @@ export function CasesEditor({
   const [maxTokens, setMaxTokens] = useState('512');
   const [drafts, setDrafts] = useState<Draft[]>([blank()]);
   const [status, setStatus] = useState('');
+  const [drafting, setDrafting] = useState(false);
+  const [hasSaved, setHasSaved] = useState(false);
+  const empty = !hasSaved && drafts.every((d) => d.input.trim() === '');
+
+  // Omniop's own AI drafts examples from the brief; the person corrects them and saves.
+  async function draftFromProject() {
+    setDrafting(true);
+    setStatus(t.draft.working);
+    const result = await apiRequest<{ taskSet: TaskSet }>(
+      `/v1/projects/${projectId}/prooflab/set/draft`,
+      { method: 'POST', json: {} },
+    );
+    setDrafting(false);
+    if (!result.ok) {
+      setStatus(serverMessage(result) ?? t.draft.failed);
+      return;
+    }
+    const set = result.data.taskSet;
+    setInstructions(set.instructions);
+    setMaxTokens(String(set.maxOutputTokens));
+    setDrafts(set.cases.map((c) => toDraft(c.expected, c.input)));
+    setStatus(t.draft.done);
+  }
 
   useEffect(() => {
     void apiRequest<{ taskSet: TaskSet | null }>(`/v1/projects/${projectId}/prooflab/set`).then(
@@ -60,6 +83,7 @@ export function CasesEditor({
           setInstructions(set.instructions);
           setMaxTokens(String(set.maxOutputTokens));
           setDrafts(set.cases.map((c) => toDraft(c.expected, c.input)));
+          setHasSaved(true);
           onSaved(set);
         }
         setLoaded(true);
@@ -90,7 +114,10 @@ export function CasesEditor({
       json: parsed.data,
     });
     setStatus(result.ok ? t.saved : t.invalid);
-    if (result.ok) onSaved(parsed.data);
+    if (result.ok) {
+      setHasSaved(true);
+      onSaved(parsed.data);
+    }
   }
 
   if (!loaded) return null;
@@ -104,6 +131,19 @@ export function CasesEditor({
     >
       <h3 className="font-medium">{t.title}</h3>
       <p className="text-muted text-sm">{t.lede}</p>
+      {empty ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-4">
+          <p className="flex-1 text-sm">{t.draft.lede}</p>
+          <button
+            type="button"
+            disabled={drafting}
+            onClick={() => void draftFromProject()}
+            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised disabled:opacity-60"
+          >
+            {drafting ? t.draft.working : t.draft.button}
+          </button>
+        </div>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
         <div>
           <label htmlFor="prooflab-instructions" className="block text-sm">

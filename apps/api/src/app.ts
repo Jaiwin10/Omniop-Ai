@@ -172,6 +172,8 @@ export async function buildApp(deps: AppDeps): Promise<App> {
       dailyCalls: {
         chat: deps.env.aiChatDailyMessages,
         extraction: deps.env.aiExtractionDaily,
+        // Drafting ProofLab examples is a call of the same size, so it gets the same daily limit.
+        drafting: deps.env.aiExtractionDaily,
       },
     },
     now,
@@ -182,7 +184,12 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   const vault = vaultFrom(deps.env.keyEncryptionKey, deps.env.keyEncryptionKeysPrevious);
   const byok = deps.byokProvider ?? providerFor;
   registerKeyRoutes(app, { db: deps.db, vault, byok, now });
-  registerSetRoutes(app, { db: deps.db });
+  registerSetRoutes(app, {
+    db: deps.db,
+    provider: deps.provider ?? null,
+    guard,
+    model: deps.env.aiExtractionModel,
+  });
   const runner = createRunner({
     db: deps.db,
     vault,

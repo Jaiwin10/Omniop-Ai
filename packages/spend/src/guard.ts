@@ -5,7 +5,7 @@ import { costNano, fromNano, toNano, worstCaseNano } from './money';
 import { type Price, priceFor } from './pricing';
 
 /** `evaluation`: Omniop's own live checks and evaluation sets, run by a developer (KI-45). */
-export type Workflow = 'chat' | 'extraction' | 'evaluation';
+export type Workflow = 'chat' | 'extraction' | 'evaluation' | 'drafting';
 export type RefusalReason = 'paused' | 'monthly_cap' | 'user_daily' | 'workflow_daily' | 'unpriced';
 
 export type Reservation =

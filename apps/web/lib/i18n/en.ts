@@ -722,6 +722,14 @@ export const en = {
       save: 'Save examples',
       saved: 'Examples saved.',
       invalid: 'Each example needs text, and each check needs what to look for.',
+      draft: {
+        lede: "Not sure where to start? Omniop can write a few examples from your project's description for you to correct.",
+        button: 'Draft examples from my project',
+        working: 'Drafting examples…',
+        done: 'Drafted from your project. Read each one, correct what a real user would say differently, then save.',
+        failed:
+          "Omniop couldn't draft examples just now. Write a few of your own, or try again later.",
+      },
     },
     runs: {
       title: 'Run a test',
@@ -745,6 +753,18 @@ export const en = {
         stopped: 'Stopped early.',
         interrupted: 'Interrupted.',
       } as Record<string, string>,
+      verdict: {
+        title: 'What this test shows',
+        best: (name: string, passed: number, total: number, perSuccess: string) =>
+          `${name} did best: ${passed} of ${total} answers correct, at ${perSuccess} per correct answer.`,
+        cheaper: (name: string, passed: number, total: number, perSuccess: string) =>
+          `${name} costs less (${perSuccess} per correct answer) but got ${passed} of ${total} right.`,
+        none: 'None of these models answered your examples correctly. Check that each example says what a good answer is, or try other models.',
+        review: (count: number) =>
+          `Mark the ${count === 1 ? 'answer' : `${count} answers`} waiting for your review below to see which model did best.`,
+        small:
+          'A few examples show a direction, not a guarantee: add more like your real traffic before you decide.',
+      },
       summaryCaption: 'Results by model',
       columns: {
         model: 'Model',

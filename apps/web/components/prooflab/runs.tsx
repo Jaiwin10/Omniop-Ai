@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
+import { verdictOf } from './verdict';
 
 export type Candidate = { providerId: string; modelKey: string; displayName: string };
 type Plan = { calls: number; worstCaseUsd: string; problems: string[] };
@@ -173,15 +174,21 @@ export function RunPanel({
           className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
         >
           <option value="">{t.addModelPlaceholder}</option>
-          {runnable
-            .filter(
-              (c) => keyProviders.includes(c.providerId) && !shown.some((s) => id(s) === id(c)),
-            )
-            .map((c) => (
-              <option key={id(c)} value={id(c)}>
-                {c.displayName}
-              </option>
-            ))}
+          {keyProviders.map((provider) => {
+            const choices = runnable.filter(
+              (c) => c.providerId === provider && !shown.some((s) => id(s) === id(c)),
+            );
+            if (choices.length === 0) return null;
+            return (
+              <optgroup key={provider} label={en.prooflab.keys.providers[provider] ?? provider}>
+                {choices.map((c) => (
+                  <option key={id(c)} value={id(c)}>
+                    {c.displayName}
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
         </select>
       </div>
       <div className="flex flex-wrap items-end gap-3">
@@ -266,8 +273,44 @@ function Results({
 }) {
   const t = en.prooflab.runs;
   const names = new Map(run.models.map((m) => [id(m), m.displayName]));
+  const verdict = verdictOf(run);
   return (
     <div className="space-y-4">
+      {verdict ? (
+        <section
+          aria-labelledby="prooflab-verdict"
+          className="space-y-1 rounded-xl border border-line-strong p-4"
+        >
+          <h4 id="prooflab-verdict" className="font-medium">
+            {t.verdict.title}
+          </h4>
+          {verdict.kind === 'review' ? <p>{t.verdict.review(verdict.count)}</p> : null}
+          {verdict.kind === 'none' ? <p>{t.verdict.none}</p> : null}
+          {verdict.kind === 'best' ? (
+            <>
+              <p>
+                {t.verdict.best(
+                  verdict.best.displayName,
+                  verdict.best.passed,
+                  verdict.best.cases,
+                  usd(verdict.best.costPerSuccessUsd ?? '0'),
+                )}
+              </p>
+              {verdict.cheaper ? (
+                <p>
+                  {t.verdict.cheaper(
+                    verdict.cheaper.displayName,
+                    verdict.cheaper.passed,
+                    verdict.cheaper.cases,
+                    usd(verdict.cheaper.costPerSuccessUsd ?? '0'),
+                  )}
+                </p>
+              ) : null}
+              <p className="text-muted text-sm">{t.verdict.small}</p>
+            </>
+          ) : null}
+        </section>
+      ) : null}
       <div className="overflow-x-auto">
         <table aria-label={t.summaryCaption} className="w-full min-w-[36rem] text-sm">
           <thead>
