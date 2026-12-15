@@ -4,6 +4,17 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 
 
 
+## ProofLab made easier to start and read (2026-12-15, branch `feat/prooflab-easier`, ADR-065, KI-110)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 560 passed, 3 skipped; lint has only the 3 warnings already on `main` |
+| Database | `vitest run src/modules/prooflab/ src/modules/projects/ src/modules/chat/ --no-file-parallelism` (omniop_test) | 87/87, including: a draft is returned but not saved and is recorded as `drafting` spend; an invalid draft is repaired once, then refused plainly; no drafting for another workspace's project; 503 with no AI |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76 |
+| Model list | The local catalogue through `candidateModels` and the new filter | Google 43 → 16, OpenAI 85 → 39 (38 in the picker, one already in the plan), Anthropic 20 → 17; no fine-tuned, speech, realtime, search, embedding or dated duplicate listings |
+| By hand, real Gemini | Confirmed hiring-tool project, "Draft examples from my project" in the browser pane | Instructions and five examples filled in, not saved. The first draft referred to an "attached resume" and failed answers that mention "pizza"; after tightening the instructions, the second pasted each CV into its example, checked JSON fields, and left the off-topic request for review |
+| By hand | Bakery project with an earlier run | The verdict box shows above the results ("None of these models answered your examples correctly…"); the picker is grouped under "OpenAI" |
+| Not run | A real run with a person's own provider key | The verdict is covered by unit tests and the existing run test |
+
 ## A quieter chat (2026-12-13, branch `feat/chat-quieter`, ADR-062)
 | Check | How | Result |
 |---|---|---|

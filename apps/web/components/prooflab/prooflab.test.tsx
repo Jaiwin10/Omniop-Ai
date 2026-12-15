@@ -44,6 +44,62 @@ describe('KeysPanel', () => {
 });
 
 describe('CasesEditor', () => {
+  it('drafts examples from the project for the person to correct, without saving them', async () => {
+    const api = stubFetch({
+      [`GET /api/v1/projects/${PROJECT}/prooflab/set`]: { status: 200, body: { taskSet: null } },
+      [`POST /api/v1/projects/${PROJECT}/prooflab/set/draft`]: {
+        status: 200,
+        body: {
+          taskSet: {
+            instructions: 'Answer refund questions briefly.',
+            maxOutputTokens: 512,
+            cases: [
+              {
+                id: 'example-1',
+                input: 'Can I return worn shoes?',
+                expected: { kind: 'contains', all: ['30 days'], none: [] },
+              },
+              {
+                id: 'example-2',
+                input: 'Reply to an angry customer.',
+                expected: { kind: 'review' },
+              },
+            ],
+          },
+        },
+      },
+    });
+    render(<CasesEditor projectId={PROJECT} onSaved={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: t.cases.draft.button }));
+    expect(await screen.findByText(t.cases.draft.done)).toBeTruthy();
+    expect((screen.getByLabelText(t.cases.instructions) as HTMLTextAreaElement).value).toBe(
+      'Answer refund questions briefly.',
+    );
+    expect((screen.getByLabelText(`${t.cases.input} 1`) as HTMLTextAreaElement).value).toBe(
+      'Can I return worn shoes?',
+    );
+    expect((screen.getByLabelText(`${t.cases.mustInclude} 1`) as HTMLInputElement).value).toBe(
+      '30 days',
+    );
+    expect((screen.getByLabelText(`${t.cases.check} 2`) as HTMLSelectElement).value).toBe('review');
+    // The offer goes once there are examples, and nothing was saved.
+    expect(screen.queryByRole('button', { name: t.cases.draft.button })).toBeNull();
+    expect(api.calls.some((c) => c.method === 'PUT')).toBe(false);
+  });
+
+  it('says plainly when a draft could not be made', async () => {
+    stubFetch({
+      [`GET /api/v1/projects/${PROJECT}/prooflab/set`]: { status: 200, body: { taskSet: null } },
+      [`POST /api/v1/projects/${PROJECT}/prooflab/set/draft`]: {
+        status: 502,
+        body: { error: { code: 'provider_failed' } },
+      },
+    });
+    render(<CasesEditor projectId={PROJECT} onSaved={() => undefined} />);
+    await userEvent.click(await screen.findByRole('button', { name: t.cases.draft.button }));
+    expect(await screen.findByText(t.cases.draft.failed)).toBeTruthy();
+  });
+
   it('saves examples with each kind of check', async () => {
     const api = stubFetch({
       [`GET /api/v1/projects/${PROJECT}/prooflab/set`]: { status: 200, body: { taskSet: null } },
@@ -243,6 +299,8 @@ describe('RunPanel', () => {
     const haiku = within(table).getByRole('row', { name: /Claude Haiku/ });
     expect(haiku.textContent).toContain(t.runs.nonePassed);
     expect(screen.getByText(t.runs.measured)).toBeTruthy();
+    // The plain verdict: the only model with a correct answer did best.
+    expect(screen.getByText(t.runs.verdict.best('GPT-4.1', 1, 1, 'USD 0.000048'))).toBeTruthy();
     // Replies are shown as text, never as markup.
     expect(screen.getByText('<b>Paris</b>')).toBeTruthy();
     await userEvent.click(

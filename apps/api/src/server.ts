@@ -10,7 +10,7 @@ import { createLogger } from '@omniop/observability';
 import { createFakeProvider, createGeminiProvider, type ModelProvider } from '@omniop/providers';
 import packageJson from '../package.json' with { type: 'json' };
 import { buildApp } from './app';
-import { fakeExtraction } from './fake-extraction';
+import { fakeDraft, fakeExtraction } from './fake-extraction';
 import { createPgRateCounter } from './plugins/rate-store';
 import { databaseReadinessChecks } from './readiness';
 
@@ -51,7 +51,9 @@ function chatProvider(): ModelProvider | null {
       delayMs: 250,
       script: (request) => {
         const last = request.turns.filter((turn) => turn.role === 'user').at(-1)?.text ?? '';
-        if (request.responseFormat === 'json') return { deltas: [fakeExtraction(last)] };
+        if (request.responseFormat === 'json') {
+          return { deltas: [last.includes('<brief>') ? fakeDraft(last) : fakeExtraction(last)] };
+        }
         return { deltas: `You said: ${last}`.split(/(?<= )/) };
       },
     });

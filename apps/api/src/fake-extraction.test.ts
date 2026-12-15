@@ -1,6 +1,6 @@
-import { parseBrief } from '@omniop/intelligence';
+import { parseBrief, parseDraft } from '@omniop/intelligence';
 import { describe, expect, it } from 'vitest';
-import { fakeExtraction } from './fake-extraction';
+import { fakeDraft, fakeExtraction } from './fake-extraction';
 
 describe('fakeExtraction (development and tests only)', () => {
   it('answers with a brief that passes the real validation', () => {
@@ -26,5 +26,16 @@ describe('fakeExtraction (development and tests only)', () => {
     expect(parseBrief(fakeExtraction('<description>\nhello\n</description>'), 'hello').ok).toBe(
       true,
     );
+  });
+});
+
+describe('fakeDraft', () => {
+  it('drafts valid ProofLab examples from the brief summary', () => {
+    const text = fakeDraft(
+      'Write test examples.\n<brief>\n{"summary":"A refund helper."}\n</brief>',
+    );
+    const parsed = parseDraft(text);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.taskSet.instructions).toContain('A refund helper.');
   });
 });

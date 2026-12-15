@@ -10,6 +10,7 @@ import { errorBody } from '../../plugins/errors';
 import { viewerOf } from '../auth/viewer';
 import type { Quotas } from '../plans/quotas';
 import { getProject } from '../projects/store';
+import { labModels } from './models';
 import type { Runner } from './runner';
 import { viewRun } from './runner';
 import { getTaskSet } from './sets';
@@ -158,7 +159,7 @@ export function registerRunRoutes(
     // The same pool runs are priced from, so every listed model can start a run.
     const priced = await candidateModels(deps.db, {}, deps.now());
     return {
-      models: priced
+      models: labModels(priced)
         .filter((c) => isByokProvider(c.providerId))
         .sort(
           (a, b) =>
