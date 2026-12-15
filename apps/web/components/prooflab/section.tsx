@@ -7,17 +7,27 @@ import { CasesEditor } from './cases';
 import { KeysPanel } from './keys';
 import { type Candidate, RunPanel } from './runs';
 
+/** 0 Examples, 1 Key, 2 Models, 3 Results. */
 type Step = 0 | 1 | 2 | 3;
 const STEPS: Step[] = [0, 1, 2, 3];
 const LAST: Step = 3;
+const EXAMPLES: Step = 0;
+const KEY: Step = 1;
+const MODELS: Step = 2;
+const RESULTS: Step = 3;
+/**
+ * What each step waits for. Examples and the key are open from the start: drafting examples
+ * runs on Omniop's AI, so it needs no key of the person's own; only running a test does.
+ */
+const NEEDS: Record<Step, Step[]> = { 0: [], 1: [], 2: [EXAMPLES, KEY], 3: [MODELS] };
 const nav =
   'inline-flex min-h-11 items-center rounded-full px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50';
 
 /**
- * ProofLab as four guided steps: a key, examples, models, results. One step shows at a time,
- * each opening once the one before is done; every panel stays mounted (hidden), so nothing
+ * ProofLab as four guided steps: examples, a key, models, results. One step shows at a time,
+ * each opening once what it needs is done; every panel stays mounted (hidden), so nothing
  * typed is lost between steps. Returning to a project opens where the person left off, and
- * saving a key, saving examples or starting a run moves on by itself.
+ * saving examples, saving a key or starting a run moves on to what is still missing.
  */
 export function ProofLab({ projectId, view }: { projectId: string; view: BlueprintView }) {
   const t = en.prooflab.steps;
@@ -42,41 +52,48 @@ export function ProofLab({ projectId, view }: { projectId: string; view: Bluepri
   }, [view]);
 
   const done: Record<Step, boolean> = {
-    0: (keys?.length ?? 0) > 0,
-    1: Boolean(examples),
+    0: Boolean(examples),
+    1: (keys?.length ?? 0) > 0,
     2: Boolean(run),
     3: Boolean(run?.finishedAt),
   };
-  const reachable = (s: Step) => STEPS.filter((p) => p < s).every((p) => done[p]);
+  const missing = (s: Step) => NEEDS[s].filter((p) => !done[p]);
+  const reachable = (s: Step) => missing(s).length === 0;
 
   const go = useCallback((next: Step) => {
     moved.current = true;
     setStep(next);
   }, []);
-  /** Moves on only if the person is still on the step that just finished. */
-  const advanceFrom = useCallback((from: Step) => {
+  /** Moves on to `to`, only if the person is still on the step that just finished. */
+  const advanceFrom = useCallback((from: Step, to: Step) => {
     setStep((s) => {
       if (s !== from) return s;
       moved.current = true;
-      return (from + 1) as Step;
+      return to;
     });
   }, []);
 
   // Once everything has loaded, start where the person left off.
   useEffect(() => {
     if (step !== null || keys === null || examples === undefined || run === undefined) return;
-    setStep(run ? 3 : keys.length === 0 ? 0 : !examples ? 1 : 2);
+    setStep(run ? RESULTS : !examples ? EXAMPLES : keys.length === 0 ? KEY : MODELS);
   }, [step, keys, examples, run]);
 
   useEffect(() => {
     if (step !== null && moved.current) heading.current?.focus();
   }, [step]);
 
+  // Read in the callbacks below without making them change on every save.
+  const has = useRef({ examples: false, keys: false });
+  has.current = { examples: Boolean(examples), keys: (keys?.length ?? 0) > 0 };
+
   const previousKeys = useRef<number | null>(null);
   const onKeys = useCallback(
     (providers: string[]) => {
-      // The first key saved moves the person on to examples.
-      if (previousKeys.current === 0 && providers.length > 0) advanceFrom(0);
+      // The first key saved moves on: to models, or back to examples if none are saved yet.
+      if (previousKeys.current === 0 && providers.length > 0) {
+        advanceFrom(KEY, has.current.examples ? MODELS : EXAMPLES);
+      }
       previousKeys.current = providers.length;
       setKeys(providers);
     },
@@ -86,22 +103,22 @@ export function ProofLab({ projectId, view }: { projectId: string; view: Bluepri
   const onSaved = useCallback(
     (set: TaskSet) => {
       setExamples(set);
-      advanceFrom(1);
+      advanceFrom(EXAMPLES, has.current.keys ? MODELS : KEY);
     },
     [advanceFrom],
   );
   const onRun = useCallback(
     (latest: ProofRun | null, started: boolean) => {
       setRun(latest);
-      if (started) go(3);
+      if (started) go(RESULTS);
     },
     [go],
   );
 
   const current = step ?? 0;
   const statuses = [
-    t.status.keys(keys?.length ?? 0),
     t.status.examples(examples?.cases.length ?? 0),
+    t.status.keys(keys?.length ?? 0),
     t.status.models(Boolean(run)),
     t.status.results(!run ? 'none' : run.finishedAt === null ? 'running' : 'done'),
   ];
@@ -125,7 +142,7 @@ export function ProofLab({ projectId, view }: { projectId: string; view: Bluepri
               const s = STEPS[i] ?? 0;
               const isCurrent = step !== null && s === current;
               const canGo = step !== null && reachable(s);
-              const locked = t.locked(t.names[i - 1] ?? '');
+              const locked = t.locked(missing(s).map((p) => t.names[p] ?? ''));
               return (
                 <li key={name} className="flex justify-center">
                   <button
@@ -180,19 +197,20 @@ export function ProofLab({ projectId, view }: { projectId: string; view: Bluepri
             {step === null ? '' : t.of(current + 1, LAST + 1)}
           </span>
         </p>
-        {current === 2 ? <p className="text-muted text-sm">{t.modelsLede}</p> : null}
-        <div hidden={current !== 0}>
-          <KeysPanel onChange={onKeys} />
-        </div>
-        <div hidden={current !== 1}>
+        {current === MODELS ? <p className="text-muted text-sm">{t.modelsLede}</p> : null}
+        {current === KEY ? <p className="text-muted text-sm">{t.keyLede}</p> : null}
+        <div hidden={current !== EXAMPLES}>
           <CasesEditor projectId={projectId} onSaved={onSaved} onLoad={onLoad} />
         </div>
-        <div hidden={current < 2}>
+        <div hidden={current !== KEY}>
+          <KeysPanel onChange={onKeys} />
+        </div>
+        <div hidden={current < MODELS}>
           <RunPanel
             projectId={projectId}
             candidates={candidates}
             keyProviders={keys ?? []}
-            part={current === 3 ? 'results' : 'setup'}
+            part={current === RESULTS ? 'results' : 'setup'}
             onRun={onRun}
           />
         </div>
@@ -210,7 +228,7 @@ export function ProofLab({ projectId, view }: { projectId: string; view: Bluepri
         {current === LAST ? (
           <button
             type="button"
-            onClick={() => go(2)}
+            onClick={() => go(MODELS)}
             className={`${nav} border border-line-strong hover:bg-raised`}
           >
             {t.again}
@@ -218,15 +236,15 @@ export function ProofLab({ projectId, view }: { projectId: string; view: Bluepri
         ) : (
           <button
             type="button"
-            disabled={step === null || !done[current]}
+            disabled={step === null || !done[current] || !reachable((current + 1) as Step)}
             onClick={() => go((current + 1) as Step)}
             className={
-              current === 2
+              current === MODELS
                 ? `${nav} border border-line-strong hover:bg-raised`
                 : `${nav} bg-accent font-medium text-on-accent`
             }
           >
-            {current === 2 ? t.lastResults : t.next}
+            {current === MODELS ? t.lastResults : t.next}
           </button>
         )}
       </div>
