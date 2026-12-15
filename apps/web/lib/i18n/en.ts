@@ -734,7 +734,7 @@ export const en = {
     steps: {
       label: 'ProofLab steps',
       of: (n: number, total: number) => `Step ${n} of ${total}`,
-      names: ['Key', 'Examples', 'Models', 'Results'],
+      names: ['Examples', 'Key', 'Models', 'Results'],
       status: {
         keys: (n: number) => (n === 0 ? 'Add a key' : n === 1 ? '1 key' : `${n} keys`),
         examples: (n: number) =>
@@ -743,7 +743,9 @@ export const en = {
         results: (state: 'none' | 'running' | 'done') =>
           state === 'none' ? 'No run yet' : state === 'running' ? 'Running…' : 'Ready',
       },
-      locked: (previous: string) => `Finish "${previous}" first`,
+      locked: (missing: string[]) => `Finish ${missing.map((m) => `"${m}"`).join(' and ')} first`,
+      keyLede:
+        'Running a test calls the models with your own provider key, so the cost goes to your provider account. Drafting examples does not need one.',
       modelsLede:
         'Pick up to 4 models to compare. Models from your plan are listed first. Before anything runs, you see the most it could cost.',
       back: 'Back',

@@ -2,6 +2,14 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab: examples before a key (2026-12-15, branch `fix/prooflab-examples-first`, KI-111 follow-up)
+| Check | How | Result |
+|---|---|---|
+| Found live | Signed-in workspace with no provider key on the deployed site | Step 1 was Key; "Draft examples" was on a locked step 2, though drafting needs no key of the person's own. Drafting itself worked live (five examples from real Gemini, not saved) |
+| Unit and lint | `pnpm check` | 577 passed, 4 skipped; typecheck clean. `section.test.tsx` (5): a new person starts on Examples with drafting shown and Models locked until "Examples" and "Key"; saving examples moves to Key, then the first key moves to Models; examples saved without a key opens on Key; a past run opens on Results |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76. The project test now starts on Examples and copes with a workspace that already has keys. Run with `AI_USER_DAILY_LIMIT_USD=1000 AI_CHAT_DAILY_MESSAGES=100000 AI_EXTRACTION_DAILY=100000`: after many runs today, the shared test admin had reached the stand-in's per-person daily limit and two chat tests saw "You've reached today's AI limit" |
+| Not run | Live site | Checked after merge and deploy |
+
 ## ProofLab as four guided steps (2026-12-15, branch `feat/prooflab-steps`, KI-111)
 | Check | How | Result |
 |---|---|---|

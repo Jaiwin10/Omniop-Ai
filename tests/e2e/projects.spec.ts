@@ -119,25 +119,29 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   ).toEqual([]);
   // ProofLab: a key (checked and hidden), private examples, a run on a model with a key, measured
   // results. The fake provider replies "Fake reply to: <example>".
-  // It runs as four steps; saving a key, saving examples and starting a run each move on.
+  // It runs as four steps; examples come first and need no key, then a key, models, results.
   const lab = page.getByRole('region', { name: 'Test on your own examples' });
   const steps = lab.getByRole('navigation', { name: 'ProofLab steps' });
   await expect(lab.getByText('Step 1 of 4')).toBeVisible();
-  for (const [i, provider] of ['anthropic', 'openai', 'google'].entries()) {
-    // The first key moves on to examples; go back to the key step for the others.
-    if (i > 0) await steps.getByRole('button', { name: /^Key/ }).click();
-    await lab.getByLabel('Provider', { exact: true }).selectOption(provider);
-    await lab.getByLabel('API key', { exact: true }).fill('sk-e2e-never-shown-123456');
-    await lab.getByRole('button', { name: 'Check and save key' }).click();
-    if (i === 0) await expect(lab.getByText('Step 2 of 4')).toBeVisible();
-    else await expect(lab.getByText('Key saved.')).toBeVisible();
-  }
-  await expect(lab.getByText('sk-e2e-never-shown-123456')).toHaveCount(0);
-  await lab.getByRole('button', { name: 'Continue' }).click();
+  await expect(lab.getByRole('button', { name: 'Draft examples from my project' })).toBeVisible();
   await lab.getByLabel('Example 1').fill('Capital of France?');
   await lab.getByLabel('How to check the answer 1').selectOption('contains');
   await lab.getByLabel('Must include (separate with commas) 1').fill('France');
   await lab.getByRole('button', { name: 'Save examples' }).click();
+  // Saving moves on: to the key step, or straight to models when the workspace already has keys
+  // (this admin workspace keeps its keys between runs).
+  await expect(steps.getByRole('button', { name: /^Examples.*1 example/ })).toBeVisible();
+  await expect(lab.getByText(/^Step [23] of 4$/)).toBeVisible();
+  for (const provider of ['anthropic', 'openai', 'google']) {
+    await steps.getByRole('button', { name: /^Key/ }).click();
+    await expect(lab.getByText('Step 2 of 4')).toBeVisible();
+    await lab.getByLabel('Provider', { exact: true }).selectOption(provider);
+    await lab.getByLabel('API key', { exact: true }).fill('sk-e2e-never-shown-123456');
+    await lab.getByRole('button', { name: 'Check and save key' }).click();
+    await expect(steps.getByRole('button', { name: /^Key.*keys?/ })).not.toContainText('Add a key');
+  }
+  await expect(lab.getByText('sk-e2e-never-shown-123456')).toHaveCount(0);
+  await steps.getByRole('button', { name: /^Models/ }).click();
   await expect(lab.getByText('Step 3 of 4')).toBeVisible();
   // The options here use a model Omniop cannot run yet, so compare against one that it can.
   const another = lab.getByLabel('Add another model to compare');

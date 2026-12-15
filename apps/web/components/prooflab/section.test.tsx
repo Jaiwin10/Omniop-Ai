@@ -73,33 +73,49 @@ const stepButton = (name: string) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ProofLab steps', () => {
-  it('starts a new person on the key step, with later steps locked', async () => {
+  it('starts a new person on examples, with drafting open and no key needed', async () => {
     stubFetch(routes({ keys: [], examples: false, run: false }));
     render(<ProofLab projectId={PROJECT} view={view} />);
     expect(await screen.findByText(t.steps.of(1, 4))).toBeTruthy();
-    expect(stepButton('Key').getAttribute('aria-current')).toBe('step');
-    expect((stepButton('Examples') as HTMLButtonElement).disabled).toBe(true);
+    expect(stepButton('Examples').getAttribute('aria-current')).toBe('step');
+    expect(await screen.findByRole('button', { name: t.cases.draft.button })).toBeTruthy();
+    // The key step is open; models and results wait for both examples and a key.
+    expect((stepButton('Key') as HTMLButtonElement).disabled).toBe(false);
+    expect((stepButton('Models') as HTMLButtonElement).disabled).toBe(true);
+    expect(stepButton('Models').textContent).toContain(t.steps.locked(['Examples', 'Key']));
     expect((stepButton('Results') as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: t.steps.next }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
   });
 
-  it('moves on to examples by itself once the first key is saved', async () => {
+  it('moves on to the key step once examples are saved, then to models once a key is saved', async () => {
     stubFetch({
       ...routes({ keys: [], examples: false, run: false }),
+      [`PUT /api/v1/projects/${PROJECT}/prooflab/set`]: { status: 200, body: { taskSet: set } },
       'PUT /api/v1/prooflab/keys/openai': {
         status: 200,
         body: { providerId: 'openai', label: 'OpenAI key' },
       },
     });
     render(<ProofLab projectId={PROJECT} view={view} />);
-    await userEvent.selectOptions(await screen.findByLabelText(t.keys.provider), 'openai');
+    await userEvent.type(await screen.findByLabelText(`${t.cases.input} 1`), 'Capital of France?');
+    await userEvent.selectOptions(screen.getByLabelText(`${t.cases.check} 1`), 'contains');
+    await userEvent.type(screen.getByLabelText(`${t.cases.mustInclude} 1`), 'Paris');
+    await userEvent.click(screen.getByRole('button', { name: t.cases.save }));
+    expect(await screen.findByText(t.steps.of(2, 4))).toBeTruthy();
+    expect(stepButton('Key').getAttribute('aria-current')).toBe('step');
+    expect(document.activeElement?.textContent).toBe(t.steps.of(2, 4));
+    await userEvent.selectOptions(screen.getByLabelText(t.keys.provider), 'openai');
     await userEvent.type(screen.getByLabelText(t.keys.key), 'sk-test-never-shown-123456');
     await userEvent.click(screen.getByRole('button', { name: t.keys.save }));
+    expect(await screen.findByText(t.steps.of(3, 4))).toBeTruthy();
+  });
+
+  it('opens on the key step when examples are saved but there is no key', async () => {
+    stubFetch(routes({ keys: [], examples: true, run: false }));
+    render(<ProofLab projectId={PROJECT} view={view} />);
     expect(await screen.findByText(t.steps.of(2, 4))).toBeTruthy();
-    expect(stepButton('Examples').getAttribute('aria-current')).toBe('step');
-    expect(document.activeElement?.textContent).toBe(t.steps.of(2, 4));
+    expect(screen.getByText(t.steps.keyLede)).toBeTruthy();
+    expect((stepButton('Models') as HTMLButtonElement).disabled).toBe(true);
+    expect(stepButton('Models').textContent).toContain(t.steps.locked(['Key']));
   });
 
   it('opens on the models step when a key and examples are saved but nothing has run', async () => {
@@ -121,6 +137,6 @@ describe('ProofLab steps', () => {
     expect(box.checked).toBe(true);
     // The examples step stays reachable to change them.
     await userEvent.click(stepButton('Examples'));
-    expect(await screen.findByText(t.steps.of(2, 4))).toBeTruthy();
+    expect(await screen.findByText(t.steps.of(1, 4))).toBeTruthy();
   });
 });
