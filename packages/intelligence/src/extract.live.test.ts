@@ -95,3 +95,45 @@ describe.skipIf(!live)('extraction evaluation (live)', () => {
     expect(invalid).toBeLessThan(cases.length);
   });
 });
+
+// Messages people really typed on the home page (2026-12-13): greetings and questions must open a
+// normal chat, while short project ideas must still become projects (ADR-063).
+const NOT_PROJECTS = ['hello', 'hey', 'whats up', 'how do i exist in a relationship', 'thanks!'];
+const PROJECTS = [
+  'Can I build a resume screener for free?',
+  'A hiring tool that ranks candidates for a job',
+  'a booking app',
+];
+
+describe.skipIf(!live)('greetings are not projects (live)', () => {
+  it('tells greetings and questions apart from short project ideas', {
+    timeout: 120_000,
+  }, async () => {
+    const provider = createGeminiProvider({ apiKey: process.env.GEMINI_API_KEY ?? '' });
+    const spend = openEvaluationGuard();
+    const generate = guardedGenerate({
+      guard: spend.guard,
+      provider,
+      model: { provider: 'google', model: MODEL },
+      userId: null,
+      workspaceId: null,
+      workflow: 'evaluation',
+    });
+    const outcome = async (text: string) => {
+      await pause();
+      const result = await extractBrief(
+        async (r) => ({ text: (await generate(r)).text }),
+        text,
+        MODEL,
+      );
+      return result.ok ? 'project' : result.reason;
+    };
+    const seen: Record<string, string> = {};
+    for (const text of [...NOT_PROJECTS, ...PROJECTS]) seen[text] = await outcome(text);
+    await spend.close();
+    expect(seen).toEqual({
+      ...Object.fromEntries(NOT_PROJECTS.map((text) => [text, 'not_a_project'])),
+      ...Object.fromEntries(PROJECTS.map((text) => [text, 'project'])),
+    });
+  });
+});

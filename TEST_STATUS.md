@@ -2,8 +2,6 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
-
-
 ## ProofLab made easier to start and read (2026-12-15, branch `feat/prooflab-easier`, ADR-065, KI-110)
 | Check | How | Result |
 |---|---|---|
@@ -14,6 +12,25 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | By hand, real Gemini | Confirmed hiring-tool project, "Draft examples from my project" in the browser pane | Instructions and five examples filled in, not saved. The first draft referred to an "attached resume" and failed answers that mention "pizza"; after tightening the instructions, the second pasted each CV into its example, checked JSON fields, and left the off-topic request for review |
 | By hand | Bakery project with an earlier run | The verdict box shows above the results ("None of these models answered your examples correctly…"); the picker is grouped under "OpenAI" |
 | Not run | A real run with a person's own provider key | The verdict is covered by unit tests and the existing run test |
+
+## A chat that is hard to break (2026-12-15, branch `fix/chat-unbreakable`, ADR-064, KI-109)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 550 passed, 3 skipped; lint and typecheck clean |
+| Database | `vitest run src/modules/chat/ src/modules/coding-tools/ --no-file-parallelism` (omniop_test) | 72/72, including: a blank reply is retried once with the facts as text; two lookup rounds, a cost-only round, then the answer |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76 |
+| Real AI, before | 18 questions to the local chat on real Gemini | Empty cost answers, an invented exchange rate, resellers first, "I am neither ChatGPT nor Gemini" (KI-109) |
+| Real AI, after | The 9 hardest questions again (retired DeepSeek V4 Flash ×2, Gemini 2.5 Flash in rupees ×2, cheapest with tools, "cheap", GPT-5 mini in pounds, "are you gemini?", legal summariser follow-up in euros) | No failed replies. Costs exact: USD 153.00 for DeepSeek's current Flash; ₹147.89 (USD 1.60 at 92.4251) twice; EUR 44.37 for Gemini 2.5 Flash-Lite; "cheap" answered with a question. Identity: "I am Omniop, built on AI models from providers such as Google." Still loose: GPT-5 mini (retired 11 Dec 2026) got an offer to price a current model rather than a figure |
+| Not run | Full `pnpm test:integration`; live check on Cloud Run | Only the chat and coding-tools database files; the live site is checked after deploy |
+
+## Greetings open a chat, not a project (2026-12-14, branch `fix/greeting-not-a-plan`, ADR-063, KI-108)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 545 passed, 3 skipped; lint has only the 3 warnings already on `main` |
+| Database | `vitest run --no-file-parallelism src/modules/projects/ src/modules/chat/` (omniop_test) | 65/65, including the new "a greeting is not a project" test (nothing saved, 422 `not_a_project`) |
+| Live, real Gemini | `LIVE_PROVIDER_TESTS=1 vitest run src/extract.live.test.ts` (gemini-3.5-flash-lite) | 2/2. Greetings and questions ("hello", "hey", "whats up", "how do i exist in a relationship", "thanks!") all `not_a_project`; "Can I build a resume screener for free?", "A hiring tool that ranks candidates for a job" and "a booking app" all projects. Evaluation set: 14/14 still projects, recall 94 %, precision 69 %, USD 0.0136 |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset) | 76/76 |
+| By hand | Local home page, Plan mode, "hello", real Gemini | Opened a normal chat that answered "Hello! How can I help you build with AI today?"; no project, no planning card |
 
 ## A quieter chat (2026-12-13, branch `feat/chat-quieter`, ADR-062)
 | Check | How | Result |

@@ -64,17 +64,8 @@ export function Composer({ focusOnArrival = false }: { focusOnArrival?: boolean 
       promptRef.current?.focus();
       return;
     }
-    if (mode === 'chat' && signedIn) {
-      // The question moves into a new conversation (via session storage, never the URL).
-      try {
-        window.sessionStorage.setItem(PENDING_CHAT_KEY, draft.trim());
-        setDraft('');
-        goTo('/chat');
-        return;
-      } catch {
-        // Without session storage, fall through to the honest status below.
-      }
-    }
+    // Without session storage, chat mode falls through to the honest status below.
+    if (mode === 'chat' && signedIn && openChat(draft.trim())) return;
     if (mode === 'plan' && signedIn) {
       void startProject(draft.trim());
       return;
@@ -83,13 +74,29 @@ export function Composer({ focusOnArrival = false }: { focusOnArrival?: boolean 
     setOfferSignIn(!signedIn);
   }
 
-  /** Plan mode, signed in: the description becomes a project; the draft is cleared once it is saved. */
+  /** Moves a message into a new conversation (via session storage, never the URL). */
+  function openChat(text: string): boolean {
+    try {
+      window.sessionStorage.setItem(PENDING_CHAT_KEY, text);
+    } catch {
+      return false;
+    }
+    setDraft('');
+    goTo('/chat');
+    return true;
+  }
+
+  /**
+   * Plan mode, signed in: the description becomes a project; the draft is cleared once it is saved.
+   * A greeting or a question is not a project, so it opens a normal chat instead (ADR-063).
+   */
   async function startProject(description: string) {
     setStatus(en.projects.analysing);
     const result = await apiRequest<{ project: { id: string; conversationId: string | null } }>(
       '/v1/projects',
       { method: 'POST', json: { description } },
     );
+    if (!result.ok && result.code === 'not_a_project' && openChat(description)) return;
     if (!result.ok) {
       setStatus(en.projects.errors[result.code] ?? en.projects.errors.generic ?? '');
       return;

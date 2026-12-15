@@ -171,6 +171,18 @@ export function registerProjectRoutes(
         }
         throw error;
       }
+      if (!result.ok && result.reason === 'not_a_project') {
+        // A greeting or a question: nothing is saved, and the web app opens a normal chat with it.
+        return reply
+          .code(422)
+          .send(
+            errorBody(
+              'not_a_project',
+              "That doesn't describe something to build, so it was sent to the chat instead.",
+              request.id,
+            ),
+          );
+      }
       if (!result.ok) {
         return reply
           .code(422)

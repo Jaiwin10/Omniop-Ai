@@ -7,7 +7,7 @@ import type { Database } from '@omniop/db';
 import type { Mailer } from '@omniop/mail';
 import type { Logger } from '@omniop/observability';
 import { type ModelProvider, providerFor } from '@omniop/providers';
-import { exploreModels, modelDetail } from '@omniop/registry';
+import { exploreModels, latestRates, modelDetail } from '@omniop/registry';
 import { createSpendGuard } from '@omniop/spend';
 import Fastify from 'fastify';
 import {
@@ -215,6 +215,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   const catalog = {
     explore: (query: ExploreQuery) => exploreModels(deps.db, query, now()),
     detail: (provider: string, model: string) => modelDetail(deps.db, provider, model, now()),
+    rates: () => latestRates(deps.db),
   };
   registerChatRoutes(app, {
     db: deps.db,

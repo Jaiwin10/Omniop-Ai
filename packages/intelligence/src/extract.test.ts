@@ -115,6 +115,21 @@ describe('extractBrief', () => {
     );
   });
 
+  it('tells a greeting or a question apart from a project, without a repair call', async () => {
+    expect(buildExtractionRequest('hi', 'm').system).toContain('{"notAProject": true}');
+    expect(parseBrief('{"notAProject": true}', 'hello')).toMatchObject({
+      ok: false,
+      notAProject: true,
+    });
+    const { generate, requests } = scripted(['{"notAProject": true}']);
+    expect(await extractBrief(generate, 'hello', 'm')).toEqual({
+      ok: false,
+      reason: 'not_a_project',
+      calls: 1,
+    });
+    expect(requests).toHaveLength(1);
+  });
+
   it('returns the brief from one valid reply', async () => {
     const { generate, requests } = scripted([JSON.stringify(valid)]);
     const result = await extractBrief(generate, DESCRIPTION, 'm');
