@@ -197,6 +197,62 @@ describe('buildBlueprint', () => {
     );
   });
 
+  describe('a model tested in ProofLab (use in my plan)', () => {
+    const tested = { providerId: 'acme', modelKey: 'open', evidence: '5 of 5 correct' };
+    const withTested = (ids: string[], preferred = tested) => {
+      const b = brief(ids);
+      return buildBlueprint({ brief: b, components: decompose(b), candidates, now, preferred });
+    };
+
+    it('adds a first option that uses the tested model for all language work, priced the same way', () => {
+      const bp = withTested(['summarization', 'classification']);
+      const first = bp.options[0];
+      expect(first?.profiles[0]).toBe('tested');
+      expect(first?.title).toBe('Tested on your examples');
+      expect(first?.criterion).toContain('5 of 5 correct');
+      expect(first?.profiles).toEqual(['tested']);
+      expect(first?.choices.map((c) => c.model?.modelKey)).toEqual(['open', 'open']);
+      // 10,000 calls: summarization 20M in × 0.20 + 3M out × 0.60 = 5.80;
+      // classification 3M × 0.20 + 0.2M × 0.60 = 0.72
+      expect(first?.monthlyUsd).toBe('6.520000000');
+      // The other options are unchanged.
+      expect(option(bp, 'cheapest')?.choices.map((c) => c.model?.modelKey)).toEqual([
+        'tiny',
+        'tiny',
+      ]);
+    });
+
+    it('keeps the cheapest working model for parts the tested model cannot do', () => {
+      const first = withTested(['image_understanding', 'summarization']).options[0];
+      expect(first?.choices.map((c) => c.model?.modelKey)).toEqual(['vision', 'open']);
+    });
+
+    it('merges with another option that picks the same models', () => {
+      const bp = withTested(['summarization'], { ...tested, modelKey: 'tiny' });
+      const merged = bp.options[0];
+      expect(merged?.profiles).toEqual(['tested', 'cheapest']);
+      expect(merged?.title).toBe('Tested on your examples · Cheapest working');
+      expect(bp.options.filter((o) => o.profiles.includes('cheapest'))).toHaveLength(1);
+    });
+
+    it('adds nothing when the tested model is not in the catalog or cannot do any part', () => {
+      const plain = build(brief(['summarization']));
+      const gone = withTested(['summarization'], { ...tested, modelKey: 'retired' });
+      expect(gone.options).toEqual(plain.options);
+      const imageOnly = withTested(['image_understanding'], { ...tested, modelKey: 'tiny' });
+      expect(imageOnly.options.some((o) => o.profiles.includes('tested'))).toBe(false);
+    });
+
+    it('passes the evidence check', () => {
+      const first = withTested(['summarization']).options[0];
+      for (const c of first?.choices ?? []) {
+        expect(
+          checkGrounding(c.why, c.model ? [c.model.inputPerM, c.model.outputPerM] : []),
+        ).toEqual([]);
+      }
+    });
+  });
+
   it('lists every assumption with its origin', () => {
     const bp = buildBlueprint({
       brief: { ...brief(['summarization']), monthlyUsers: undefined },

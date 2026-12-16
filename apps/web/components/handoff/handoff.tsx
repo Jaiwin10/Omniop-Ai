@@ -18,7 +18,10 @@ const link =
 export function BuildHandoff({ projectId, view }: { projectId: string; view: BlueprintView }) {
   const t = en.handoff;
   const base = `/v1/projects/${projectId}/handoffs`;
-  const [choice, setChoice] = useState(view.options[0]?.id ?? '');
+  const [picked, setChoice] = useState(view.options[0]?.id ?? '');
+  // After the options are designed again (or ProofLab adds one), an earlier pick belongs to an
+  // older design, which cannot be approved: fall back to the first current option.
+  const choice = view.options.some((o) => o.id === picked) ? picked : (view.options[0]?.id ?? '');
   const [versions, setVersions] = useState<HandoffSummary[]>([]);
   const [current, setCurrent] = useState<HandoffView | null>(null);
   const [file, setFile] = useState('DECISION_RECEIPT.md');

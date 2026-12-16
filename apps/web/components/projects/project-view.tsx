@@ -23,6 +23,8 @@ export function ProjectPage({ id }: { id: string }) {
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [blueprint, setBlueprint] = useState<BlueprintView | null>(null);
+  // A plan redesigned by ProofLab, handed to the options section to show in place.
+  const [redesigned, setRedesigned] = useState<BlueprintView | null>(null);
 
   useEffect(() => {
     void apiRequest(`/v1/projects/${id}`, {}, ProjectView).then((result) => {
@@ -96,6 +98,7 @@ export function ProjectPage({ id }: { id: string }) {
           projectId={view.project.id}
           confirmed={view.project.status === 'confirmed'}
           onView={setBlueprint}
+          latest={redesigned}
         />
       </section>
       {blueprint ? (
@@ -122,7 +125,7 @@ export function ProjectPage({ id }: { id: string }) {
             {en.prooflab.title}
           </h2>
           <p className="mb-4 text-muted text-sm">{en.prooflab.lede}</p>
-          <ProofLab projectId={view.project.id} view={blueprint} />
+          <ProofLab projectId={view.project.id} view={blueprint} onPlanChange={setRedesigned} />
         </section>
       ) : null}
       {blueprint ? (

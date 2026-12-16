@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { CapabilityId, Verdict } from './project';
 
-export const Profile = z.enum(['cheapest', 'balanced', 'capable', 'private']);
+/** How an option was chosen; `tested` is the model a person chose in ProofLab, from their own examples. */
+export const Profile = z.enum(['tested', 'cheapest', 'balanced', 'capable', 'private']);
 export type Profile = z.infer<typeof Profile>;
 
 const Usd = z.string().regex(/^\d+\.\d{9}$/);

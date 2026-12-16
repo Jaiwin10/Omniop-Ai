@@ -35,9 +35,12 @@ export function BlueprintSection({
   projectId,
   confirmed,
   onView,
+  latest,
 }: {
   projectId: string;
   confirmed: boolean;
+  /** A newer plan made elsewhere on the page (ProofLab's "use in my plan"), shown in place. */
+  latest?: BlueprintView | null;
   /** Told about the latest options, so other sections (unit economics) can use them. */
   onView?: (view: BlueprintView | null) => void;
 }) {
@@ -54,6 +57,10 @@ export function BlueprintSection({
       setLoaded(true);
     });
   }, [projectId, confirmed]);
+
+  useEffect(() => {
+    if (latest) setView(latest);
+  }, [latest]);
 
   useEffect(() => {
     onView?.(view);

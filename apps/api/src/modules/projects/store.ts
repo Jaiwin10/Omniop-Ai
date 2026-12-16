@@ -1,4 +1,8 @@
-import type { ProjectBrief } from '@omniop/contracts';
+import {
+  type PreferredModel as Preferred,
+  PreferredModel,
+  type ProjectBrief,
+} from '@omniop/contracts';
 import { type Database, projectBriefs, projects } from '@omniop/db';
 import { and, desc, eq, sql } from 'drizzle-orm';
 
@@ -17,7 +21,30 @@ export type ProjectRecord = {
   version: number;
   source: BriefSource;
   brief: ProjectBrief;
+  /** The model chosen in ProofLab for the plan, or null. */
+  preferredModel: Preferred | null;
 };
+
+/** A stored choice that no longer reads as one is treated as none. */
+const preferredOf = (value: unknown): Preferred | null => {
+  const parsed = PreferredModel.safeParse(value);
+  return parsed.success ? parsed.data : null;
+};
+
+/** Records (or clears, with null) the model chosen in ProofLab; false if not in this workspace. */
+export async function setPreferredModel(
+  db: Database,
+  workspaceId: string,
+  projectId: string,
+  preferred: Preferred | null,
+): Promise<boolean> {
+  const rows = await db
+    .update(projects)
+    .set({ preferredModel: preferred, updatedAt: new Date() })
+    .where(and(eq(projects.id, projectId), eq(projects.workspaceId, workspaceId)))
+    .returning({ id: projects.id });
+  return rows.length > 0;
+}
 
 export async function createProject(
   db: Database,
@@ -45,7 +72,13 @@ export async function createProject(
       source: 'extracted',
       createdBy: userId,
     });
-    return { ...project, version: 1, source: 'extracted', brief: input.brief };
+    return {
+      ...project,
+      version: 1,
+      source: 'extracted',
+      brief: input.brief,
+      preferredModel: preferredOf(project.preferredModel),
+    };
   });
 }
 
@@ -84,6 +117,7 @@ export async function getProject(
   if (!latest) return null;
   return {
     ...project,
+    preferredModel: preferredOf(project.preferredModel),
     version: latest.version,
     source: latest.source,
     brief: latest.brief as ProjectBrief,

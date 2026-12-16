@@ -1,10 +1,11 @@
 'use client';
 
-import { type ProofRun, ProofRun as ProofRunSchema } from '@omniop/contracts';
+import { type BlueprintView, type ProofRun, ProofRun as ProofRunSchema } from '@omniop/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
+import { UseInPlan } from './use-in-plan';
 import { verdictOf } from './verdict';
 
 export type Candidate = { providerId: string; modelKey: string; displayName: string };
@@ -28,6 +29,7 @@ export function RunPanel({
   keyProviders,
   part = 'all',
   onRun,
+  onPlanChange,
 }: {
   projectId: string;
   candidates: Candidate[];
@@ -36,6 +38,8 @@ export function RunPanel({
   part?: 'setup' | 'results' | 'all';
   /** Called with the latest run (or null once there is none), and whether the person just started it. */
   onRun?: (run: ProofRun | null, started: boolean) => void;
+  /** Called with the redesigned plan after a model is put in it (or taken out). */
+  onPlanChange?: (view: BlueprintView) => void;
 }) {
   const t = en.prooflab.runs;
   const base = `/v1/projects/${projectId}/prooflab/runs`;
@@ -311,7 +315,14 @@ export function RunPanel({
               {t.cancel}
             </button>
           ) : null}
-          {run ? <Results run={run} onReview={review} /> : null}
+          {run ? (
+            <Results
+              run={run}
+              onReview={review}
+              projectId={projectId}
+              {...(onPlanChange ? { onPlanChange } : {})}
+            />
+          ) : null}
         </>
       ) : null}
     </div>
@@ -321,9 +332,13 @@ export function RunPanel({
 function Results({
   run,
   onReview,
+  projectId,
+  onPlanChange,
 }: {
   run: ProofRun;
   onReview: (resultId: string, pass: boolean) => void;
+  projectId: string;
+  onPlanChange?: (view: BlueprintView) => void;
 }) {
   const t = en.prooflab.runs;
   const names = new Map(run.models.map((m) => [id(m), m.displayName]));
@@ -361,6 +376,12 @@ function Results({
                 </p>
               ) : null}
               <p className="text-muted text-sm">{t.verdict.small}</p>
+              <UseInPlan
+                projectId={projectId}
+                runId={run.id}
+                model={verdict.best}
+                {...(onPlanChange ? { onPlanChange } : {})}
+              />
             </>
           ) : null}
         </section>

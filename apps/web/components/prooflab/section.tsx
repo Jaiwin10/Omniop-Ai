@@ -29,7 +29,16 @@ const nav =
  * typed is lost between steps. Returning to a project opens where the person left off, and
  * saving examples, saving a key or starting a run moves on to what is still missing.
  */
-export function ProofLab({ projectId, view }: { projectId: string; view: BlueprintView }) {
+export function ProofLab({
+  projectId,
+  view,
+  onPlanChange,
+}: {
+  projectId: string;
+  view: BlueprintView;
+  /** Called with the redesigned plan after a tested model is put in it (or taken out). */
+  onPlanChange?: (view: BlueprintView) => void;
+}) {
   const t = en.prooflab.steps;
   const [keys, setKeys] = useState<string[] | null>(null);
   const [examples, setExamples] = useState<TaskSet | null | undefined>(undefined);
@@ -212,6 +221,7 @@ export function ProofLab({ projectId, view }: { projectId: string; view: Bluepri
             keyProviders={keys ?? []}
             part={current === RESULTS ? 'results' : 'setup'}
             onRun={onRun}
+            {...(onPlanChange ? { onPlanChange } : {})}
           />
         </div>
       </div>

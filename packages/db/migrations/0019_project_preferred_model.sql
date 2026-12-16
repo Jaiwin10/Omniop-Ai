@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "preferred_model" jsonb;
