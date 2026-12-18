@@ -105,6 +105,7 @@ export {
 } from './project';
 export {
   Expectation,
+  PreferredModel,
   ProofCase,
   ProofModel,
   ProofModelSummary,
@@ -113,6 +114,7 @@ export {
   RunStatus,
   StartRun,
   TaskSet,
+  UseModelBody,
 } from './prooflab';
 export {
   DisputeList,

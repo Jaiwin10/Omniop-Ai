@@ -114,3 +114,24 @@ export const StartRun = z.object({
   confirm: z.boolean().default(false),
 });
 export type StartRun = z.infer<typeof StartRun>;
+
+/** A model chosen for the plan from a ProofLab run, and the evidence it was chosen on. */
+export const PreferredModel = z.object({
+  providerId: z.string(),
+  modelKey: z.string(),
+  displayName: z.string(),
+  runId: z.uuid(),
+  passed: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+  /** When the run finished: the date the evidence is from. */
+  testedAt: z.iso.datetime(),
+  chosenAt: z.iso.datetime(),
+});
+export type PreferredModel = z.infer<typeof PreferredModel>;
+
+/** Choose a model from a finished run for the plan. */
+export const UseModelBody = z.object({
+  runId: z.uuid(),
+  providerId: z.string().min(1).max(100),
+  modelKey: z.string().min(1).max(300),
+});

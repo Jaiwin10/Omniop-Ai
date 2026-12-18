@@ -153,6 +153,11 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(summary.getByText('1 of 1')).toBeVisible();
   await expect(lab.getByText('Finished.')).toBeVisible();
   await expect(lab.getByText('Fake reply to: Capital of France?')).toBeVisible();
+  // The model that did best goes into the plan: a first option, "Tested on your examples".
+  await lab.getByRole('button', { name: /^Use .+ in my plan$/ }).click();
+  await expect(lab.getByText(/^Done\. Your plan now starts with/)).toBeVisible();
+  await expect(options.getByRole('tab').first()).toHaveText(/^Tested on your examples/);
+  await expect(lab.getByRole('button', { name: 'Remove from my plan' })).toBeVisible();
   const labAxe = await new AxeBuilder({ page })
     .include('#project-prooflab ~ *')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
@@ -209,7 +214,9 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   ).toBeLessThanOrEqual(390);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
-  await expect(options.getByText('Design 1, from requirements v3.')).toBeVisible();
+  // Choosing a model in ProofLab designed the options again; the choice stays after a reload.
+  await expect(options.getByText('Design 2, from requirements v3.')).toBeVisible();
+  await expect(options.getByRole('tab').first()).toHaveText(/^Tested on your examples/);
   await expect(money.getByLabel('Price per paying customer each month (USD)')).toHaveValue('15');
 
   // The linked conversation carries the description and what Omniop understood.

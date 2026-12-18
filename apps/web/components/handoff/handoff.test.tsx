@@ -83,6 +83,24 @@ describe('BuildHandoff', () => {
 });
 
 describe('Markdown', () => {
+  it('approves an option of the current design after the options are designed again', async () => {
+    const api = stubFetch({
+      [`GET ${base}`]: { status: 200, body: { handoffs: [] } },
+      [`POST ${base}`]: { status: 201, body: handoff },
+    });
+    const { rerender } = render(<BuildHandoff projectId={PROJECT} view={blueprint} />);
+    await screen.findByRole('button', { name: t.approve });
+    const NEW = '6f1c2d1e-0000-4000-8000-0000000000b9';
+    const redesigned = {
+      ...blueprint,
+      generation: blueprint.generation + 1,
+      options: blueprint.options.map((o) => ({ ...o, id: NEW })),
+    } as BlueprintView;
+    rerender(<BuildHandoff projectId={PROJECT} view={redesigned} />);
+    await userEvent.click(screen.getByRole('button', { name: t.approve }));
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ architectureId: NEW });
+  });
+
   it('renders the handoff subset as elements, never as raw HTML', () => {
     const { container } = render(
       <Markdown

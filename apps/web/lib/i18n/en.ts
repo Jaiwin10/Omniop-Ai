@@ -788,6 +788,25 @@ export const en = {
         small:
           'A few examples show a direction, not a guarantee: add more like your real traffic before you decide.',
       },
+      use: {
+        button: (name: string) => `Use ${name} in my plan`,
+        working: 'Adding it to your plan…',
+        removing: 'Taking it out of your plan…',
+        done: (name: string) =>
+          `Done. Your plan now starts with "Tested on your examples", using ${name}, with its costs.`,
+        removed: 'Removed. Your plan is back to its usual options.',
+        inPlan: (name: string) =>
+          `${name} is in your plan, as the option "Tested on your examples".`,
+        remove: 'Remove from my plan',
+        replaces: (name: string, date: string) =>
+          `Your plan uses ${name} now, tested on ${date}. Choosing this replaces it.`,
+        errors: {
+          quota_reached:
+            'You have reached today’s limit for redesigning plans. Try again tomorrow.',
+          needs_review: 'Mark the answers waiting for your review first.',
+          generic: 'That did not work. Try again in a moment.',
+        } as Record<string, string>,
+      },
       summaryCaption: 'Results by model',
       columns: {
         model: 'Model',

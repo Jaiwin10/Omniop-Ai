@@ -17,6 +17,7 @@ import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
 import { viewerOf } from '../auth/viewer';
+import { preferredOf } from '../blueprint/design';
 import { getProject } from '../projects/store';
 
 const Id = z.object({ id: z.uuid() });
@@ -53,6 +54,7 @@ async function view(
     components: decompose(project.brief),
     candidates: (needs) => pool.filter((c) => meets(c, needs)),
     now,
+    preferred: preferredOf(project),
   });
   const rule = watch.option.profiles[0];
   const sameRule = today.options.find((o) => rule && o.profiles.includes(rule));

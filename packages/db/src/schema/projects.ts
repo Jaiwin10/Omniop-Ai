@@ -34,6 +34,11 @@ export const projects = pgTable(
     status: text('status', { enum: ['draft', 'confirmed'] })
       .notNull()
       .default('draft'),
+    /**
+     * The model the person chose after testing it on their own examples in ProofLab, with the run
+     * it came from and what it scored; the plan adds an option that uses it. Null until chosen.
+     */
+    preferredModel: jsonb('preferred_model'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

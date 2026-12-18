@@ -1,1 +1,1 @@
-export { buildBlueprint, buildGraph, checkGrounding, TOKENS } from './engine';
+export { buildBlueprint, buildGraph, checkGrounding, type Preferred, TOKENS } from './engine';

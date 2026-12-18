@@ -2,6 +2,15 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab: use the tested model in my plan (2026-12-16, branch `feat/prooflab-use-model`, ADR-066, KI-112)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 587 passed, 4 skipped; typecheck clean; lint has only the 3 warnings already on `main`. Engine (5 new): a first "Tested on your examples" option using the chosen model for all language work, priced like the others (6.52 for the fixture); the cheapest working model for parts it cannot do; merged with an option that picks the same models; nothing added when the model is gone or can do no part; explanations pass the evidence check. Web (5 new): choose, remove, "your plan uses … now" before replacing, a plain refusal, and the handoff approving the current design after a redesign |
+| Database | `vitest run src/modules/prooflab/ src/modules/blueprint/ src/modules/handoff/ src/modules/watch/ src/modules/projects/ src/modules/chat/ --no-file-parallelism` (omniop_test) | 114/114, including the new `choice.integration.test.ts` (3): choosing stores the evidence (2 of 2, the run's date), puts the option first in the saved plan, can be approved for a handoff, and removing it designs the plan without it; refused for a model with nothing right, one not in the run, and answers waiting for review; another workspace gets 404 |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset, the raised daily AI limits noted above) | 76/76. The project test presses "Use … in my plan", sees "Tested on your examples" as the first option, approves it for the handoff, and after a reload sees "Design 2" with the tested option still first. This found KI-112 |
+| Migration | `pnpm --filter @omniop/db generate` | `0019_project_preferred_model.sql`: one nullable column added to `projects`; no rewrite of existing rows |
+| Not run | Live site | Checked after merge and deploy (the deploy applies migration 0019) |
+
 ## ProofLab: examples before a key (2026-12-15, branch `fix/prooflab-examples-first`, KI-111 follow-up)
 | Check | How | Result |
 |---|---|---|

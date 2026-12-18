@@ -1,4 +1,4 @@
-import { buildBlueprint, checkGrounding } from '@omniop/blueprint';
+import { buildBlueprint, checkGrounding, type Preferred } from '@omniop/blueprint';
 import type { BlueprintView } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import { decompose } from '@omniop/intelligence';
@@ -32,6 +32,19 @@ export function blueprintView(
   };
 }
 
+const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** The project's ProofLab choice as the plan builder takes it: the model and what it scored. */
+export function preferredOf(project: Pick<ProjectRecord, 'preferredModel'>): Preferred | null {
+  const p = project.preferredModel;
+  if (!p) return null;
+  return {
+    providerId: p.providerId,
+    modelKey: p.modelKey,
+    evidence: `${p.passed} of ${p.total} correct on your examples, ${day.format(new Date(p.testedAt))}`,
+  };
+}
+
 export type DesignResult =
   | { ok: true; view: BlueprintView }
   | { ok: false; code: 'not_confirmed' | 'quota_reached'; message: string };
@@ -61,6 +74,7 @@ export async function designOptions(
     components: decompose(project.brief),
     candidates: (needs) => pool.filter((c) => meets(c, needs)),
     now,
+    preferred: preferredOf(project),
   });
   // Every price in an explanation must be the registry's; an option that fails is not saved.
   const grounded = blueprint.options.filter((option) =>

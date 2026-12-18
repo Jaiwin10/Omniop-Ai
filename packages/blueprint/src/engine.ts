@@ -169,19 +169,33 @@ function order(
   }
 }
 
+/** A model the person chose after testing it on their own examples (ProofLab), with what it scored. */
+export type Preferred = { providerId: string; modelKey: string; evidence: string };
+
 type Input = {
   brief: ProjectBrief;
   components: Component[];
   candidates: (needs: Needs) => Candidate[];
   now: Date;
+  preferred?: Preferred | null;
 };
+
+const TESTED_TITLE = 'Tested on your examples';
+const testedCriterion = (name: string, evidence: string) =>
+  `The model you chose after testing it on your own examples in ProofLab: ${name} (${evidence}). Parts it cannot do use the cheapest working model.`;
 
 /**
  * Architecture options from registry facts and stated rules (no model call, no quality claims).
  * Language components share one model when one fits all of them; a need no priced model meets
  * is reported as a gap.
  */
-export function buildBlueprint({ brief, components, candidates, now }: Input): Blueprint {
+export function buildBlueprint({
+  brief,
+  components,
+  candidates,
+  now,
+  preferred,
+}: Input): Blueprint {
   const users = brief.monthlyUsers ?? { value: 1000, origin: 'assumed' as const };
   const uses = brief.requestsPerUserPerMonth ?? { value: 20, origin: 'assumed' as const };
   const calls = Math.round(users.value * uses.value);
@@ -229,17 +243,38 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
   const requirementOf = (c: Component) => requirements.get(c.id) ?? null;
   const sensitive = brief.sensitiveData?.value === true || brief.dataResidency !== undefined;
 
+  const isPreferred = (c: Candidate) =>
+    preferred !== undefined &&
+    preferred !== null &&
+    c.providerId === preferred.providerId &&
+    c.modelKey === preferred.modelKey;
+  // The tested option comes first, so a person who chose a model sees it at the top.
+  const profiles = preferred
+    ? [{ id: 'tested' as const, title: TESTED_TITLE, criterion: '' }, ...PROFILES]
+    : PROFILES;
   const options: BlueprintOption[] = [];
-  for (const profile of PROFILES) {
+  for (const profile of profiles) {
     if (profile.id === 'private' && !sensitive) continue;
     const extra: Needs = profile.id === 'private' ? { openWeights: true } : {};
-    const pick = (needs: Needs, forComponents: Component[]) =>
-      order(
-        profile.id,
-        candidates({ ...needs, ...extra }).filter((c) => suits(c, forComponents, requirementOf)),
+    let usedPreferred: Candidate | undefined;
+    const pick = (needs: Needs, forComponents: Component[]) => {
+      const fit = candidates({ ...needs, ...extra }).filter((c) =>
+        suits(c, forComponents, requirementOf),
+      );
+      if (profile.id === 'tested') {
+        const chosen = fit.find(isPreferred);
+        if (chosen) {
+          usedPreferred = chosen;
+          return chosen;
+        }
+      }
+      return order(
+        profile.id === 'tested' ? 'cheapest' : profile.id,
+        fit,
         (c) => forComponents.reduce((sum, comp) => sum + costOf(c, comp), 0n),
         now,
       )[0];
+    };
     // One model for all language work when one fits.
     const shared = language.length
       ? pick(
@@ -310,6 +345,12 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
         monthlyUsd: fromNano(costOf(chosen, component)),
       };
     });
+    // A tested option that could not use the tested model anywhere says nothing new.
+    if (profile.id === 'tested' && !usedPreferred) continue;
+    const criterion =
+      profile.id === 'tested' && usedPreferred && preferred
+        ? testedCriterion(readableName(usedPreferred), preferred.evidence)
+        : profile.criterion;
     const total = choices.reduce((sum, c) => sum + (c.monthlyUsd ? toNano(c.monthlyUsd) : 0n), 0n);
     const notes: string[] = [];
     if (profile.id === 'private')
@@ -342,7 +383,7 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
     options.push({
       profiles: [profile.id],
       title: profile.title,
-      criterion: profile.criterion,
+      criterion,
       choices,
       monthlyUsd: fromNano(total),
       rangeUsd: { low: fromNano(total / 2n), high: fromNano(total * 2n) },
@@ -352,9 +393,12 @@ export function buildBlueprint({ brief, components, candidates, now }: Input): B
   }
   for (const o of options) {
     if (o.profiles.length > 1) {
-      o.title = o.profiles.map((p) => PROFILES.find((x) => x.id === p)?.title).join(' · ');
+      const tested = o.profiles[0] === 'tested' ? o.criterion : undefined;
+      o.title = o.profiles
+        .map((p) => (p === 'tested' ? TESTED_TITLE : PROFILES.find((x) => x.id === p)?.title))
+        .join(' · ');
       o.criterion = `The same models win under every rule here: ${o.profiles
-        .map((p) => PROFILES.find((x) => x.id === p)?.criterion)
+        .map((p) => (p === 'tested' ? tested : PROFILES.find((x) => x.id === p)?.criterion))
         .join(' ')}`;
     }
   }
