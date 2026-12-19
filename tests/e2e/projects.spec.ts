@@ -167,6 +167,7 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(answers.getByText('1 of 2 models correct')).toBeVisible();
   await expect(answers.getByText('Marked by you')).toBeVisible();
   await expect(summary.getByText('0 of 1')).toBeVisible();
+  await lab.screenshot({ path: 'test-results/prooflab-desktop.png' });
   // The model that did best goes into the plan: a first option, "Tested on your examples".
   await lab.getByRole('button', { name: /^Use .+ in my plan$/ }).click();
   await expect(lab.getByText(/^Done\. Your plan now starts with/)).toBeVisible();

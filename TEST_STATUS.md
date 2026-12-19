@@ -2,6 +2,14 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab: answers side by side (2026-12-19, branch `feat/prooflab-side-by-side`, KI-113)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 591 passed, 4 skipped; typecheck clean; lint has only the 3 warnings already on `main`. New `answers.test.tsx` (4): answers in the models' order under their example and what was expected, with failed, empty and not-run answers named; only the examples where models differ; an example stays in place while it is marked; answers still on their way say so |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset, the raised daily AI limits noted below) | 76/76, in the Mac's installed Google Chrome (`channel: 'chrome'`, throwaway profile) because Playwright's own browser was missing locally; CI uses Playwright's. The project test now compares two models, marks one answer wrong and sees the answers and the totals change |
+| By eye | Screenshots from the project test, stand-in AI | Two columns on desktop, stacked on a 390-pixel phone with no sideways scroll |
+| Not run | Live site; real answers from a person's own key | Checked after merge and deploy. No API or database change |
+
 ## ProofLab: use the tested model in my plan (2026-12-16, branch `feat/prooflab-use-model`, ADR-066, KI-112)
 | Check | How | Result |
 |---|---|---|
