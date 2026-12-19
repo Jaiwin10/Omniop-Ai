@@ -1,5 +1,74 @@
 # Known issues and open questions
 
+## Open now
+
+The table below is the single source for each entry's full text. This list only names the entries that are still open (2026-12-13).
+
+| # | Open issue, in one line |
+|---|---|
+| KI-1 | OpenRouter's terms reportedly restrict scraping; its data is not ingested, pending a legal review |
+| KI-2 | Artificial Analysis needs a paid package for commercial use; link out only |
+| KI-4 | Local PostgreSQL is 16 against 17 in CI and production; avoid version-specific features |
+| KI-5 | No Docker in the development setup; native PostgreSQL locally |
+| KI-6 | The name "Omniop" is not cleared; trademark and domain checks before public branding |
+| KI-7 | TypeScript 7.0 is not adopted; revisit when the tooling supports it |
+| KI-10 | Bundled deployables must declare every runtime package; the end-to-end test catches a miss |
+| KI-12 | The web app's `/api` proxy target is fixed at build time; set `API_INTERNAL_URL` in the build |
+| KI-16 | Local PostgreSQL stops when the development container restarts; run `./scripts/dev-db.sh` again |
+| KI-20 | The caret flight is timed from hydration, not first paint |
+| KI-23 | Addresses for code limits come from `X-Forwarded-For`; private networking before staging |
+| KI-26 | One moderate audit advisory (esbuild through drizzle-kit); its code path is never run |
+| KI-28 | Token prices only; per-image, per-second, per-request and tiered prices are not captured |
+| KI-30 | Sources match by provider and model key only; aliases show as single-source |
+| KI-31 | 134 token limits stay disputed (KI-73); prices are settled |
+| KI-32 | A failed or stale ingestion is visible on `/admin/registry` but nobody is alerted |
+| KI-33 | Chat accepts text only; no file attachments |
+| KI-34 | Omniop's chat model is a fixed default, not chosen by its own engine |
+| KI-35 | The spend ledger counts list prices, so free-tier use is recorded as spend |
+| KI-37 | Development only: Node needs `NODE_USE_ENV_PROXY=1` for live Gemini calls |
+| KI-41 | The catalogue lists resellers beside model makers; nothing marks who makes the model |
+| KI-42 | The capability vocabulary has 24 entries; needs outside it are constraints |
+| KI-43 | The extraction evaluation set is 12 synthetic descriptions |
+| KI-44 | Assumed basics (accounts, storage) can look noisy; they are removable in Edit |
+| KI-46 | Architecture options carry no quality data; ProofLab measures results instead |
+| KI-47 | Open-weight options exclude the cost of running the model yourself |
+| KI-48 | Embedding, OCR and speech services are not in the registry |
+| KI-49 | Blueprint diagrams use four node kinds and three edge kinds only |
+| KI-50 | Unit economics has no development-spend range and no calibration against real bills |
+| KI-51 | Prices and business figures are in USD only; ECB rates are kept (KI-92) |
+| KI-52 | ProofLab has no LLM judging |
+| KI-53 | ProofLab runs Google, Anthropic and OpenAI models only |
+| KI-56 | Live ProofLab checks cover Gemini only |
+| KI-57 | One moderate audit advisory through the Anthropic SDK; its code path is never run |
+| KI-58 | Watch alerts appear on the project page only; nobody is told by email |
+| KI-59 | Migration help is limited to today's pick and links |
+| KI-60 | Retirement is known only when a source publishes it |
+| KI-61 | One watched option per project; a change can take a day to show |
+| KI-62 | The handoff marks tables, endpoints and the app stack "To decide" |
+| KI-63 | A handoff can only be made from the latest design |
+| KI-64 | The PDF is the browser's print of the receipt page |
+| KI-65 | Wide tables scroll on phones without a keyboard focus stop |
+| KI-66 | The web app's content security policy allows inline scripts |
+| KI-67 | Request metrics are in memory, per instance, and reset on restart |
+| KI-68 | The `web` container image includes development dependencies |
+| KI-69 | Billing is plans and limits only; nobody can pay |
+| KI-70 | The staging estimate for a background worker and a domain price is unconfirmed |
+| KI-71 | Gemini 2.5 Pro prices stay disputed on purpose; Google now reroutes its requests |
+| KI-72 | Checked prices are standard prices, not peak-hour or promotional ones |
+| KI-73 | 134 token limits have no official figure and stay disputed |
+| KI-74 | The legal pages need a lawyer's review and a named legal entity |
+| KI-76 | Moving the API needs a web rebuild, not only a setting change |
+| KI-77 | Hosting: the daily scheduled request now covers the catalogue, watches and rates on Cloud Run; work after a reply still pauses (KI-90) |
+| KI-78 | The free Gemini plan has weaker privacy, request limits and region restrictions |
+| KI-79 | No owned domain, so no email sign-in |
+| KI-80 | Playwright's WebKit build crashes locally; CI checks WebKit instead |
+| KI-81 | ProofLab resumption limits: a call in flight is repeated, cancels travel only before the next call |
+| KI-82 | The shared rate-limit store costs one database statement per API request |
+| KI-85 | Replies keep their final text, not the lookups behind it |
+| KI-87 | "Direct from the model maker" misses Microsoft's own Phi on Azure |
+| KI-90 | On Cloud Run the CPU is off between requests, so work after a reply can finish late |
+| KI-98 | Brand package and assets still describe the old Focus mark |
+
 | # | Issue | Impact | Plan |
 |---|---|---|---|
 | KI-1 | OpenRouter's terms reportedly restrict scraping and competing services (per a third-party summary) | Its live data may not be usable commercially | Legal review before ingesting OpenRouter data into the product; until then, official sources + MIT/CC-BY data only |
@@ -77,7 +146,7 @@
 | KI-74 | The privacy policy and terms are plain-language drafts written without a lawyer, and name no legal entity or governing law | They may not meet every country's legal requirements | Have a lawyer review them before charging anyone or a wide launch; add the operating entity and contact address |
 | KI-75 | `render.yaml`, the Render Dockerfiles and the pre-deploy steps are checked in CI (images build, the API address is built into the web app) but not yet on a live Render account | The first real deploy may need small fixes (e.g. a plan name or port) | Watch the first Blueprint deploy; fix and record |
 | KI-76 | The web app's /api proxy target is fixed when the web image is built | Moving the API (new host name) needs a web rebuild, not only a setting change | Render rebuilds on every deploy; acceptable unless the proxy becomes a runtime route |
-| KI-77 | Free hosting (ADR-047): the service sleeps after 15 idle minutes (first visit about a minute), has 0.1 CPU and 512 MB, and has no always-on worker: the catalog refreshes and Stack Watch re-checks only when the service starts and the catalog is over 20 hours old | Slow first visits; price-change alerts can lag by days on a quiet site | Move to the paid setup (`docs/operations/render-paid.yaml`) when usage grows |
+| KI-77 | Free hosting (ADR-047): the service sleeps after 15 idle minutes (first visit about a minute), has 0.1 CPU and 512 MB, and has no always-on worker: the catalog refreshes and Stack Watch re-checks only when the service starts and the catalog is over 20 hours old | Slow first visits; price-change alerts can lag by days on a quiet site | Move to the paid setup (`docs/operations/render-paid.yaml`) when usage grows. **Cloud Run note (2026-12-13):** the live site is on Cloud Run (ADR-054), where this row's "only when the service starts" no longer holds. `deploy/cloud-run.sh` creates a daily Cloud Scheduler job (03:17 India time, `Asia/Kolkata`) that calls `/v1/internal/catalog-refresh`; that one request refreshes the catalogue when it is over 20 hours old, applies checked values, re-checks Stack Watch options and updates the exchange rates (`apps/api/src/modules/ops/catalog-refresh.ts`). The remaining gap is work started after a reply (KI-90) |
 | KI-78 | On Google's free Gemini plan, Google may use prompts and responses to improve its products, and has per-minute and daily request limits; Google's terms also restrict unpaid use for some regions (for example the EEA, UK and Switzerland) | Weaker privacy than the approved default; requests can be refused when limits are hit; some visitors may not be served lawfully on the free plan | The privacy copy says so while `AI_PROVIDER_TIER=free`; turn on billing and set `paid` as soon as possible; confirm that the chat model is available on the free plan at deploy time |
 | KI-79 | Without an owned domain there is no email sign-in (Resend's test sender reaches only the account owner) | People need a GitHub or Google account to sign in | Add a domain and Resend later (`MAIL_TRANSPORT=resend`) |
 | KI-98 | The brand package (`packages/brand`) and `docs/brand/assets` still describe the Focus mark; the product UI uses the Lens mark (ADR-048) | Brand files for print or press would show the old mark | Regenerate brand assets for the Lens mark when needed |
@@ -103,7 +172,7 @@
 | KI-94 | On Cloud Run the server part took minutes to start and refused requests meanwhile (the site loaded, sign-in and the chat failed) | Cloud Run counts the container as started once the web app answers, then gives CPU only while serving; the API was still starting | **Fixed (2026-12-12):** `scripts/start-free.sh` starts the web app only once the API answers, so start-up has full CPU; an API that stops while starting ends the container. Checked locally: API up at 3 s, web app at 4 s, `/api/v1/health` 200 through it. Live site: database and pgvector checks pass |
 | KI-95 | `bash deploy/cloud-run.sh settings` replaced every setting with only the ones typed (Google's `--env-vars-file` replaces all), so the generated `BETTER_AUTH_SECRET` and `KEY_ENCRYPTION_KEY` were dropped and the new version refused to start | Adding GitHub sign-in failed; the previous version kept serving | **Fixed (2026-12-12):** settings now start from the last working version's settings and change only what was typed; a value with an apostrophe is now saved correctly. Checked with a stand-in `gcloud`: old settings kept, typed ones changed, all-blank changes nothing |
 | KI-96 | A chat reply stopped halfway with "The AI provider was busy" whenever Google's free plan answered busy or rate-limited even once; planning replies make several AI calls in a row, so this happened often | Seen live on the first planning chat | **Fixed (2026-12-12):** a busy, rate-limited or timed-out AI call is tried again quietly up to 3 times (after 2 s, 5 s, 15 s) before the message shows; any cut-off text is replaced, not repeated (`rewind` event). Test: a busy first call completes the reply once. If the free plan's per-minute limit is still hit under real use, the next step is a paid Gemini key (ask the founder first) |
-| KI-97 | Options picked models not built for the job: an image model (SSD-1B) for recommendations and a 22M-parameter safety filter (Llama Prompt Guard 2) for the privacy option, and showed a provider path (`accounts/fireworks/models/SSD-1B`) as the name | Seen live on the first planning chat | **Fixed (2026-12-12):** language parts need a model that reads and writes text; one call's text must fit the model's context window; safety filters are used only for moderation, embedding and reranking models never for generation; names show their last part. Tests use the exact live bad picks. On the real catalogue (874 models) the hiring tool now gets Ministral 3 3B and Gemma 4 E2B. Still open: "Most capable on paper" can cost far more than the job needs (USD 1,440/month here); a rule for that needs a founder decision |
+| KI-97 | Options picked models not built for the job: an image model (SSD-1B) for recommendations and a 22M-parameter safety filter (Llama Prompt Guard 2) for the privacy option, and showed a provider path (`accounts/fireworks/models/SSD-1B`) as the name | Seen live on the first planning chat | **Fixed (2026-12-12):** language parts need a model that reads and writes text; one call's text must fit the model's context window; safety filters are used only for moderation, embedding and reranking models never for generation; names show their last part. Tests use the exact live bad picks. On the real catalogue (874 models) the hiring tool now gets Ministral 3 3B and Gemma 4 E2B. "Most capable on paper": fixed in KI-102 (it now costs at most 10 times the cheapest option) |
 | KI-80 | Playwright's WebKit build crashes (segmentation fault) on launch on the development Mac (macOS 26) | Safari's engine cannot be checked locally there | CI runs the WebKit job on Ubuntu; retry locally after the next Playwright update |
 | KI-81 | ProofLab resumption limits | A call in flight when an instance crashes is made again on resume (its reserved worst case stays counted, so spend can be overstated by one call, never exceeded). A cancel reaches a run on another instance only before its next call (at most about a minute). Each API instance resumes at most two runs at a time | Acceptable for the private beta; move runs to the worker queue if runs grow longer or more frequent |
 | KI-82 | The shared rate-limit store costs one database statement per API request | Slightly more database load in production | Measure on staging; a Redis store or local pre-counting can replace it behind the same interface if needed |

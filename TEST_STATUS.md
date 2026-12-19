@@ -67,6 +67,13 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | By hand | Local chat in the browser pane, real Gemini reply to a model question | Reply shown with copy, retry and rating buttons only: no model name, no suggestion buttons, no stray `<<next>>` line |
 | Not run | Full `pnpm test:integration` | The API change only removes prompt text; covered by the prompt unit test |
 
+## Open-issues index (2026-12-13, branch `docs/open-issues-index`, KI-97)
+| Check | How | Result |
+|---|---|---|
+| Index complete | Script over `KNOWN_ISSUES.md` | 62 entries listed, all unique, all present in the table, none marked resolved or fixed; the only open rows not listed are KI-3, KI-24, KI-75 and KI-91 (overtaken or done) |
+| Full text stays in one place | The index gives a number and one short line only | No entry's full text is copied |
+| Pointers | `grep -rn "KI-97\|KI-77" --include=*.md .` | `KNOWN_ISSUES.md` only, plus ADR-047 in `DECISIONS.md` (still correct) |
+
 ## ProofLab shutdown during a claim (2026-12-13, branch `claude/nice-goodall-tlpeau`, KI-107)
 | Check | How | Result |
 |---|---|---|
