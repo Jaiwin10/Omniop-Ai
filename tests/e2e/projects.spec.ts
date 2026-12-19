@@ -143,16 +143,30 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(lab.getByText('sk-e2e-never-shown-123456')).toHaveCount(0);
   await steps.getByRole('button', { name: /^Models/ }).click();
   await expect(lab.getByText('Step 3 of 4')).toBeVisible();
-  // The options here use a model Omniop cannot run yet, so compare against one that it can.
+  // The options here use a model Omniop cannot run yet, so compare two that it can.
   const another = lab.getByLabel('Add another model to compare');
-  const firstModel = await another.locator('option').nth(1).getAttribute('value');
-  await another.selectOption(firstModel ?? '');
+  for (let n = 0; n < 2; n++) {
+    const model = await another.locator('option').nth(1).getAttribute('value');
+    await another.selectOption(model ?? '');
+  }
   await lab.getByRole('button', { name: 'Run test' }).click();
   await expect(lab.getByText('Step 4 of 4')).toBeVisible();
   const summary = lab.getByRole('table', { name: 'Results by model' });
-  await expect(summary.getByText('1 of 1')).toBeVisible();
+  await expect(summary.getByText('1 of 1')).toHaveCount(2);
   await expect(lab.getByText('Finished.')).toBeVisible();
-  await expect(lab.getByText('Fake reply to: Capital of France?')).toBeVisible();
+  // Both answers sit together under the example and what was expected of them.
+  const answers = lab.getByRole('region', { name: 'Answers side by side' });
+  await expect(answers.getByText('Must include: France.')).toBeVisible();
+  await expect(answers.getByText('Fake reply to: Capital of France?')).toHaveCount(2);
+  await expect(answers.getByText('2 of 2 models correct')).toBeVisible();
+  // The person's own mark wins over the automatic check, in the answers and in the totals.
+  await answers
+    .getByRole('button', { name: /^Mark wrong/ })
+    .last()
+    .click();
+  await expect(answers.getByText('1 of 2 models correct')).toBeVisible();
+  await expect(answers.getByText('Marked by you')).toBeVisible();
+  await expect(summary.getByText('0 of 1')).toBeVisible();
   // The model that did best goes into the plan: a first option, "Tested on your examples".
   await lab.getByRole('button', { name: /^Use .+ in my plan$/ }).click();
   await expect(lab.getByText(/^Done\. Your plan now starts with/)).toBeVisible();
