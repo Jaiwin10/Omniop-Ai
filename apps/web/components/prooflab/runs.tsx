@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
+import { Answers } from './answers';
 import { UseInPlan } from './use-in-plan';
 import { verdictOf } from './verdict';
 
@@ -341,7 +342,6 @@ function Results({
   onPlanChange?: (view: BlueprintView) => void;
 }) {
   const t = en.prooflab.runs;
-  const names = new Map(run.models.map((m) => [id(m), m.displayName]));
   const verdict = verdictOf(run);
   return (
     <div className="space-y-4">
@@ -441,52 +441,7 @@ function Results({
           </li>
         ))}
       </ul>
-      <h4 className="font-medium">{t.answers}</h4>
-      <ol className="space-y-3">
-        {run.results.map((r) => {
-          const verdict = r.humanPass ?? r.autoPass;
-          const testCase = run.cases.find((c) => c.id === r.caseId);
-          return (
-            <li key={r.id} className="space-y-2 rounded-xl border border-line p-3 text-sm">
-              <p className="text-muted">
-                {names.get(id(r))} · {testCase?.input}
-              </p>
-              {r.status === 'done' ? (
-                // A reply is untrusted data: shown as text, never as markup or a link.
-                <pre className="whitespace-pre-wrap break-words font-sans">{r.output}</pre>
-              ) : (
-                <p>{r.status === 'failed' ? t.failedCall(r.errorKind ?? 'unknown') : t.skipped}</p>
-              )}
-              {r.status === 'done' ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">
-                    {verdict === true
-                      ? t.verdicts.pass
-                      : verdict === false
-                        ? t.verdicts.fail
-                        : t.verdicts.review}
-                  </span>
-                  <span className="text-muted">{r.humanPass === null ? r.reason : ''}</span>
-                  <button
-                    type="button"
-                    onClick={() => onReview(r.id, true)}
-                    className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4"
-                  >
-                    {t.markCorrect}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onReview(r.id, false)}
-                    className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4"
-                  >
-                    {t.markWrong}
-                  </button>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
+      <Answers run={run} usd={usd} onReview={onReview} />
     </div>
   );
 }

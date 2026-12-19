@@ -304,8 +304,10 @@ describe('RunPanel', () => {
     // Replies are shown as text, never as markup.
     expect(screen.getByText('<b>Paris</b>')).toBeTruthy();
     await userEvent.click(
-      screen.getAllByRole('button', { name: t.runs.markCorrect })[0] as HTMLElement,
+      screen.getByRole('button', {
+        name: t.runs.markFor(t.runs.markCorrect, 'Claude Haiku 4.5', 1),
+      }),
     );
-    expect(api.calls.length).toBeGreaterThan(0);
+    expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ humanPass: true });
   });
 });
