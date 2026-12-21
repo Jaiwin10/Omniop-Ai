@@ -586,4 +586,78 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
       holder.release();
     }
   });
+
+  it('runs only the examples asked for, such as the ones that went wrong', async () => {
+    const { h, start, finished } = await setup(
+      scripted(ab((input) => ({ deltas: [capital(input)] }), undefined)),
+    );
+    const started = await start({ models: both(), spendLimitUsd: '1', caseIds: ['italy'] });
+    expect(started.statusCode).toBe(202);
+    const run = await finished(started.json().id);
+    expect(run.cases.map((c: { id: string }) => c.id)).toEqual(['italy']);
+    expect(run.results).toHaveLength(2);
+    const gone = await start({ models: both(), spendLimitUsd: '1', caseIds: ['spain'] });
+    expect(gone.statusCode).toBe(422);
+    expect(gone.json().error.code).toBe('no_cases');
+    await h.app.close();
+  });
+
+  it('suggests a clearer instruction from the wrong answers, with the person’s own key', async () => {
+    const asked: { system: string; text: string }[] = [];
+    let advice = JSON.stringify({
+      instructions: 'Answer with the capital city only, in one word.',
+      why: 'One answer named a different city.',
+    });
+    const byok = (_providerId: ByokProvider) =>
+      createFakeProvider({
+        script: (request) => {
+          const text = request.turns.at(-1)?.text ?? '';
+          if (request.responseFormat === 'json') {
+            asked.push({ system: request.system ?? '', text });
+            return { deltas: [advice] };
+          }
+          // Model A gets Italy wrong; model B gets everything right.
+          const wrong = request.model === A() && text.includes('Italy');
+          return { deltas: [wrong ? 'Milan' : capital(text)] };
+        },
+      });
+    const { h, cookie, base, start, finished, lines } = await setup(byok);
+    const run = await finished((await start({ models: both(), spendLimitUsd: '1' })).json().id);
+    const url = `${base}/${run.id}/advice`;
+    const first = picked[0] as { providerId: string; modelKey: string };
+
+    const ok = await h.send('POST', url, first, cookie);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({
+      instructions: 'Answer with the capital city only, in one word.',
+      why: 'One answer named a different city.',
+      shown: 1,
+    });
+    expect(Number(ok.json().costUsd)).toBeGreaterThan(0);
+    // The model saw the run's instruction and only the wrong answer, never the key.
+    expect(asked[0]?.text).toContain('Answer with the city name only.');
+    expect(asked[0]?.text).toContain('Capital of Italy?');
+    expect(asked[0]?.text).toContain('Milan');
+    expect(asked[0]?.text).not.toContain('Capital of France?');
+    expect(JSON.stringify(asked)).not.toContain(SECRET);
+    const logged = lines.join('\n');
+    expect(logged).not.toContain('Milan');
+    expect(logged).not.toContain(SECRET);
+
+    advice = 'Sure, here is a better instruction.';
+    const unusable = await h.send('POST', url, first, cookie);
+    expect(unusable.statusCode).toBe(502);
+    expect(unusable.json().error.code).toBe('advice_unusable');
+
+    const stranger = await h.send('POST', url, { providerId: 'openai', modelKey: 'nope' }, cookie);
+    expect(stranger.json().error.code).toBe('not_in_run');
+
+    // Once the wrong answer is marked correct, there is nothing to advise on.
+    const milan = run.results.find((r: { output: string | null }) => r.output === 'Milan');
+    await h.send('PATCH', `${base}/${run.id}/results/${milan.id}`, { humanPass: true }, cookie);
+    const nothing = await h.send('POST', url, first, cookie);
+    expect(nothing.statusCode).toBe(409);
+    expect(nothing.json().error.code).toBe('nothing_wrong');
+    await h.app.close();
+  });
 });

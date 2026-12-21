@@ -35,11 +35,23 @@ export function registerRunRoutes(
       if (!project) return reply.code(404).send(notFound(request.id));
       const quota = await deps.quotas.check('proofRunsPerDay', viewer.workspaceId);
       if (quota) return reply.code(409).send(errorBody('quota_reached', quota.message, request.id));
-      const taskSet = await getTaskSet(deps.db, viewer.workspaceId, project.id);
-      if (!taskSet) {
+      const saved = await getTaskSet(deps.db, viewer.workspaceId, project.id);
+      if (!saved) {
         return reply
           .code(409)
           .send(errorBody('no_task_set', 'Add your examples first.', request.id));
+      }
+      // A run of only some examples, such as the ones that went wrong last time.
+      const only = request.body.caseIds;
+      const taskSet = only
+        ? { ...saved, cases: saved.cases.filter((c) => only.includes(c.id)) }
+        : saved;
+      if (taskSet.cases.length === 0) {
+        return reply
+          .code(422)
+          .send(
+            errorBody('no_cases', 'Those examples are no longer in your saved set.', request.id),
+          );
       }
       const wanted = [
         ...new Map(request.body.models.map((m) => [`${m.providerId}/${m.modelKey}`, m])).values(),

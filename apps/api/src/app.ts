@@ -35,6 +35,7 @@ import { registerMeRoutes } from './modules/me/routes';
 import { registerCatalogRefreshRoute } from './modules/ops/catalog-refresh';
 import { createQuotas } from './modules/plans/quotas';
 import { registerProjectRoutes } from './modules/projects/routes';
+import { registerAdviceRoutes } from './modules/prooflab/advice';
 import { registerChoiceRoutes } from './modules/prooflab/choice';
 import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
 import { createRunner } from './modules/prooflab/runner';
@@ -199,6 +200,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     ...(deps.logger ? { logger: deps.logger } : {}),
   });
   registerRunRoutes(app, { db: deps.db, runner, now, quotas });
+  registerAdviceRoutes(app, { db: deps.db, vault, byok, now });
   registerChoiceRoutes(app, { db: deps.db, now, quotas });
   registerWatchRoutes(app, { db: deps.db, now });
   registerHandoffRoutes(app, { db: deps.db, now, quotas });
