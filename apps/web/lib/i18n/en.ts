@@ -807,6 +807,16 @@ export const en = {
           generic: 'That did not work. Try again in a moment.',
         } as Record<string, string>,
       },
+      board: {
+        label: 'Scoreboard',
+        asking: (model: string, n: number, total: number) =>
+          `Asking ${model} example ${n} of ${total}…`,
+        stopping: 'Finishing the current answer…',
+        ahead: (model: string, correct: number) => `${model} is ahead with ${correct} correct.`,
+        tally: (correct: number, answered: number, total: number) =>
+          `${correct} correct of ${answered} answered (${total} examples)`,
+        legend: '✓ correct · ✕ wrong · ? needs your review · ! error · – not run',
+      },
       scale: {
         title: 'What it would cost you each month',
         planned: (calls: string, people: string, uses: string, assumed: boolean) =>

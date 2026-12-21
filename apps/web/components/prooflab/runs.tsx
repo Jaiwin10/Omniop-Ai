@@ -12,6 +12,7 @@ import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
 import { Answers } from './answers';
 import { AtYourScale } from './at-scale';
+import { Scoreboard } from './scoreboard';
 import { UseInPlan } from './use-in-plan';
 import { verdictOf } from './verdict';
 
@@ -325,6 +326,7 @@ export function RunPanel({
               {t.cancel}
             </button>
           ) : null}
+          {run ? <Scoreboard run={run} usd={usd} /> : null}
           {run ? (
             <Results
               run={run}
