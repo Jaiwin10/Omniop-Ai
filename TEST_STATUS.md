@@ -2,6 +2,15 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab: monthly costs, a live scoreboard, help after wrong answers (2026-12-22, branch `feat/prooflab-v2`, ADR-067, KI-114)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 607 passed, 4 skipped; typecheck clean; lint has only the 3 warnings already on `main`. New: monthly maths (exact: an average call rounded up, × uses; wrong answers at the run's rate; models that made no call left out), the monthly section (plan's scale, other volumes, "N times less, with about N more wrong answers", no plan figures), the scoreboard (rows fill as answers arrive, who is asked next and ahead, errors and skipped marked), the suggestion prompt (wrong answers as data, at most five, long text cut) and its parser, the help section (ask, edit, save and re-run only wrong examples; plain errors; hidden when nothing is wrong), a partial re-run hiding the plan button and offering a full run |
+| Database | `vitest run src/modules/prooflab/ src/modules/blueprint/ src/modules/projects/ src/modules/economics/ --no-file-parallelism` (omniop_test) | 48/48. New: a run of only the named examples, refused when none is saved; a suggestion from a model in the run, on the person's key, sent the run's instruction and only the wrong answer (never the right one or the key), nothing logged; refused for an unusable reply, a model not in the run, and when no answer is wrong |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset, raised daily AI limits), in the Mac's installed Chrome (Playwright's own browser missing locally) | 76/76. The project test sees the monthly table, asks for a suggestion (the stand-in always suggests one instruction), saves it, sees the re-run finish with no wrong answer, and finds the saved instruction in the examples editor |
+| By eye | Screenshots from the project test, stand-in AI | Monthly section and help panel read in order under the verdict; wording fixed after looking (plurals, "none in this test", "all of them") |
+| Not run | Live site; a suggestion from a real model | Checked after merge and deploy. No database change |
+
 ## ProofLab: answers side by side (2026-12-19, branch `feat/prooflab-side-by-side`, KI-113)
 | Check | How | Result |
 |---|---|---|

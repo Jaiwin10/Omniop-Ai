@@ -320,3 +320,12 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - The choice can be removed, which designs the options again without it. If designing fails (the daily design limit), the earlier choice is put back, so the plan and the choice never disagree.
 **Consequences:** Choosing counts as a design against the daily limit. The other options never change, so the cheapest and other rules stay visible beside the tested model. Omniop still makes no quality claim of its own: the option's only claim is the person's own measured result.
 
+## ADR-067 · ProofLab helps after a run: monthly costs, a live scoreboard, and suggestions on the person's own key (2026-12-22, requested by the founder)
+**Context:** ProofLab's verdict was in fractions of a cent per answer, a run showed nothing until answers were listed, and a wrong answer was a dead end. The founder asked for ProofLab to be clearly useful, not only a table of measurements.
+**Decision:**
+- **Monthly costs:** under the verdict, each model's measured average cost per call and its share of wrong answers are carried to a month of uses: the plan's people per month × uses per person (saying when either is Omniop's assumption), or a chosen volume. Exact nano-dollar maths; it is labelled an estimate from this run.
+- **Scoreboard:** one row per model, one mark per example (✓ ✕ ? ! –, never colour alone), filling as answers arrive, with who is asked next and who is ahead. Runs call models one at a time, so it is not presented as a race.
+- **Suggestions:** after wrong answers, the run's best model (or its first) rewrites the instruction from up to five wrong answers, **on the person's own key**, never Omniop's AI. ProofLab promises that examples go only to models the person runs, and Omniop's AI may be Google's free plan (KI-78), so the suggestion comes from a model already sent these examples. It is refused above USD 0.25 worst case, is rate-limited, and nothing is saved until the person edits and saves it. Model output and examples are kept apart as data in the prompt.
+- **Re-running some examples:** a run can name the examples it runs (`caseIds`). A run of fewer examples than are saved is labelled partial; it shows no monthly costs and no "Use in my plan", and offers a full run instead.
+**Consequences:** No database change. A suggestion's cost goes to the person's provider account and is shown with it. A partial run's evidence is never put in the plan from the page (the choice endpoint itself does not check this; KI-114).
+

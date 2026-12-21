@@ -779,7 +779,7 @@ export const en = {
       verdict: {
         title: 'What this test shows',
         best: (name: string, passed: number, total: number, perSuccess: string) =>
-          `${name} did best: ${passed} of ${total} answers correct, at ${perSuccess} per correct answer.`,
+          `${name} did best: ${passed} of ${total} ${total === 1 ? 'answer' : 'answers'} correct, at ${perSuccess} per correct answer.`,
         cheaper: (name: string, passed: number, total: number, perSuccess: string) =>
           `${name} costs less (${perSuccess} per correct answer) but got ${passed} of ${total} right.`,
         none: 'None of these models answered your examples correctly. Check that each example says what a good answer is, or try other models.',
@@ -807,6 +807,40 @@ export const en = {
           generic: 'That did not work. Try again in a moment.',
         } as Record<string, string>,
       },
+      advice: {
+        title: 'When answers go wrong',
+        lede: (wrong: number, total: number) =>
+          `${total === 1 ? 'Your example' : `${wrong} of your ${total} examples`} got a wrong answer. A clearer instruction often fixes this, and can let a cheaper model pass.`,
+        ask: 'Suggest a clearer instruction',
+        asking: 'Asking for a suggestion…',
+        how: (model: string, provider: string) =>
+          `${model} reads your instruction and up to 5 wrong answers, using your ${provider} key, and suggests a new instruction. It usually costs about a cent or less. Nothing changes until you save.`,
+        rerun: (n: number) =>
+          n === 1 ? 'Re-run the wrong example' : `Re-run the ${n} wrong examples`,
+        from: (model: string) => `${model} suggests:`,
+        field: 'New instruction (edit it as you like)',
+        cost: (usd: string, shown: number) =>
+          `This suggestion cost USD ${Number(usd)} on your key and was based on ${shown === 1 ? '1 wrong answer' : `${shown} wrong answers`}.`,
+        save: (n: number) =>
+          n === 1
+            ? 'Save it and re-run the wrong example'
+            : `Save it and re-run the ${n} wrong examples`,
+        saving: 'Saving…',
+        discard: 'Discard',
+        errors: {
+          missing_key: 'Add your key for this provider again, then try once more.',
+          keys_unavailable: 'Adding keys is not set up on this server yet.',
+          provider_failed: 'The provider returned an error. Try again in a moment.',
+          advice_unusable:
+            'The model did not give a usable suggestion. Try again, or edit the instruction yourself.',
+          too_costly: 'This model costs too much to ask for a suggestion.',
+          nothing_wrong: 'No answer is marked wrong any more.',
+          generic: "That didn't work. Please try again.",
+        } as Record<string, string>,
+        partial: (n: number, total: number) =>
+          `This run re-tested ${n} of your ${total} examples, so it is not a full comparison. Run all of them before you choose a model.`,
+        runAll: 'Run all examples',
+      },
       board: {
         label: 'Scoreboard',
         asking: (model: string, n: number, total: number) =>
@@ -814,7 +848,7 @@ export const en = {
         stopping: 'Finishing the current answer…',
         ahead: (model: string, correct: number) => `${model} is ahead with ${correct} correct.`,
         tally: (correct: number, answered: number, total: number) =>
-          `${correct} correct of ${answered} answered (${total} examples)`,
+          `${correct} correct of ${answered} answered (${total === 1 ? '1 example' : `${total} examples`})`,
         legend: '✓ correct · ✕ wrong · ? needs your review · ! error · – not run',
       },
       scale: {
@@ -832,7 +866,12 @@ export const en = {
         caption: 'Monthly cost and wrong answers by model',
         monthly: 'A month',
         wrong: 'Wrong answers a month',
-        wrongOf: (wrong: string, calls: string) => `about ${wrong} of ${calls}`,
+        wrongOf: (wrong: string, calls: string) =>
+          wrong === '0'
+            ? 'none in this test'
+            : wrong === calls
+              ? 'all of them'
+              : `about ${wrong} of ${calls}`,
         how: 'Estimated from this run: each use costs what your examples cost on average, and goes wrong as often as it did here. Longer real inputs cost more, and a few examples are a rough guide.',
       },
       summaryCaption: 'Results by model',

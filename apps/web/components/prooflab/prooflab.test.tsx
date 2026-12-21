@@ -310,4 +310,42 @@ describe('RunPanel', () => {
     );
     expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ humanPass: true });
   });
+
+  it('marks a re-run of some examples as partial, and offers a full run instead of the plan', async () => {
+    const base = `/api/v1/projects/${PROJECT}/prooflab/runs`;
+    const api = stubFetch({
+      [`GET ${base}`]: { status: 200, body: { runs: [{ id: RUN }] } },
+      [`GET ${base}/${RUN}`]: { status: 200, body: finishedRun },
+      'GET /api/v1/prooflab/models': { status: 200, body: { models: [] } },
+      [`POST ${base}`]: { status: 202, body: finishedRun },
+    });
+    const savedSet: TaskSet = {
+      instructions: '',
+      maxOutputTokens: 64,
+      cases: [
+        ...finishedRun.cases,
+        { id: 'italy', input: 'Capital of Italy?', expected: { kind: 'exact', value: 'Rome' } },
+      ],
+    };
+    render(
+      <RunPanel
+        projectId={PROJECT}
+        candidates={candidates}
+        keyProviders={['anthropic', 'openai']}
+        part="results"
+        savedSet={savedSet}
+      />,
+    );
+    expect(await screen.findByText(t.runs.advice.partial(1, 2))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /in my plan$/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: t.runs.advice.runAll }));
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({
+      models: [
+        { providerId: 'anthropic', modelKey: 'claude-haiku-4-5' },
+        { providerId: 'openai', modelKey: 'gpt-4.1' },
+      ],
+      spendLimitUsd: '1.00',
+      confirm: false,
+    });
+  });
 });

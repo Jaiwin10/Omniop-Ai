@@ -173,6 +173,30 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(lab.getByText(/^Done\. Your plan now starts with/)).toBeVisible();
   await expect(options.getByRole('tab').first()).toHaveText(/^Tested on your examples/);
   await expect(lab.getByRole('button', { name: 'Remove from my plan' })).toBeVisible();
+  // The verdict in monthly money, at the plan's own scale, with every model's wrong answers.
+  await expect(
+    lab.getByRole('table', { name: 'Monthly cost and wrong answers by model' }),
+  ).toBeVisible();
+  // The answer marked wrong earns help: a model the person ran suggests a clearer instruction
+  // (the stand-in always suggests the same one), and saving it re-runs only that example.
+  const help = lab.getByRole('region', { name: 'When answers go wrong' });
+  await help.getByRole('button', { name: 'Suggest a clearer instruction' }).click();
+  await expect(help.getByText('The stand-in AI always suggests this instruction.')).toBeVisible();
+  await expect(help.getByLabel('New instruction (edit it as you like)')).toHaveValue(
+    'Answer in one short sentence and name the country.',
+  );
+  await lab.screenshot({ path: 'test-results/prooflab-advice.png' });
+  await help.getByRole('button', { name: 'Save it and re-run the wrong example' }).click();
+  // The new run has no wrong answer, so the help goes; then it finishes.
+  await expect(help).toHaveCount(0);
+  await expect(lab.getByText('Finished.')).toBeVisible();
+  await expect(lab.getByRole('region', { name: 'Scoreboard' })).toBeVisible();
+  // The editor shows the saved instruction, so it can never save the old one back.
+  await steps.getByRole('button', { name: /^Examples/ }).click();
+  await expect(lab.getByLabel('Instructions for every example (optional)')).toHaveValue(
+    'Answer in one short sentence and name the country.',
+  );
+  await steps.getByRole('button', { name: /^Results/ }).click();
   const labAxe = await new AxeBuilder({ page })
     .include('#project-prooflab ~ *')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
