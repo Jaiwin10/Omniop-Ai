@@ -218,6 +218,7 @@ export function ProofLab({
           <RunPanel
             projectId={projectId}
             candidates={candidates}
+            assumptions={view.assumptions}
             keyProviders={keys ?? []}
             part={current === RESULTS ? 'results' : 'setup'}
             onRun={onRun}

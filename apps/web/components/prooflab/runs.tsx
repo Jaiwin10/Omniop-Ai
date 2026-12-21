@@ -1,11 +1,17 @@
 'use client';
 
-import { type BlueprintView, type ProofRun, ProofRun as ProofRunSchema } from '@omniop/contracts';
+import {
+  type Assumption,
+  type BlueprintView,
+  type ProofRun,
+  ProofRun as ProofRunSchema,
+} from '@omniop/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
 import { Answers } from './answers';
+import { AtYourScale } from './at-scale';
 import { UseInPlan } from './use-in-plan';
 import { verdictOf } from './verdict';
 
@@ -31,9 +37,12 @@ export function RunPanel({
   part = 'all',
   onRun,
   onPlanChange,
+  assumptions = [],
 }: {
   projectId: string;
   candidates: Candidate[];
+  /** The plan's assumptions: its audience figures carry the verdict to a month. */
+  assumptions?: Assumption[];
   keyProviders: string[];
   /** Which part to show: choosing and starting a run, its results, or both. */
   part?: 'setup' | 'results' | 'all';
@@ -321,6 +330,7 @@ export function RunPanel({
               run={run}
               onReview={review}
               projectId={projectId}
+              assumptions={assumptions}
               {...(onPlanChange ? { onPlanChange } : {})}
             />
           ) : null}
@@ -335,10 +345,12 @@ function Results({
   onReview,
   projectId,
   onPlanChange,
+  assumptions,
 }: {
   run: ProofRun;
   onReview: (resultId: string, pass: boolean) => void;
   projectId: string;
+  assumptions: Assumption[];
   onPlanChange?: (view: BlueprintView) => void;
 }) {
   const t = en.prooflab.runs;
@@ -376,6 +388,7 @@ function Results({
                 </p>
               ) : null}
               <p className="text-muted text-sm">{t.verdict.small}</p>
+              <AtYourScale run={run} assumptions={assumptions} best={verdict.best} />
               <UseInPlan
                 projectId={projectId}
                 runId={run.id}

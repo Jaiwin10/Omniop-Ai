@@ -807,6 +807,24 @@ export const en = {
           generic: 'That did not work. Try again in a moment.',
         } as Record<string, string>,
       },
+      scale: {
+        title: 'What it would cost you each month',
+        planned: (calls: string, people: string, uses: string, assumed: boolean) =>
+          `Your plan expects ${calls} uses a month: ${people} people, ${uses} uses each${assumed ? ' (partly Omniop’s assumption; correct it in your project’s answers)' : ''}.`,
+        noPlan: (calls: string) =>
+          `Your plan does not say how many people will use it, so this starts at ${calls} uses a month.`,
+        uses: 'Uses a month',
+        fromPlan: (calls: string) => `${calls} (your plan)`,
+        bestCosts: (name: string, usd: string, calls: string) =>
+          `At ${calls} uses a month, ${name} would cost about ${usd}.`,
+        cheaperCosts: (name: string, usd: string, times: number, moreWrong: string) =>
+          `${name} would cost about ${usd}, ${times} times less, with about ${moreWrong} more wrong answers a month.`,
+        caption: 'Monthly cost and wrong answers by model',
+        monthly: 'A month',
+        wrong: 'Wrong answers a month',
+        wrongOf: (wrong: string, calls: string) => `about ${wrong} of ${calls}`,
+        how: 'Estimated from this run: each use costs what your examples cost on average, and goes wrong as often as it did here. Longer real inputs cost more, and a few examples are a rough guide.',
+      },
       summaryCaption: 'Results by model',
       columns: {
         model: 'Model',
