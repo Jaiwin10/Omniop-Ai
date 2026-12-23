@@ -227,8 +227,6 @@ export const en = {
       claudeCode: 'Claude Code: run this once in a terminal',
       cursor: 'Cursor: add this to .cursor/mcp.json',
       other: 'Other tools: server address, then send the key as an Authorization: Bearer header',
-      copy: 'Copy',
-      copied: 'Copied',
       done: 'Done',
       tryIt:
         'Then ask your tool something like: “Use Omniop to find the cheapest model that can call tools, and estimate the cost of 1 million requests a month.”',
@@ -639,6 +637,7 @@ export const en = {
     prooflab: 'Test it',
     watch: 'Watch',
     handoff: 'Hand off',
+    check: 'Check the code',
   },
   planSummary: {
     title: 'Your plan at a glance',
@@ -1010,6 +1009,65 @@ export const en = {
       'A simulation from listed prices and the behaviours above, not a promise. Compare it with your first real month.',
       'AI models only: hosting and payment fees are under Costs and margins.',
     ],
+  },
+  copy: { copy: 'Copy', copied: 'Copied' },
+  check: {
+    navLink: 'Check code',
+    metaTitle: 'Check your AI code',
+    pageTitle: 'Check your AI code',
+    title: 'ArchCompiler: check the code',
+    lede: 'Find what makes AI code expensive or unsafe before it is online: loops without an end, exposed keys, retired models, instructions that break the cache.',
+    planLede:
+      'Is the code still what you planned? ArchCompiler reads it on your computer and compares the models and limits with this plan.',
+    drop: 'Drop files or a folder here: Python, JavaScript or TypeScript.',
+    chooseFiles: 'Choose files',
+    chooseFolder: 'Choose a folder',
+    privacy:
+      'Your code stays on this computer. Only the names of the AI models in it are sent to Omniop, to look up public facts.',
+    paste: 'Paste code instead',
+    pastedName: 'pasted',
+    language: 'Language',
+    code: 'Code',
+    checkPasted: 'Check this code',
+    reading: (n: number) => `Reading ${n.toLocaleString('en')} ${n === 1 ? 'file' : 'files'}…`,
+    nothingToRead: 'There is no Python, JavaScript or TypeScript in what you chose.',
+    failed: "The check couldn't be finished. Please try again with fewer files.",
+    against: (plan: string) => `Compared with your plan: ${plan}.`,
+    limits: 'Your planned limits',
+    todo: 'What to do:',
+    ready: 'Ready change:',
+    more: (n: number) => `Show ${n} more ${n === 1 ? 'place' : 'places'}`,
+    fixing: 'Fix it',
+    briefHint:
+      'The brief lists every place, the reason and the change. Paste it into Claude Code, Cursor or another coding tool.',
+    copyBrief: 'Copy the brief for a coding tool',
+    download: (path: string) => `Download the changed ${path}`,
+    changes: (n: number) =>
+      `${n} ${n === 1 ? 'change' : 'changes'} made. Read them before you use the file.`,
+    calls: (n: number) => (n === 1 ? 'See the AI call found' : `See the ${n} AI calls found`),
+    columns: { place: 'Place', library: 'Library', model: 'Model', limit: 'Longest answer' },
+    elsewhere: 'Set outside this code',
+    answerLimit: { set: 'Set', none: 'No limit', unseen: 'Not visible here' },
+    notLookedUp:
+      'The model names could not be looked up just now, so nothing here covers prices or retirement dates.',
+    partly: (paths: string[]) => `These files could not be read completely: ${paths.join(', ')}.`,
+    skipped: (n: number) =>
+      `${n} ${n === 1 ? 'file was' : 'files were'} left out: over 1 MB, or beyond the first 3,000.`,
+    noPlan: 'With a plan, Omniop also compares the code with the models and limits you chose.',
+    makePlan: 'Make a plan for your product',
+    everywhere: {
+      title: 'Use it in your terminal, coding tool or GitHub',
+      lede: 'The same check as one file that needs only Node 20 or newer. It never sends your code.',
+      terminal: 'In a terminal, in your project folder',
+      tool: 'For Claude Code, Cursor and other coding tools: add this to their instructions',
+      toolText:
+        'Before you finish a change to code that calls an AI, run `node omniop-check.mjs` and fix what it lists under "Fix this".',
+      github:
+        'On GitHub: save this as .github/workflows/omniop-check.yml, and findings appear on the lines of a pull request',
+      plan: 'To compare with a plan, put omniop-decision.json from your build package in the project folder.',
+      planHere:
+        'To compare with this plan there too, approve it under Hand off and put omniop-decision.json from the build package in the project folder.',
+    },
   },
   prooflab: {
     title: 'Test on your own examples',

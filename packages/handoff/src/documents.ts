@@ -556,6 +556,11 @@ const AGENT_RULES = (s: S) => [
         '- Build in every limit in COST_LIMITS.md, and test that each one really stops what it limits.',
       ]
     : []),
+  ...(s.stress === undefined
+    ? []
+    : [
+        '- Before a step is done, run Omniop\'s code check if `omniop-check.mjs` is in the project (the person gets it on the project page under "Check the code"): `node omniop-check.mjs --plan <path to omniop-decision.json>`. Fix what it lists under "Fix this".',
+      ]),
   '- Work through IMPLEMENTATION_PLAN.md in order; a step is done only when its check passes.',
   '',
 ];

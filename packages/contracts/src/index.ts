@@ -54,6 +54,10 @@ export { ApiErrorBody } from './errors';
 export {
   CompareQuery,
   ExploreQuery,
+  FIND_MODELS_MAX,
+  FindModelsQuery,
+  FoundModel,
+  FoundModels,
   ModelComparison,
   ModelDetail,
   ModelHistoryEntry,

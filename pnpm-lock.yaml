@@ -68,6 +68,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
+      '@omniop/archcompiler':
+        specifier: workspace:*
+        version: link:../../packages/archcompiler
       '@omniop/blueprint':
         specifier: workspace:*
         version: link:../../packages/blueprint
@@ -153,6 +156,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@omniop/archcompiler':
+        specifier: workspace:*
+        version: link:../../packages/archcompiler
       '@omniop/brand':
         specifier: workspace:*
         version: link:../../packages/brand

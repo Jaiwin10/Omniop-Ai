@@ -4,6 +4,7 @@ import type { Forecast } from '@omniop/chronotwin';
 import { useState } from 'react';
 import { en } from '../../lib/i18n/en';
 import { useMoney } from '../money-provider';
+import { ScrollBox } from '../scroll-box';
 
 const count = new Intl.NumberFormat('en');
 
@@ -112,7 +113,7 @@ export function YearChart({ forecast, budgetUsd }: { forecast: Forecast; budgetU
         <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4">
           {t.table}
         </summary>
-        <div className="overflow-x-auto">
+        <ScrollBox label={t.title}>
           <table className="w-full min-w-96 text-sm tabular-nums">
             <thead>
               <tr className="border-line-strong border-b text-muted">
@@ -143,7 +144,7 @@ export function YearChart({ forecast, budgetUsd }: { forecast: Forecast; budgetU
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollBox>
       </details>
     </figure>
   );

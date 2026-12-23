@@ -1,4 +1,4 @@
-import type { TwinGuard } from '@omniop/contracts';
+import type { FoundModel, TwinGuard } from '@omniop/contracts';
 import {
   type AiCall,
   askingSpots,
@@ -64,21 +64,8 @@ export type Finding = {
   edit?: Edit;
 };
 
-/** Public facts about a model from Omniop's catalogue. */
-export type ModelFacts = {
-  providerId: string;
-  modelKey: string;
-  displayName: string;
-  inputPerM?: string;
-  outputPerM?: string;
-  deprecated?: boolean;
-  retirementDate?: string;
-  /** Who says so and when it was last confirmed, for the retirement facts. */
-  source?: string;
-  confirmedAt?: string;
-};
 /** Name as written in the code → facts; `null` means looked up and not known. */
-export type Catalogue = Record<string, ModelFacts | null>;
+export type Catalogue = Record<string, FoundModel | null>;
 
 export type FoundCall = {
   path: string;
@@ -586,7 +573,7 @@ function longText(code: Code, spot: Spot): number {
 }
 
 /** What one use costs with this model, compared to the planned one, at the plan's token counts. */
-function dearer(facts: ModelFacts, planned: PlanModel): number | null {
+function dearer(facts: FoundModel, planned: PlanModel): number | null {
   if (!facts.inputPerM || !facts.outputPerM) return null;
   const cost = (input: string, output: string) =>
     planned.tokensIn * Number(input) + planned.tokensOut * Number(output);

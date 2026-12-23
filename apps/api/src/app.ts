@@ -26,6 +26,7 @@ import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
 import { registerBlueprintRoutes } from './modules/blueprint/routes';
 import { registerChatRoutes } from './modules/chat/routes';
+import { registerCodeCheckRoutes } from './modules/code-check/routes';
 import { registerCodingToolRoutes } from './modules/coding-tools/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerEconomicsRoutes } from './modules/economics/routes';
@@ -168,6 +169,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerRateRoutes(app, { db: deps.db });
   registerRegistryRoutes(app, { db: deps.db, now });
   registerExplorerRoutes(app, { db: deps.db, now });
+  registerCodeCheckRoutes(app, { webOrigin: deps.env.webOrigin });
   const guard = createSpendGuard({
     db: deps.db,
     limits: {

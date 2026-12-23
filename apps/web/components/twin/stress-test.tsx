@@ -5,6 +5,7 @@ import type { TwinInputs } from '@omniop/contracts';
 import { type ReactNode, useDeferredValue, useId, useMemo } from 'react';
 import { en } from '../../lib/i18n/en';
 import { rateNote, useMoney } from '../money-provider';
+import { ScrollBox } from '../scroll-box';
 import { BehaviourFields } from './behaviour';
 import { Limits } from './limits';
 import { MonthsChart } from './months-chart';
@@ -177,7 +178,7 @@ export function StressTest({
 
         {compared.length > 0 ? (
           <Fold title={t.compare.title} lede={t.compare.lede}>
-            <div className="overflow-x-auto">
+            <ScrollBox label={t.compare.title}>
               <table className="w-full min-w-96 text-sm tabular-nums">
                 <thead>
                   <tr className="border-line-strong border-b text-muted">
@@ -208,7 +209,7 @@ export function StressTest({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollBox>
           </Fold>
         ) : null}
       </div>

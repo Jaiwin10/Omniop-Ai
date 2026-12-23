@@ -80,8 +80,8 @@ export const MESSAGES: Record<RuleId, (d: Finding['detail']) => Message> = {
     how: `Use ${d.planned}, or design the plan again with this model.`,
   }),
   'model-retired': (d) => ({
-    title: `${d.model} was retired on ${d.date}`,
-    why: `Calls to it fail or are sent to another model${d.source ? ` (${d.source}${d.confirmed ? `, checked ${d.confirmed}` : ''})` : ''}.`,
+    title: `${d.model} was due to retire on ${d.date}`,
+    why: `Calls to a retired model fail or are answered by another one${d.source ? ` (${d.source}${d.confirmed ? `, checked ${d.confirmed}` : ''})` : ''}.`,
     how: 'Choose a current model and test it on your own examples before you switch.',
   }),
   'model-retiring': (d) => ({
