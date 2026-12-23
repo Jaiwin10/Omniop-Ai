@@ -70,8 +70,40 @@ describe('Explorer', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: t.filters.excludeFree }));
     await vi.waitFor(() => expect(lastQuery().get('excludeFree')).toBe('true'));
     expect(await screen.findByText(t.freeHiddenNote(12))).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('checkbox', { name: t.filters.directOnly }));
-    await vi.waitFor(() => expect(lastQuery().get('directOnly')).toBe('true'));
+  });
+
+  it('starts with the newest models from their makers', async () => {
+    serve(list([model('gemini-a', 'Gemini A', '0.3')]));
+    render(<Explorer />);
+    await screen.findByRole('link', { name: 'Gemini A' });
+    expect(Object.fromEntries(lastQuery())).toMatchObject({
+      directOnly: 'true',
+      sort: 'release_date',
+      dir: 'desc',
+    });
+  });
+
+  it('never opens empty: without known makers the first view shows every seller', async () => {
+    serve(list([]));
+    render(<Explorer />);
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(lastQuery().get('directOnly')).toBeNull();
+    expect(lastQuery().get('sort')).toBe('release_date');
+  });
+
+  it('offers resellers when a search finds nothing from the makers', async () => {
+    window.history.replaceState(null, '', '/models?directOnly=true&q=llama');
+    serve(list([]));
+    render(<Explorer />);
+    await userEvent.click(await screen.findByRole('button', { name: t.includeResellers }));
+    await vi.waitFor(() => expect(lastQuery().get('directOnly')).toBeNull());
+    expect(lastQuery().get('q')).toBe('llama');
+  });
+
+  it('gives each row its sources and the date they were confirmed', async () => {
+    serve(list([model('gemini-a', 'Gemini A', '0.3')]));
+    render(<Explorer />);
+    expect(await screen.findByText(t.rowSources('models.dev', '2 Dec 2026'))).toBeInTheDocument();
   });
 
   it('a changed filter updates the URL and the results', async () => {

@@ -10,6 +10,7 @@ export const en = {
       'Describe what you want to build. Omniop works out which parts need AI, which models and services fit, and what it will cost to run.',
   },
   a11y: {
+    mainNav: 'Main',
     skipToContent: 'Skip to content',
     home: 'Omniop home',
     logo: 'Omniop',
@@ -119,7 +120,7 @@ export const en = {
         },
         {
           title: 'Price',
-          text: 'Costs and margins from 100 to 100,000 users, in rupees or your currency.',
+          text: 'Costs and margins from 100 to 100,000 users, in dollars, rupees, euros or pounds.',
         },
         {
           title: 'Hand off',
@@ -567,6 +568,8 @@ export const en = {
     } as Record<string, string>,
     withoutAi: 'Without AI',
     withAi: 'With AI',
+    confirmHint:
+      'Check the facts on this page, then confirm to see your options and what they cost.',
     confirm: 'Confirm requirements',
     confirmed: 'Requirements confirmed.',
     discuss: 'Discuss in chat',
@@ -583,6 +586,83 @@ export const en = {
       provider_busy: 'The AI provider is busy. Please try again in a moment.',
       generic: "That didn't work. Please try again.",
     } as Record<string, string>,
+  },
+  money: {
+    show: 'Show costs in',
+    rate: (rate: string, currency: string, source: string, date: string) =>
+      `AI providers bill in US dollars. Converted at 1 USD = ${rate} ${currency} (${source}, ${date}).`,
+  },
+  costCalculator: {
+    title: 'What would this cost you?',
+    job: 'What people use it for',
+    jobs: {
+      chat_assistant: 'Answering questions in a chat',
+      summarization: 'Summarising long text',
+      text_generation: 'Writing text',
+      translation: 'Translating',
+      extraction: 'Pulling facts out of text',
+      classification: 'Sorting or labelling',
+      code_generation: 'Writing code',
+    },
+    fields: {
+      people: 'People a month',
+      usesPerPerson: 'Uses per person a month',
+      tokensIn: 'Tokens sent each time',
+      tokensOut: 'Tokens written each time',
+    },
+    tokensHelp:
+      'Tokens are how AI models count text: 1,000 is about 750 words. The amounts are typical starting points, not measurements; change them to match yours.',
+    perMonth: 'a month, estimated',
+    perUse: (cost: string) => `${cost} for each use`,
+    basis: (input: string, output: string) =>
+      `At the listed prices: ${input} per million tokens sent, ${output} per million written.`,
+    invalid: 'Enter whole numbers to see the cost.',
+    disputed: "Sources disagree on this model's price, so this is the range between them.",
+    unlisted: 'No source lists a full price for this model, so there is no cost to work out.',
+  },
+  planPrompt: {
+    title: 'Building something with AI?',
+    text: 'Describe it in plain words. Omniop works out which parts need AI, which models fit, and what it all costs.',
+    action: 'Plan my project',
+  },
+  planNav: {
+    label: 'Parts of this plan',
+    summary: 'At a glance',
+    questions: 'Questions',
+    understood: 'What I understood',
+    components: 'Where AI helps',
+    blueprint: 'Options',
+    economics: 'Costs and margins',
+    prooflab: 'Test it',
+    watch: 'Watch',
+    handoff: 'Hand off',
+  },
+  planSummary: {
+    title: 'Your plan at a glance',
+    costLabel: 'Estimated cost of the AI',
+    aMonth: 'a month',
+    forPeople: (people: string, assumed: boolean) =>
+      `a month for ${people} people${assumed ? ' (assumed)' : ''}`,
+    range: (low: string, high: string) =>
+      `Expect between ${low} and ${high}, because usage is rarely known in advance.`,
+    compare: 'Choose an option. The rest of the page follows it.',
+    perMonth: (usd: string) => `${usd} a month`,
+    models: 'Runs on',
+    noModels: 'No AI model needed',
+    needAi: 'Where AI helps',
+    needAiValue: (n: number, all: number) => `${n} of ${all} part${all === 1 ? '' : 's'}`,
+    perPerson: 'Cost per person',
+    budget: 'Your budget',
+    checksTitle: 'Worth checking',
+    gaps: (names: string[]) => `Not in the cost: ${names.join(', ')}. No priced option was found.`,
+    stale: 'Some prices have not been re-confirmed for over a week.',
+    questions: (n: number) =>
+      n === 1
+        ? 'Answer 1 open question to sharpen this plan'
+        : `Answer ${n} open questions to sharpen this plan`,
+    test: 'Test it on your examples',
+    handoff: 'Hand it to your developers',
+    leavesOut: 'AI models only. Add hosting, payment fees and your price under Costs and margins.',
   },
   blueprint: {
     title: 'Architecture options',
@@ -651,13 +731,16 @@ export const en = {
     figuresLede:
       'Omniop has no sourced prices for hosting or payment providers, so enter yours. Anything left at 0 is not included.',
     fields: {
-      pricePerCustomer: 'Price per paying customer each month (USD)',
-      payingPercent: 'People who pay (%)',
-      paymentFeePercent: 'Payment fee (%)',
-      paymentFeeFixed: 'Payment fee per payment (USD)',
-      hostingMonthly: 'Hosting and database each month (USD)',
-      otherMonthly: 'Other services each month (USD)',
+      pricePerCustomer: (c: string) => `Price per paying customer each month (${c})`,
+      payingPercent: () => 'People who pay (%)',
+      paymentFeePercent: () => 'Payment fee (%)',
+      paymentFeeFixed: (c: string) => `Payment fee per payment (${c})`,
+      hostingMonthly: (c: string) => `Hosting and database each month (${c})`,
+      otherMonthly: (c: string) => `Other services each month (${c})`,
     },
+    currency: 'Currency of your figures',
+    noRate: (currency: string) =>
+      `Your figures are in ${currency}, and no official exchange rate is available right now to compare AI prices with them. Please try again later.`,
     scenariosTitle: 'What if',
     scenarios: {
       double: 'Twice the usage',
@@ -681,7 +764,7 @@ export const en = {
       revenue: 'Revenue',
       margin: 'Margin',
     },
-    estimate: 'All figures are monthly estimates in USD.',
+    estimate: (currency: string) => `All figures are monthly estimates in ${currency}.`,
     uses: (n: number, origin: string) => `Assumes ${n} uses per person each month (${origin}).`,
     hostingMissing: 'Hosting is not included until you enter it.',
     breakEven: (people: string) => `You break even at about ${people} people a month.`,
@@ -953,6 +1036,12 @@ export const en = {
   models: {
     title: 'Models',
     navLink: 'Models',
+    metaTitle: 'AI model prices and limits',
+    detailTitle: (model: string, provider: string) => `${model} on ${provider}: price and limits`,
+    detailDescription: (model: string, provider: string) =>
+      `What ${model} costs on ${provider}, its limits and what it can do, each with its source and date.`,
+    rowSources: (names: string, date: string) => `${names} · confirmed ${date}`,
+    includeResellers: 'Include resellers',
     explore: 'Explore models',
     lede: 'Prices, limits and capabilities of AI models from public catalogs, each with its source and the dates it was seen. Nothing here is a ranking.',
     dataNote: 'Data: models.dev and LiteLLM (MIT licence), updated daily.',
@@ -1032,6 +1121,7 @@ export const en = {
     previous: 'Previous',
     next: 'Next',
     model: 'Model',
+    compare: 'Compare',
     compareModel: (name: string) => `Compare ${name}`,
     compareCount: (n: number) => `Compare ${n} models`,
     compareLimit: 'You can compare up to four models at a time.',
@@ -1054,8 +1144,11 @@ export const en = {
       directOnly: 'Only from the company that made the model',
       sort: 'Sort by',
       dir: 'Order',
-      asc: 'Low to high, A to Z',
-      desc: 'High to low, Z to A',
+      /** What each direction means depends on what is sorted. */
+      asc: (sort: string) =>
+        sort === 'name' ? 'A to Z' : sort === 'release_date' ? 'Oldest first' : 'Low to high',
+      desc: (sort: string) =>
+        sort === 'name' ? 'Z to A' : sort === 'release_date' ? 'Newest first' : 'High to low',
       sorts: {
         name: 'Name',
         input_price: 'Input price',

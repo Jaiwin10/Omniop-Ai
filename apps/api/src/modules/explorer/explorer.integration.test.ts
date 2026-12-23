@@ -57,21 +57,19 @@ describe.skipIf(!databaseUrl)('model explorer API (requires a *_test DATABASE_UR
     await database.close();
   });
 
-  it('lists, filters and reports hidden models for signed-in people only', async () => {
+  it('lists, filters and reports hidden models, without an account', async () => {
     const h = await createHarness(database);
-    expect((await h.get('/v1/models')).statusCode).toBe(401);
-    const cookie = await h.signInAs(ADMIN);
-    const response = await h.get(
-      '/v1/models?maxInputPrice=1&includeRetired=true&sort=input_price',
-      cookie,
-    );
+    const response = await h.get('/v1/models?maxInputPrice=1&includeRetired=true&sort=input_price');
     expect(response.statusCode).toBe(200);
     const body = response.json();
     expect(body.models.length).toBeGreaterThan(0);
     expect(body.hidden).toEqual(
       expect.arrayContaining([expect.objectContaining({ field: 'input_price' })]),
     );
-    expect((await h.get('/v1/models?sort=popularity', cookie)).statusCode).toBe(400);
+    expect((await h.get('/v1/models?sort=popularity')).statusCode).toBe(400);
+    // The registry's own pages stay behind sign-in.
+    expect((await h.get('/v1/registry/offerings')).statusCode).toBe(401);
+    expect((await h.get('/v1/admin/registry/runs')).statusCode).toBe(401);
     await h.app.close();
   });
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Assumption, BlueprintOption } from './blueprint';
-import { EconomicsInputs } from './economics';
+import { EconomicsInputs, ExchangeRates } from './economics';
 import { Component, ProjectBrief } from './project';
 import { ProofCase, ProofModelSummary } from './prooflab';
 
@@ -44,7 +44,13 @@ export const HandoffSnapshot = z.object({
     }),
   ),
   economics: z
-    .object({ inputs: EconomicsInputs, usesPerPerson: z.number().int(), saved: z.boolean() })
+    .object({
+      inputs: EconomicsInputs,
+      usesPerPerson: z.number().int(),
+      saved: z.boolean(),
+      /** Used when the figures are not in US dollars; null when no rate was known. */
+      rates: ExchangeRates.nullable().optional(),
+    })
     .nullable(),
   proof: z
     .object({

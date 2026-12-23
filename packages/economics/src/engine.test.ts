@@ -62,12 +62,12 @@ const run = (o = option(), inputs = DEFAULT_ECONOMICS, scenario = BASE_SCENARIO)
 describe('economicsFor', () => {
   it('scales AI cost with people at 100, 1,000, 10,000 and 100,000', () => {
     expect(SCALES).toEqual([100, 1000, 10000, 100000]);
-    expect(run().rows.map((r) => r.aiUsd)).toEqual(['3.2', '32', '320', '3200'].map(usd));
+    expect(run().rows.map((r) => r.ai)).toEqual(['3.2', '32', '320', '3200'].map(usd));
   });
 
   it('applies twice the usage, an AI price change and cache reuse exactly', () => {
     const at100 = (scenario: Partial<typeof BASE_SCENARIO>, o = option()) =>
-      run(o, DEFAULT_ECONOMICS, { ...BASE_SCENARIO, ...scenario }).rows[0]?.aiUsd;
+      run(o, DEFAULT_ECONOMICS, { ...BASE_SCENARIO, ...scenario }).rows[0]?.ai;
     expect(at100({ usageMultiplier: 2 })).toBe(usd('6.4'));
     expect(at100({ aiPriceChangePercent: 30 })).toBe(usd('4.16'));
     // Half the input from cache: 1,000,000 × 1 + 1,000,000 × 0.25 per million, plus 1.20 out.
@@ -79,7 +79,7 @@ describe('economicsFor', () => {
       ...BASE_SCENARIO,
       cacheReusePercent: 50,
     });
-    expect(result.rows[0]?.aiUsd).toBe(usd('3.2'));
+    expect(result.rows[0]?.ai).toBe(usd('3.2'));
     expect(result.notes).toContain(
       'Model M has no cached price listed, so cache reuse saves nothing on it.',
     );
@@ -91,15 +91,15 @@ describe('economicsFor', () => {
     expect(r100).toEqual({
       people: 100,
       payingCustomers: 10,
-      aiUsd: usd('3.2'),
-      otherUsd: usd('70'),
-      feesUsd: usd('5.9'),
-      totalUsd: usd('79.1'),
-      perPersonUsd: usd('0.791'),
-      revenueUsd: usd('100'),
-      marginUsd: usd('20.9'),
+      ai: usd('3.2'),
+      other: usd('70'),
+      fees: usd('5.9'),
+      total: usd('79.1'),
+      perPerson: usd('0.791'),
+      revenue: usd('100'),
+      margin: usd('20.9'),
     });
-    expect(r1000?.marginUsd).toBe(usd('839'));
+    expect(r1000?.margin).toBe(usd('839'));
   });
 
   it('finds the exact break-even number of people', () => {
@@ -109,7 +109,7 @@ describe('economicsFor', () => {
 
   it('a free product has a negative margin and no break-even', () => {
     const result = run(option(), { ...business, pricePerCustomer: '0' });
-    expect(result.rows[0]?.marginUsd).toBe(`-${usd('73.2')}`);
+    expect(result.rows[0]?.margin).toBe(`-${usd('73.2')}`);
     expect(result.breakEven).toBeNull();
   });
 
@@ -119,7 +119,39 @@ describe('economicsFor', () => {
 
   it('leaves parts without a priced option out of the totals and says how many', () => {
     const result = run(option([choice('0.25'), gap]));
-    expect(result.rows[0]?.aiUsd).toBe(usd('3.2'));
+    expect(result.rows[0]?.ai).toBe(usd('3.2'));
     expect(result.notes).toContain('1 part has no priced option and is not included.');
+  });
+
+  it('works in the currency of the figures, converting only the AI cost', () => {
+    const rupees = { ...business, currency: 'INR' as const, pricePerCustomer: '500' };
+    const at = (perUsd?: string) =>
+      economicsFor({
+        option: option(),
+        inputs: rupees,
+        scenario: BASE_SCENARIO,
+        usesPerPerson: 10,
+        ...(perUsd ? { perUsd } : {}),
+      });
+    // 100 people: AI USD 3.20 × 92.5 = INR 296; the price, fees and hosting are rupees already.
+    expect(at('92.5').rows[0]).toMatchObject({
+      ai: usd('296'),
+      other: usd('70'),
+      fees: usd('148'),
+      revenue: usd('5000'),
+      margin: usd('4486'),
+    });
+    expect(() => at()).toThrow(/need a rate/);
+  });
+
+  it('ignores a rate for figures in dollars', () => {
+    const result = economicsFor({
+      option: option(),
+      inputs: business,
+      scenario: BASE_SCENARIO,
+      usesPerPerson: 10,
+      perUsd: '92.5',
+    });
+    expect(result.rows[0]?.ai).toBe(usd('3.2'));
   });
 });

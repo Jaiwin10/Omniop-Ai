@@ -36,6 +36,7 @@ export {
   latestRates,
   parseEcbDaily,
   type Rates,
+  ratesPerUsd,
   refreshRates,
   saveRates,
 } from './fx';

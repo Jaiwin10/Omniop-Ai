@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { CURRENCIES } from './project';
 
-/** A USD amount a person types: whole dollars and at most two decimals, no sign or exponent. */
+/** An amount a person types: whole units and at most two decimals, no sign or exponent. */
 const Amount = z
   .string()
   .trim()
@@ -12,6 +13,8 @@ const Percent = z.number().min(0).max(100).multipleOf(0.01);
  * providers, so these start at zero ("not included") and are never guessed.
  */
 export const EconomicsInputs = z.object({
+  /** The currency every amount here is in. Absent in figures saved before it was asked: USD. */
+  currency: z.enum(CURRENCIES).optional(),
   /** What each paying customer pays per month. */
   pricePerCustomer: Amount,
   /** Share of the people using it who pay. */
@@ -57,3 +60,17 @@ export const EconomicsView = z.object({
   saved: z.boolean(),
 });
 export type EconomicsView = z.infer<typeof EconomicsView>;
+
+/** Official, dated rates for showing US dollar prices in a person's own currency. */
+export const ExchangeRates = z.object({
+  /** The day the rates were set. */
+  date: z.iso.date(),
+  source: z.string(),
+  /** How much of each currency one US dollar buys; a currency without a rate is left out. */
+  perUsd: z.partialRecord(z.enum(CURRENCIES), z.string().regex(/^\d+(\.\d+)?$/)),
+});
+export type ExchangeRates = z.infer<typeof ExchangeRates>;
+
+/** `rates` is null when none have been fetched yet: prices are then shown in US dollars only. */
+export const ExchangeRatesView = z.object({ rates: ExchangeRates.nullable() });
+export type ExchangeRatesView = z.infer<typeof ExchangeRatesView>;
