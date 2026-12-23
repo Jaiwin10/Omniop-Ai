@@ -5,11 +5,14 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { Filters } from './filters';
+import { PlanPrompt } from './plan-prompt';
 import { Results } from './results';
 
 const PAGE = 25;
 const MAX_COMPARE = 4;
 const readParams = () => new URLSearchParams(window.location.search);
+/** Where a plain visit starts: the newest models, once each, from the companies that made them. */
+const START = 'directOnly=true&sort=release_date&dir=desc';
 
 /** The model explorer: filters live in the URL, so a view can be shared and the back button works. */
 export function Explorer() {
@@ -23,10 +26,19 @@ export function Explorer() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
+    if (!window.location.search) window.history.replaceState(null, '', `?${START}`);
     setParams(readParams());
     const onPop = () => setParams(readParams());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigate = useCallback((next: URLSearchParams, replace = false) => {
+    const search = next.toString();
+    const url = `${window.location.pathname}${search ? `?${search}` : ''}`;
+    if (replace) window.history.replaceState(null, '', url);
+    else window.history.pushState(null, '', url);
+    setParams(new URLSearchParams(next));
   }, []);
 
   useEffect(() => {
@@ -38,6 +50,14 @@ export function Explorer() {
         query.set('limit', String(PAGE));
         const result = await apiRequest(`/v1/models?${query}`, {}, ModelList);
         if (cancelled) return;
+        // A catalogue that does not know who made its models yet has no direct listings: the first
+        // view then shows every seller instead of opening empty.
+        if (result.ok && result.data.total === 0 && params.toString() === START) {
+          const wider = new URLSearchParams(params);
+          wider.delete('directOnly');
+          navigate(wider, true);
+          return;
+        }
         setFailed(!result.ok);
         if (result.ok) setData(result.data);
       },
@@ -47,15 +67,7 @@ export function Explorer() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [params]);
-
-  const navigate = useCallback((next: URLSearchParams, replace = false) => {
-    const search = next.toString();
-    const url = `${window.location.pathname}${search ? `?${search}` : ''}`;
-    if (replace) window.history.replaceState(null, '', url);
-    else window.history.pushState(null, '', url);
-    setParams(new URLSearchParams(next));
-  }, []);
+  }, [params, navigate]);
 
   const change = (key: string, value: string) => {
     const next = new URLSearchParams(params ?? undefined);
@@ -147,8 +159,8 @@ export function Explorer() {
                 }
                 className="block min-h-11 rounded-xl border border-line-strong bg-surface px-3"
               >
-                <option value="asc">{t.filters.asc}</option>
-                <option value="desc">{t.filters.desc}</option>
+                <option value="asc">{t.filters.asc(params.get('sort') ?? 'name')}</option>
+                <option value="desc">{t.filters.desc(params.get('sort') ?? 'name')}</option>
               </select>
             </label>
           </div>
@@ -171,6 +183,15 @@ export function Explorer() {
         {data && data.models.length === 0 ? (
           <div className="rounded-2xl border border-line p-6 text-center">
             <p>{t.empty}</p>
+            {params.get('directOnly') === 'true' ? (
+              <button
+                type="button"
+                onClick={() => change('directOnly', '')}
+                className="mt-3 mr-3 inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent text-sm"
+              >
+                {t.includeResellers}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => navigate(new URLSearchParams())}
@@ -203,7 +224,8 @@ export function Explorer() {
             </button>
           </div>
         ) : null}
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-line border-t bg-bg py-3">
+        <PlanPrompt />
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-line border-t bg-canvas py-3">
           <p role="status" className="text-muted text-sm">
             {notice || (selected.length < 2 ? t.compareHint : '')}
           </p>

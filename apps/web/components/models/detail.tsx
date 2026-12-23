@@ -1,7 +1,9 @@
 import type { ModelDetail } from '@omniop/contracts';
 import { en } from '../../lib/i18n/en';
+import { CostCalculator } from './cost-calculator';
 import { formatDate, formatField } from './format';
 import { GROUPS } from './groups';
+import { PlanPrompt } from './plan-prompt';
 import { ValueCell } from './value-cell';
 
 /** Every fact the registry holds about one model, grouped, with what changed over time. */
@@ -35,6 +37,7 @@ export function DetailView({ detail }: { detail: ModelDetail }) {
           {t.disputedFields(detail.openDisputes.map((f) => t.fields[f] ?? f).join(', '))}
         </p>
       ) : null}
+      <CostCalculator model={model} />
       <div className="grid gap-6 md:grid-cols-2">
         {GROUPS.map((group) => (
           <section
@@ -93,6 +96,7 @@ export function DetailView({ detail }: { detail: ModelDetail }) {
           </ul>
         )}
       </section>
+      <PlanPrompt />
     </div>
   );
 }

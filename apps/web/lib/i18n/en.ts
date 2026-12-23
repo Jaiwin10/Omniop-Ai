@@ -10,6 +10,7 @@ export const en = {
       'Describe what you want to build. Omniop works out which parts need AI, which models and services fit, and what it will cost to run.',
   },
   a11y: {
+    mainNav: 'Main',
     skipToContent: 'Skip to content',
     home: 'Omniop home',
     logo: 'Omniop',
@@ -591,6 +592,39 @@ export const en = {
     rate: (rate: string, currency: string, source: string, date: string) =>
       `AI providers bill in US dollars. Converted at 1 USD = ${rate} ${currency} (${source}, ${date}).`,
   },
+  costCalculator: {
+    title: 'What would this cost you?',
+    job: 'What people use it for',
+    jobs: {
+      chat_assistant: 'Answering questions in a chat',
+      summarization: 'Summarising long text',
+      text_generation: 'Writing text',
+      translation: 'Translating',
+      extraction: 'Pulling facts out of text',
+      classification: 'Sorting or labelling',
+      code_generation: 'Writing code',
+    },
+    fields: {
+      people: 'People a month',
+      usesPerPerson: 'Uses per person a month',
+      tokensIn: 'Tokens sent each time',
+      tokensOut: 'Tokens written each time',
+    },
+    tokensHelp:
+      'Tokens are how AI models count text: 1,000 is about 750 words. The amounts are typical starting points, not measurements; change them to match yours.',
+    perMonth: 'a month, estimated',
+    perUse: (cost: string) => `${cost} for each use`,
+    basis: (input: string, output: string) =>
+      `At the listed prices: ${input} per million tokens sent, ${output} per million written.`,
+    invalid: 'Enter whole numbers to see the cost.',
+    disputed: "Sources disagree on this model's price, so this is the range between them.",
+    unlisted: 'No source lists a full price for this model, so there is no cost to work out.',
+  },
+  planPrompt: {
+    title: 'Building something with AI?',
+    text: 'Describe it in plain words. Omniop works out which parts need AI, which models fit, and what it all costs.',
+    action: 'Plan my project',
+  },
   planNav: {
     label: 'Parts of this plan',
     summary: 'At a glance',
@@ -981,6 +1015,12 @@ export const en = {
   models: {
     title: 'Models',
     navLink: 'Models',
+    metaTitle: 'AI model prices and limits',
+    detailTitle: (model: string, provider: string) => `${model} on ${provider}: price and limits`,
+    detailDescription: (model: string, provider: string) =>
+      `What ${model} costs on ${provider}, its limits and what it can do, each with its source and date.`,
+    rowSources: (names: string, date: string) => `${names} · confirmed ${date}`,
+    includeResellers: 'Include resellers',
     explore: 'Explore models',
     lede: 'Prices, limits and capabilities of AI models from public catalogs, each with its source and the dates it was seen. Nothing here is a ranking.',
     dataNote: 'Data: models.dev and LiteLLM (MIT licence), updated daily.',
@@ -1060,6 +1100,7 @@ export const en = {
     previous: 'Previous',
     next: 'Next',
     model: 'Model',
+    compare: 'Compare',
     compareModel: (name: string) => `Compare ${name}`,
     compareCount: (n: number) => `Compare ${n} models`,
     compareLimit: 'You can compare up to four models at a time.',
@@ -1082,8 +1123,11 @@ export const en = {
       directOnly: 'Only from the company that made the model',
       sort: 'Sort by',
       dir: 'Order',
-      asc: 'Low to high, A to Z',
-      desc: 'High to low, Z to A',
+      /** What each direction means depends on what is sorted. */
+      asc: (sort: string) =>
+        sort === 'name' ? 'A to Z' : sort === 'release_date' ? 'Oldest first' : 'Low to high',
+      desc: (sort: string) =>
+        sort === 'name' ? 'Z to A' : sort === 'release_date' ? 'Newest first' : 'High to low',
       sorts: {
         name: 'Name',
         input_price: 'Input price',
