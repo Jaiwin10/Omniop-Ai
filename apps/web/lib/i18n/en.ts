@@ -23,6 +23,23 @@ export const en = {
     free: "Omniop's AI runs on Google's free plan, so Google may use what you send to improve its products. Please don't include sensitive or personal information.",
     more: 'How your data is used',
   },
+  service: {
+    away: "Omniop can't reach its data right now, so signing in, planning and chat are paused. This page checks again by itself.",
+    check: 'Check again',
+    checking: 'Checking…',
+  },
+  notFound: {
+    title: 'This page does not exist',
+    lede: 'The link may be old or mistyped.',
+    home: 'Go to the home page',
+  },
+  pageError: {
+    title: 'This page did not load',
+    lede: 'Something went wrong on our side, not yours. It is usually short: try again in a moment.',
+    retry: 'Try this page again',
+    status: 'See the system status',
+    reference: (digest: string) => `Reference for support: ${digest}`,
+  },
   theme: {
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',

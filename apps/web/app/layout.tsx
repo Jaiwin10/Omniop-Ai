@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Fragment_Mono, Host_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { ServiceNotice } from '../components/service-notice';
 import { SiteHeader } from '../components/site-header';
 import { ViewerProvider } from '../components/viewer-provider';
 import { ENTRANCE_INIT_SCRIPT } from '../lib/entrance';
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <ViewerProvider>
           <SiteHeader />
+          <ServiceNotice />
           <main id="main" className="flex flex-1 flex-col">
             {children}
           </main>

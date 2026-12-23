@@ -1,0 +1,34 @@
+# Is the live site up? Runs four times a day and fails when it is not, so GitHub emails whoever
+# last changed this file's schedule. Free, and rare enough to leave Cloud Run and the database
+# asleep the rest of the time (KI-116).
+name: uptime
+
+on:
+  schedule:
+    - cron: "23 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  live-site:
+    name: Live site answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Set the repository variable LIVE_URL when the address changes (for example, a domain).
+      LIVE_URL: ${{ vars.LIVE_URL || 'https://omniop-185038772887.asia-southeast1.run.app' }}
+    steps:
+      - name: Home page and database
+        run: |
+          check() {
+            for _ in 1 2 3 4 5; do
+              code="$(curl -s -o /dev/null -m 60 -w '%{http_code}' "$LIVE_URL$1" || true)"
+              [ "$code" = 200 ] && { echo "ok  $2"; return 0; }
+              sleep 20
+            done
+            echo "::error::$2: $LIVE_URL$1 answered $code. In Cloud Shell run: bash deploy/cloud-run.sh check"
+            return 1
+          }
+          check / "The home page answers"
+          check /api/v1/health/ready "The API and its database answer"

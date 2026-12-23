@@ -27,6 +27,15 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | Browser tests | `pnpm build && playwright test` (omniop_test, raised daily AI limits) | 76/76. The project test now also checks the summary has focus after designing, the section menu, and accessibility of both |
 | By eye | Local app with the real catalogue, 1280 and 390 px, dark | Reads well; no sideways scrolling |
 | Not run | Live site | It is down (see the pull request for ADR-068) |
+## The site stays up without its database (2026-12-23, branch `fix/stay-online`, ADR-068, KI-115, KI-116)
+| Check | How | Result |
+|---|---|---|
+| Outage, start to finish | `scripts/test-start-free.sh` (the real container start script, production settings) | Database away: home page 200, API absent. Database back: API ready with no restart. Broken migration: exit 1 with the reason. Before the change the script exited 1 and nothing answered |
+| Deploy script | `deploy/cloud-run.sh check` with a stand-in `gcloud` and `curl` | Right message and exit code for: working, down, up without a database |
+| Unit and lint | `pnpm check` | 593 passed, 4 skipped; typecheck clean; new tests for the database probe (3) and the notice (3) |
+| Browser tests | `pnpm test:e2e` | 78/78 (two new: the 404 page, and the notice appearing and clearing) |
+| By eye | Notice, 404 and error page at 1200 and 390 px, dark and light | Fits; the 404 page used to be white with an invisible header in the dark theme |
+| Not run | Live site; the real Google Cloud log; the `uptime` workflow (GitHub runs schedules only from `main`) | After merge and deploy |
 
 ## ProofLab: use the tested model in my plan (2026-12-16, branch `feat/prooflab-use-model`, ADR-066, KI-112)
 | Check | How | Result |
