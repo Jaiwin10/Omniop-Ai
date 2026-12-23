@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetInUsd, parseEcbDaily } from './fx';
+import { budgetInUsd, parseEcbDaily, ratesPerUsd } from './fx';
 
 const ECB = `<?xml version="1.0" encoding="UTF-8"?>
 <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
@@ -61,5 +61,25 @@ describe('budget in USD', () => {
   it('says nothing rather than guess when no rate is known', () => {
     expect(budgetInUsd({ amount: 1500, currency: 'INR' }, null)).toBeNull();
     expect(budgetInUsd({ amount: 10, currency: 'JPY' }, rates)).toBeNull();
+  });
+});
+
+describe('rates per US dollar', () => {
+  it('goes through the euro and keeps six decimals', () => {
+    expect(ratesPerUsd(rates)).toEqual({
+      USD: '1',
+      EUR: '0.924214',
+      GBP: '0.771765',
+      INR: '92.425139',
+    });
+  });
+
+  it('leaves out a currency without a rate, and gives nothing without a dollar rate', () => {
+    expect(ratesPerUsd({ ...rates, perEur: { EUR: '1', USD: '1.0820' } })).toEqual({
+      USD: '1',
+      EUR: '0.924214',
+    });
+    expect(ratesPerUsd({ ...rates, perEur: { EUR: '1', INR: '100' } })).toBeNull();
+    expect(ratesPerUsd(null)).toBeNull();
   });
 });

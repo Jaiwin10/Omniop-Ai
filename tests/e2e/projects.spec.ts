@@ -80,6 +80,25 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(options.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
   await expect(options.getByText('estimate').first()).toBeVisible();
   await expect(options.getByRole('list', { name: 'Connections' })).toBeVisible();
+  // The answer comes first: the person is taken to it, and one choice moves the whole page.
+  const atAGlance = page.getByRole('region', { name: 'Your plan at a glance' });
+  await expect(atAGlance.getByRole('heading', { name: 'Your plan at a glance' })).toBeFocused();
+  await expect(atAGlance.getByText(/a month for [\d,]+ people/)).toBeVisible();
+  const menu = page.getByRole('navigation', { name: 'Parts of this plan' });
+  await expect(menu.getByRole('link', { name: 'At a glance' })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  await menu.getByRole('link', { name: 'Costs and margins' }).click();
+  await expect(page.getByRole('heading', { name: 'Running costs and margins' })).toBeInViewport();
+  const summaryAxe = await new AxeBuilder({ page })
+    .include('#project-summary')
+    .include('nav[aria-label="Parts of this plan"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(
+    summaryAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
   const model = options.locator('a[href^="/models/"]').first();
   await expect(model).toBeVisible();
   const designed = await new AxeBuilder({ page })

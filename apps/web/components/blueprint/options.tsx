@@ -5,6 +5,8 @@ import { type KeyboardEvent, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
+import { type OptionChoice, useOption } from '../../lib/use-option';
+import { useMoney } from '../money-provider';
 import { DecisionTable } from './decision-table';
 import { Diagram } from './diagram';
 
@@ -36,11 +38,20 @@ export function BlueprintSection({
   confirmed,
   onView,
   latest,
+  choice,
+  onReady,
+  onDesigned,
 }: {
   projectId: string;
   confirmed: boolean;
   /** A newer plan made elsewhere on the page (ProofLab's "use in my plan"), shown in place. */
   latest?: BlueprintView | null;
+  /** Called once it is known whether a plan exists already. */
+  onReady?: () => void;
+  /** Called when the person has just had the options designed here. */
+  onDesigned?: () => void;
+  /** The option chosen for the whole page. */
+  choice?: OptionChoice;
   /** Told about the latest options, so other sections (unit economics) can use them. */
   onView?: (view: BlueprintView | null) => void;
 }) {
@@ -55,8 +66,9 @@ export function BlueprintSection({
     void apiRequest(`/v1/projects/${projectId}/blueprint`, {}, BlueprintView).then((result) => {
       if (result.ok) setView(result.data);
       setLoaded(true);
+      onReady?.();
     });
-  }, [projectId, confirmed]);
+  }, [projectId, confirmed, onReady]);
 
   useEffect(() => {
     if (latest) setView(latest);
@@ -78,6 +90,7 @@ export function BlueprintSection({
     if (result.ok) {
       setView(result.data);
       setStatus('');
+      onDesigned?.();
     } else {
       setStatus(
         (result.code === 'quota_reached' ? serverMessage(result) : null) ??
@@ -108,16 +121,18 @@ export function BlueprintSection({
           </p>
         </div>
       ) : null}
-      {view ? <Options view={view} /> : null}
+      {view ? <Options view={view} {...(choice ? { choice } : {})} /> : null}
     </div>
   );
 }
 
-function Options({ view }: { view: BlueprintView }) {
+function Options({ view, choice }: { view: BlueprintView; choice?: OptionChoice }) {
   const t = en.blueprint;
-  const [selected, setSelected] = useState(0);
-  const option = view.options[selected] ?? view.options[0];
+  const { option, choose } = useOption(view, choice);
+  const { show } = useMoney();
   if (!option) return null;
+  const selected = view.options.indexOf(option);
+  const setSelected = (index: number) => choose(view.options[index]?.id ?? '');
   const tabId = (i: number) => `blueprint-tab-${i}`;
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -181,7 +196,7 @@ function Options({ view }: { view: BlueprintView }) {
             <dt className="text-muted text-sm">{t.monthly}</dt>
             <dd>
               <span className="font-medium text-xl">
-                {formatUsd(option.rangeUsd.low)} – {formatUsd(option.rangeUsd.high)}
+                {show(option.rangeUsd.low)} – {show(option.rangeUsd.high)}
               </span>{' '}
               <span className="text-muted text-sm">{t.estimate}</span>
               {option.budgetFit ? (

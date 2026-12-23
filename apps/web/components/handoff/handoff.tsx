@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
+import { type OptionChoice, useOption } from '../../lib/use-option';
 import { Markdown } from './markdown';
 
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
@@ -15,13 +16,21 @@ const link =
   'inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm hover:bg-raised';
 
 /** Approve an option into a versioned package; read its files and download them. */
-export function BuildHandoff({ projectId, view }: { projectId: string; view: BlueprintView }) {
+export function BuildHandoff({
+  projectId,
+  view,
+  choice: shared,
+}: {
+  projectId: string;
+  view: BlueprintView;
+  choice?: OptionChoice;
+}) {
   const t = en.handoff;
   const base = `/v1/projects/${projectId}/handoffs`;
-  const [picked, setChoice] = useState(view.options[0]?.id ?? '');
   // After the options are designed again (or ProofLab adds one), an earlier pick belongs to an
-  // older design, which cannot be approved: fall back to the first current option.
-  const choice = view.options.some((o) => o.id === picked) ? picked : (view.options[0]?.id ?? '');
+  // older design, which cannot be approved: useOption falls back to the first current option.
+  const { option, choose } = useOption(view, shared);
+  const choice = option?.id ?? '';
   const [versions, setVersions] = useState<HandoffSummary[]>([]);
   const [current, setCurrent] = useState<HandoffView | null>(null);
   const [file, setFile] = useState('DECISION_RECEIPT.md');
@@ -83,7 +92,7 @@ export function BuildHandoff({ projectId, view }: { projectId: string; view: Blu
           <select
             id="handoff-option"
             value={choice}
-            onChange={(e) => setChoice(e.target.value)}
+            onChange={(e) => choose(e.target.value)}
             className={field}
           >
             {view.options.map((o) => (

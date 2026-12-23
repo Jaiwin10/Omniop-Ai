@@ -172,10 +172,10 @@ const ACCOUNT_PAGES = [
   { path: '/admin', signedIn: true },
   { path: '/admin/registry', signedIn: true },
   { path: '/chat', signedIn: true },
-  { path: '/models', signedIn: true },
+  { path: '/models', signedIn: false },
   { path: '/projects', signedIn: true },
-  { path: '/models/google/gemini-2.5-pro', signedIn: true },
-  { path: '/models/compare', signedIn: true },
+  { path: '/models/google/gemini-2.5-pro', signedIn: false },
+  { path: '/models/compare', signedIn: false },
 ];
 
 test.describe('account pages: accessibility', () => {

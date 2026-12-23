@@ -45,6 +45,8 @@ export {
   DEFAULT_ECONOMICS,
   EconomicsInputs,
   EconomicsView,
+  ExchangeRates,
+  ExchangeRatesView,
   Scenario,
 } from './economics';
 export { EmailSchema, normalizeEmail } from './email';
@@ -131,6 +133,7 @@ export {
   ResolveDisputeRequest,
   ResolvedField,
 } from './registry';
+export { TYPICAL_TOKENS } from './tokens';
 export {
   Change,
   ChangeKind,

@@ -11,9 +11,12 @@ import { economicsFor } from '@omniop/economics';
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
+import type { Currency } from '../../lib/money';
+import { type OptionChoice, useOption } from '../../lib/use-option';
+import { CurrencySelect, rateNote, useMoney } from '../money-provider';
 import { EconomicsTable } from './table';
 
-type Field = keyof EconomicsInputs;
+type Field = Exclude<keyof EconomicsInputs, 'currency'>;
 const FIELDS: Field[] = [
   'pricePerCustomer',
   'payingPercent',
@@ -22,13 +25,16 @@ const FIELDS: Field[] = [
   'hostingMonthly',
   'otherMonthly',
 ];
+const NO_RATES = { date: '', source: '', perUsd: { USD: '1' } };
 const PERCENT = new Set<Field>(['payingPercent', 'paymentFeePercent']);
 const input =
   'block w-full rounded-xl border border-line-strong bg-surface px-3 py-2 min-h-11 text-fg focus-visible:border-focus';
+/** The amounts; which currency they are in is asked separately. */
+type Figures = Omit<EconomicsInputs, 'currency'>;
 const count = new Intl.NumberFormat('en');
 
 /** The text a person types, turned into figures, or null while it is not valid. */
-function parse(draft: Record<Field, string>): EconomicsInputs | null {
+function parse(draft: Record<Field, string>): Figures | null {
   const candidate = Object.fromEntries(
     FIELDS.map((f) => [
       f,
@@ -40,20 +46,35 @@ function parse(draft: Record<Field, string>): EconomicsInputs | null {
 }
 
 /** Costs, revenue and margin of a chosen option, recalculated in the browser as figures change. */
-export function UnitEconomics({ projectId, view }: { projectId: string; view: BlueprintView }) {
+export function UnitEconomics({
+  projectId,
+  view,
+  choice,
+}: {
+  projectId: string;
+  view: BlueprintView;
+  choice?: OptionChoice;
+}) {
   const t = en.economics;
   const [loaded, setLoaded] = useState<EconomicsView | null>(null);
   const [draft, setDraft] = useState<Record<Field, string> | null>(null);
-  const [valid, setValid] = useState<EconomicsInputs | null>(null);
-  const [optionId, setOptionId] = useState(view.options[0]?.id ?? '');
+  const [valid, setValid] = useState<Figures | null>(null);
+  const { option, choose } = useOption(view, choice);
   const [scenario, setScenario] = useState<Scenario>(BASE_SCENARIO);
   const [status, setStatus] = useState('');
+  const money = useMoney();
+  // Figures stay in the currency they were typed in: they are never converted. Until there are
+  // any, they follow the currency the page is shown in.
+  const [own, setOwn] = useState<Currency | null>(null);
+  const currency = own ?? money.currency;
+  const perUsd = currency === 'USD' ? '1' : money.rates?.perUsd[currency];
 
   useEffect(() => {
     void apiRequest(`/v1/projects/${projectId}/economics`, {}, EconomicsView).then((result) => {
       if (!result.ok) return;
       setLoaded(result.data);
       setValid(result.data.inputs);
+      if (result.data.saved) setOwn(result.data.inputs.currency ?? 'USD');
       setDraft(
         Object.fromEntries(FIELDS.map((f) => [f, String(result.data.inputs[f])])) as Record<
           Field,
@@ -63,21 +84,28 @@ export function UnitEconomics({ projectId, view }: { projectId: string; view: Bl
     });
   }, [projectId]);
 
-  const option = view.options.find((o) => o.id === optionId) ?? view.options[0];
   const parsed = draft ? parse(draft) : null;
   const figures = parsed ?? valid;
   const result = useMemo(
     () =>
-      option && figures && loaded
-        ? economicsFor({ option, inputs: figures, scenario, usesPerPerson: loaded.usesPerPerson })
+      option && figures && loaded && perUsd
+        ? economicsFor({
+            option,
+            inputs: { ...figures, currency },
+            scenario,
+            usesPerPerson: loaded.usesPerPerson,
+            perUsd,
+          })
         : null,
-    [option, figures, scenario, loaded],
+    [option, figures, scenario, loaded, currency, perUsd],
   );
-  if (!loaded || !draft || !option || !figures || !result) return null;
+  if (!loaded || !draft || !option || !figures) return null;
 
   function change(field: Field, value: string) {
     if (!draft) return;
     const next = { ...draft, [field]: value };
+    // The first figure typed settles which currency they are all in.
+    setOwn(currency);
     setDraft(next);
     setStatus('');
     const ok = parse(next);
@@ -88,17 +116,18 @@ export function UnitEconomics({ projectId, view }: { projectId: string; view: Bl
     if (!parsed) return;
     const saved = await apiRequest(
       `/v1/projects/${projectId}/economics`,
-      { method: 'PUT', json: parsed },
+      { method: 'PUT', json: { ...parsed, currency } },
       EconomicsView,
     );
     setStatus(saved.ok ? t.saved : t.saveFailed);
   }
 
+  const note = rateNote(currency, money.rates);
   const price = Number(figures.pricePerCustomer);
   const breakEven =
     price === 0
       ? t.noPrice
-      : result.breakEven === null
+      : result?.breakEven == null
         ? t.noBreakEven
         : t.breakEven(count.format(result.breakEven));
 
@@ -111,7 +140,7 @@ export function UnitEconomics({ projectId, view }: { projectId: string; view: Bl
         <select
           id="economics-option"
           value={option.id}
-          onChange={(event) => setOptionId(event.target.value)}
+          onChange={(event) => choose(event.target.value)}
           className={input}
         >
           {view.options.map((o) => (
@@ -131,11 +160,27 @@ export function UnitEconomics({ projectId, view }: { projectId: string; view: Bl
       >
         <h3 className="font-medium">{t.figuresTitle}</h3>
         <p className="text-muted text-sm">{t.figuresLede}</p>
+        {money.rates || currency !== 'USD' ? (
+          <div>
+            <label htmlFor="economics-currency" className="block text-sm">
+              {t.currency}
+            </label>
+            <CurrencySelect
+              id="economics-currency"
+              value={currency}
+              rates={money.rates ?? NO_RATES}
+              onChange={(next) => {
+                setOwn(next);
+                setStatus('');
+              }}
+            />
+          </div>
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           {FIELDS.map((f) => (
             <div key={f}>
               <label htmlFor={`economics-${f}`} className="block text-sm">
-                {t.fields[f]}
+                {t.fields[f](currency)}
               </label>
               <input
                 id={`economics-${f}`}
@@ -200,13 +245,22 @@ export function UnitEconomics({ projectId, view }: { projectId: string; view: Bl
         </div>
       </fieldset>
 
-      <EconomicsTable rows={result.rows} />
-      <p className="font-medium">{breakEven}</p>
+      {result ? (
+        <>
+          <EconomicsTable rows={result.rows} currency={currency} />
+          <p className="font-medium">{breakEven}</p>
+        </>
+      ) : (
+        <p role="alert" className="text-sm">
+          {t.noRate(currency)}
+        </p>
+      )}
       <ul className="list-disc space-y-1 pl-5 text-muted text-sm">
-        <li>{t.estimate}</li>
+        <li>{t.estimate(currency)}</li>
+        {note ? <li>{note}</li> : null}
         <li>{t.uses(loaded.usesPerPerson, en.blueprint.origins[loaded.usesOrigin] ?? '')}</li>
         {Number(figures.hostingMonthly) === 0 ? <li>{t.hostingMissing}</li> : null}
-        {result.notes.map((note) => (
+        {result?.notes.map((note) => (
           <li key={note}>{note}</li>
         ))}
       </ul>

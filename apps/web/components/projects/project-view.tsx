@@ -1,20 +1,23 @@
 'use client';
 
 import { type BlueprintView, ProjectView } from '@omniop/contracts';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
 import { UnitEconomics } from '../economics/simulator';
 import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
+import { MoneyProvider } from '../money-provider';
 import { ProofLab } from '../prooflab/section';
 import { StackWatch } from '../watch/watch';
 import { BriefView } from './brief-view';
 import { ComponentsList } from './components-list';
+import { PlanNav, type PlanSection } from './plan-nav';
+import { PlanSummary } from './plan-summary';
 import { Questions } from './questions';
 
-const card = 'rounded-2xl border border-line bg-surface p-5 sm:p-6';
+type Section = PlanSection & { title: string; lede?: string; body: ReactNode };
 
 /** One project: what Omniop understood, the open questions, and which parts need AI. */
 export function ProjectPage({ id }: { id: string }) {
@@ -25,6 +28,23 @@ export function ProjectPage({ id }: { id: string }) {
   const [blueprint, setBlueprint] = useState<BlueprintView | null>(null);
   // A plan redesigned by ProofLab, handed to the options section to show in place.
   const [redesigned, setRedesigned] = useState<BlueprintView | null>(null);
+  const [optionId, setOptionId] = useState('');
+  // Whether a plan exists already is known: until then a confirmed project stays hidden, so the
+  // page does not jump when the plan arrives above everything else.
+  const [ready, setReady] = useState(false);
+  const markReady = useCallback(() => setReady(true), []);
+  // A section to take the reader to as soon as it is on the page (the summary appears a moment
+  // after the first design). Its heading takes focus, so a screen reader reads on from there.
+  const [goTo, setGoTo] = useState<string | null>(null);
+  const showAnswer = useCallback(() => setGoTo('project-summary'), []);
+
+  useEffect(() => {
+    const section = goTo ? document.getElementById(goTo) : null;
+    if (!section) return;
+    section.scrollIntoView?.();
+    document.getElementById(`${goTo}-title`)?.focus({ preventScroll: true });
+    setGoTo(null);
+  });
 
   useEffect(() => {
     void apiRequest(`/v1/projects/${id}`, {}, ProjectView).then((result) => {
@@ -44,124 +64,192 @@ export function ProjectPage({ id }: { id: string }) {
       ProjectView,
     );
     setBusy(false);
-    if (result.ok) setView(result.data);
+    if (!result.ok) return;
+    setReady(true);
+    setView(result.data);
+    setGoTo('project-blueprint');
   }
 
+  const n = en.planNav;
+  const confirmed = view.project.status === 'confirmed';
+  const choice = { id: optionId, choose: setOptionId };
+  const sections: Section[] = [
+    ...(blueprint
+      ? [
+          {
+            id: 'project-summary',
+            label: n.summary,
+            title: en.planSummary.title,
+            body: (
+              <PlanSummary
+                view={blueprint}
+                components={view.components}
+                openQuestions={view.questions.length}
+                choice={choice}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: 'project-blueprint',
+      label: n.blueprint,
+      title: en.blueprint.title,
+      lede: en.blueprint.lede,
+      body: (
+        <BlueprintSection
+          projectId={view.project.id}
+          confirmed={confirmed}
+          onView={setBlueprint}
+          onReady={markReady}
+          onDesigned={showAnswer}
+          latest={redesigned}
+          choice={choice}
+        />
+      ),
+    },
+    ...(blueprint
+      ? [
+          {
+            id: 'project-economics',
+            label: n.economics,
+            title: en.economics.title,
+            lede: en.economics.lede,
+            body: <UnitEconomics projectId={view.project.id} view={blueprint} choice={choice} />,
+          },
+          {
+            id: 'project-prooflab',
+            label: n.prooflab,
+            title: en.prooflab.title,
+            lede: en.prooflab.lede,
+            body: (
+              <ProofLab projectId={view.project.id} view={blueprint} onPlanChange={setRedesigned} />
+            ),
+          },
+          {
+            id: 'project-watch',
+            label: n.watch,
+            title: en.watch.title,
+            lede: en.watch.lede,
+            body: <StackWatch projectId={view.project.id} view={blueprint} choice={choice} />,
+          },
+          {
+            id: 'project-handoff',
+            label: n.handoff,
+            title: en.handoff.title,
+            lede: en.handoff.lede,
+            body: <BuildHandoff projectId={view.project.id} view={blueprint} choice={choice} />,
+          },
+        ]
+      : []),
+  ];
+  const requirements: Section[] = [
+    {
+      id: 'project-understood',
+      label: n.understood,
+      title: t.understood,
+      lede: t.understoodLede,
+      body: <BriefView key={view.project.version} view={view} onSaved={setView} />,
+    },
+    ...(view.questions.length > 0
+      ? [
+          {
+            id: 'project-questions',
+            label: n.questions,
+            title: t.questionsTitle,
+            lede: t.questionsLede,
+            body: (
+              <Questions
+                key={view.project.version}
+                projectId={view.project.id}
+                questions={view.questions}
+                onSaved={setView}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: 'project-components',
+      label: n.components,
+      title: t.componentsTitle,
+      lede: t.componentsLede,
+      body: <ComponentsList components={view.components} />,
+    },
+  ];
+  // Until they are confirmed, the requirements are the work; afterwards the plan comes first.
+  const page = confirmed ? [...sections, ...requirements] : [...requirements, ...sections];
+
+  const budget = view.brief.budget?.value.currency;
   return (
-    <div className="space-y-6">
-      <div>
+    <MoneyProvider budget={budget}>
+      <header className="mb-6 max-w-3xl lg:ml-56">
         <a
           href="/projects"
           className="inline-flex min-h-11 items-center text-muted text-sm hover:underline"
         >
           ← {t.title}
         </a>
-        <h1 className="font-medium text-3xl tracking-[-0.03em]">{view.project.title}</h1>
-        <p className="mt-1 text-muted text-sm">
-          {t.statuses[view.project.status]} · v{view.project.version}
-        </p>
-      </div>
-      <section aria-labelledby="project-understood" className={card}>
-        <h2 id="project-understood" className="font-medium text-lg">
-          {t.understood}
-        </h2>
-        <p className="mb-4 text-muted text-sm">{t.understoodLede}</p>
-        <BriefView key={view.project.version} view={view} onSaved={setView} />
-      </section>
-      {view.questions.length > 0 ? (
-        <section aria-labelledby="project-questions" className={card}>
-          <h2 id="project-questions" className="font-medium text-lg">
-            {t.questionsTitle}
-          </h2>
-          <p className="mb-4 text-muted text-sm">{t.questionsLede}</p>
-          <Questions
-            key={view.project.version}
-            projectId={view.project.id}
-            questions={view.questions}
-            onSaved={setView}
-          />
-        </section>
-      ) : null}
-      <section aria-labelledby="project-components" className={card}>
-        <h2 id="project-components" className="font-medium text-lg">
-          {t.componentsTitle}
-        </h2>
-        <p className="mb-4 text-muted text-sm">{t.componentsLede}</p>
-        <ComponentsList components={view.components} />
-      </section>
-      <section aria-labelledby="project-blueprint" className={card}>
-        <h2 id="project-blueprint" className="font-medium text-lg">
-          {en.blueprint.title}
-        </h2>
-        <p className="mb-4 text-muted text-sm">{en.blueprint.lede}</p>
-        <BlueprintSection
-          projectId={view.project.id}
-          confirmed={view.project.status === 'confirmed'}
-          onView={setBlueprint}
-          latest={redesigned}
-        />
-      </section>
-      {blueprint ? (
-        <section aria-labelledby="project-watch" className={card}>
-          <h2 id="project-watch" className="font-medium text-lg">
-            {en.watch.title}
-          </h2>
-          <p className="mb-4 text-muted text-sm">{en.watch.lede}</p>
-          <StackWatch projectId={view.project.id} view={blueprint} />
-        </section>
-      ) : null}
-      {blueprint ? (
-        <section aria-labelledby="project-economics" className={card}>
-          <h2 id="project-economics" className="font-medium text-lg">
-            {en.economics.title}
-          </h2>
-          <p className="mb-4 text-muted text-sm">{en.economics.lede}</p>
-          <UnitEconomics projectId={view.project.id} view={blueprint} />
-        </section>
-      ) : null}
-      {blueprint ? (
-        <section aria-labelledby="project-prooflab" className={card}>
-          <h2 id="project-prooflab" className="font-medium text-lg">
-            {en.prooflab.title}
-          </h2>
-          <p className="mb-4 text-muted text-sm">{en.prooflab.lede}</p>
-          <ProofLab projectId={view.project.id} view={blueprint} onPlanChange={setRedesigned} />
-        </section>
-      ) : null}
-      {blueprint ? (
-        <section aria-labelledby="project-handoff" className={card}>
-          <h2 id="project-handoff" className="font-medium text-lg">
-            {en.handoff.title}
-          </h2>
-          <p className="mb-4 text-muted text-sm">{en.handoff.lede}</p>
-          <BuildHandoff projectId={view.project.id} view={blueprint} />
-        </section>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        {view.project.status === 'confirmed' ? (
-          <p role="status" className="text-sm">
-            {t.confirmed}
+        <h1 className="font-medium text-3xl leading-tight tracking-[-0.03em]">
+          {view.project.title}
+        </h1>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4">
+          <p className="text-muted text-sm">
+            {t.statuses[view.project.status]} · v{view.project.version}
           </p>
-        ) : (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void confirm()}
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-          >
-            {t.confirm}
-          </button>
-        )}
-        {view.project.conversationId ? (
-          <a
-            href={`/chat/${view.project.conversationId}`}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised"
-          >
-            {t.discuss}
-          </a>
-        ) : null}
+          {view.project.conversationId ? (
+            <a
+              href={`/chat/${view.project.conversationId}`}
+              className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+            >
+              {t.discuss}
+            </a>
+          ) : null}
+        </div>
+      </header>
+      <div
+        className={`lg:grid lg:grid-cols-[12rem_minmax(0,48rem)] lg:gap-8 ${confirmed && !ready ? 'invisible' : ''}`}
+      >
+        <PlanNav sections={page} />
+        <div className="mt-6 min-w-0 space-y-6 lg:mt-0">
+          {page.map((s) => (
+            <section
+              key={s.id}
+              id={s.id}
+              aria-labelledby={`${s.id}-title`}
+              className="scroll-mt-20 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:scroll-mt-8"
+            >
+              <h2
+                id={`${s.id}-title`}
+                tabIndex={-1}
+                className="font-medium text-lg focus:outline-none"
+              >
+                {s.title}
+              </h2>
+              {s.lede ? <p className="mb-4 text-muted text-sm">{s.lede}</p> : null}
+              <div className={s.lede ? '' : 'mt-4'}>{s.body}</div>
+            </section>
+          ))}
+          {confirmed ? (
+            <p role="status" className="text-muted text-sm">
+              {t.confirmed}
+            </p>
+          ) : (
+            <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-line-strong bg-raised px-5 py-4 shadow-[var(--o-shadow-pop)]">
+              <p className="min-w-0 flex-1 basis-64 text-sm">{t.confirmHint}</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void confirm()}
+                className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
+              >
+                {t.confirm}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </MoneyProvider>
   );
 }
 

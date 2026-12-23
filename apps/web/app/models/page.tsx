@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import { Explorer } from '../../components/models/explorer';
 import { en } from '../../lib/i18n/en';
-import { getViewer } from '../../lib/server-session';
 
-export const metadata: Metadata = { title: en.models.title };
+export const metadata: Metadata = {
+  title: en.models.metaTitle,
+  description: en.models.lede,
+};
 
-export default async function ModelsPage() {
-  const viewer = await getViewer();
-  if (!viewer) redirect('/sign-in?next=/models');
+export default function ModelsPage() {
   const t = en.models;
   return (
     <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:py-14">

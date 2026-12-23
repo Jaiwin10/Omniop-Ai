@@ -41,6 +41,7 @@ import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/proofl
 import { createRunner } from './modules/prooflab/runner';
 import { registerRunRoutes } from './modules/prooflab/runs';
 import { registerSetRoutes } from './modules/prooflab/sets';
+import { registerRateRoutes } from './modules/rates/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerWatchRoutes } from './modules/watch/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
@@ -164,6 +165,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerFeedbackRoutes(app, { db: deps.db, now });
   registerMeRoutes(app, { db: deps.db, auth, now });
   registerDraftRoutes(app, { db: deps.db, now });
+  registerRateRoutes(app, { db: deps.db });
   registerRegistryRoutes(app, { db: deps.db, now });
   registerExplorerRoutes(app, { db: deps.db, now });
   const guard = createSpendGuard({

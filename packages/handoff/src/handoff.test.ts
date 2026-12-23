@@ -130,4 +130,33 @@ describe('buildHandoff', () => {
     expect(buildHandoff(fixtureSnapshot())).toEqual(buildHandoff(fixtureSnapshot()));
     expect(all()).toMatchSnapshot();
   });
+
+  it('states business figures in their own currency, with the rate and its date', () => {
+    const inputs = {
+      currency: 'INR' as const,
+      pricePerCustomer: '499',
+      payingPercent: 10,
+      paymentFeePercent: 2,
+      paymentFeeFixed: '0',
+      hostingMonthly: '2500',
+      otherMonthly: '0',
+    };
+    const costs = (
+      rates: { date: string; source: string; perUsd: Record<string, string> } | null,
+    ) =>
+      files({
+        ...fixtureSnapshot(),
+        economics: { inputs, usesPerPerson: 20, saved: true, rates },
+      }).get('COST_ASSUMPTIONS.md') ?? '';
+    const withRate = costs({
+      date: '2026-12-11',
+      source: 'ECB',
+      perUsd: { USD: '1', INR: '92.5' },
+    });
+    expect(withRate).toContain('Price INR 499 per paying customer');
+    // 100 people, 10 paying INR 499.
+    expect(withRate).toContain('INR 4,990.00');
+    expect(withRate).toContain('Converted at 1 USD = 92.5 INR (ECB, 2026-12-11).');
+    expect(costs(null)).toContain('To decide: no official exchange rate was available');
+  });
 });

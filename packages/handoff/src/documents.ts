@@ -1,6 +1,6 @@
 import type { Choice, HandoffSnapshot } from '@omniop/contracts';
 import { economicsFor } from '@omniop/economics';
-import { cell, day, header, ORIGIN, sdkFor, table, usd } from './text';
+import { cell, day, header, money, ORIGIN, sdkFor, table, usd } from './text';
 
 type S = HandoffSnapshot;
 const models = (s: S) =>
@@ -423,36 +423,57 @@ export function costs(s: S): string {
     ),
     '',
   ];
-  if (s.economics?.saved) {
-    const result = economicsFor({
-      option: o,
-      inputs: s.economics.inputs,
-      scenario: { usageMultiplier: 1, aiPriceChangePercent: 0, cacheReusePercent: 0 },
-      usesPerPerson: s.economics.usesPerPerson,
-    });
-    const i = s.economics.inputs;
+  const figures = s.economics?.saved ? s.economics : null;
+  const currency = figures?.inputs.currency ?? 'USD';
+  const perUsd = currency === 'USD' ? '1' : figures?.rates?.perUsd[currency];
+  if (figures) {
+    const i = figures.inputs;
     lines.push(
       '## Your business figures',
-      `Price USD ${i.pricePerCustomer} per paying customer a month; ${i.payingPercent}% of people pay; payment fee ${i.paymentFeePercent}% + USD ${i.paymentFeeFixed}; hosting USD ${i.hostingMonthly} and other services USD ${i.otherMonthly} a month.`,
-      '',
-      table(
-        ['People a month', 'AI', 'Other costs', 'Fees', 'Total', 'Revenue', 'Margin'],
-        result.rows.map((r) => [
-          r.people.toLocaleString('en'),
-          usd(r.aiUsd),
-          usd(r.otherUsd),
-          usd(r.feesUsd),
-          usd(r.totalUsd),
-          usd(r.revenueUsd),
-          r.marginUsd.startsWith('-') ? `−${usd(r.marginUsd.slice(1))}` : usd(r.marginUsd),
-        ]),
-      ),
-      '',
-      result.breakEven === null
-        ? 'At this price it does not break even.'
-        : `Break-even at about ${result.breakEven.toLocaleString('en')} people a month.`,
+      `Price ${currency} ${i.pricePerCustomer} per paying customer a month; ${i.payingPercent}% of people pay; payment fee ${i.paymentFeePercent}% + ${currency} ${i.paymentFeeFixed}; hosting ${currency} ${i.hostingMonthly} and other services ${currency} ${i.otherMonthly} a month.`,
       '',
     );
+    if (perUsd) {
+      const result = economicsFor({
+        option: o,
+        inputs: i,
+        scenario: { usageMultiplier: 1, aiPriceChangePercent: 0, cacheReusePercent: 0 },
+        usesPerPerson: figures.usesPerPerson,
+        perUsd,
+      });
+      const show = (amount: string) =>
+        amount.startsWith('-') ? `−${money(amount.slice(1), currency)}` : money(amount, currency);
+      lines.push(
+        table(
+          ['People a month', 'AI', 'Other costs', 'Fees', 'Total', 'Revenue', 'Margin'],
+          result.rows.map((r) => [
+            r.people.toLocaleString('en'),
+            show(r.ai),
+            show(r.other),
+            show(r.fees),
+            show(r.total),
+            show(r.revenue),
+            show(r.margin),
+          ]),
+        ),
+        '',
+        result.breakEven === null
+          ? 'At this price it does not break even.'
+          : `Break-even at about ${result.breakEven.toLocaleString('en')} people a month.`,
+        '',
+      );
+      if (currency !== 'USD' && figures.rates) {
+        lines.push(
+          `AI providers bill in US dollars. Converted at 1 USD = ${perUsd} ${currency} (${figures.rates.source}, ${figures.rates.date}).`,
+          '',
+        );
+      }
+    } else {
+      lines.push(
+        'To decide: no official exchange rate was available, so AI costs in US dollars could not be compared with these figures.',
+        '',
+      );
+    }
   } else {
     lines.push(
       '## Your business figures',

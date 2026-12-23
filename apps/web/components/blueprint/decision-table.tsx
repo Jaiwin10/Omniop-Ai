@@ -1,11 +1,14 @@
+'use client';
+
 import type { BlueprintOption } from '@omniop/contracts';
 import { en } from '../../lib/i18n/en';
-import { formatUsd } from '../../lib/money';
 import { modelHref } from '../models/format';
+import { useMoney } from '../money-provider';
 
 /** Each part of the project, what this option uses for it, why, and its monthly estimate. */
 export function DecisionTable({ option }: { option: BlueprintOption }) {
   const t = en.blueprint;
+  const { show } = useMoney();
   return (
     <div className="divide-y divide-line">
       {option.choices.map((c) => (
@@ -32,7 +35,7 @@ export function DecisionTable({ option }: { option: BlueprintOption }) {
           <p className="text-sm sm:text-right">
             {c.monthlyUsd ? (
               <>
-                {formatUsd(c.monthlyUsd)} <span className="text-muted">{t.estimate}</span>
+                {show(c.monthlyUsd)} <span className="text-muted">{t.estimate}</span>
               </>
             ) : (
               <span className="text-muted">{c.kind === 'gap' ? t.notEstimated : t.noAiSpend}</span>
