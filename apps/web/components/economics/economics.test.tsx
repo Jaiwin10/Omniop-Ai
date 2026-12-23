@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { en } from '../../lib/i18n/en';
 import { stubFetch } from '../../test/fetch-stub';
+import { MoneyProvider } from '../money-provider';
 import { UnitEconomics } from './simulator';
 
 const t = en.economics;
@@ -95,10 +96,10 @@ describe('UnitEconomics', () => {
   it('recalculates as figures change, without asking the server', async () => {
     const { api, table } = await setup();
     const before = api.calls.length;
-    const price = screen.getByLabelText(t.fields.pricePerCustomer);
+    const price = screen.getByLabelText(t.fields.pricePerCustomer('USD'));
     await userEvent.clear(price);
     await userEvent.type(price, '10');
-    const fees = screen.getByLabelText(t.fields.hostingMonthly);
+    const fees = screen.getByLabelText(t.fields.hostingMonthly('USD'));
     await userEvent.clear(fees);
     await userEvent.type(fees, '50');
     // 100 people all paying USD 10: revenue 1,000; costs 3.20 AI + 50 hosting.
@@ -109,7 +110,7 @@ describe('UnitEconomics', () => {
 
   it('shows a loss with a minus sign and switches options', async () => {
     const { table } = await setup();
-    const hosting = screen.getByLabelText(t.fields.hostingMonthly);
+    const hosting = screen.getByLabelText(t.fields.hostingMonthly('USD'));
     await userEvent.clear(hosting);
     await userEvent.type(hosting, '50');
     expect(within(table).getByRole('row', { name: /Margin/ }).textContent).toContain('−USD 53.20');
@@ -123,22 +124,75 @@ describe('UnitEconomics', () => {
     const { api, table } = await setup();
     await userEvent.click(screen.getByLabelText(t.scenarios.double));
     expect(within(table).getByRole('row', { name: /AI models/ }).textContent).toContain('USD 6.40');
-    const price = screen.getByLabelText(t.fields.pricePerCustomer);
+    const price = screen.getByLabelText(t.fields.pricePerCustomer('USD'));
     await userEvent.clear(price);
     await userEvent.type(price, '19.99');
     await userEvent.click(screen.getByRole('button', { name: t.save }));
     const put = api.calls.find((c) => c.method === 'PUT');
-    expect(put?.body).toEqual({ ...economics.inputs, pricePerCustomer: '19.99' });
+    expect(put?.body).toEqual({ ...economics.inputs, pricePerCustomer: '19.99', currency: 'USD' });
     expect(await screen.findByText(t.saved)).toBeTruthy();
   });
 
   it('keeps the last valid figures and explains a mistyped one', async () => {
     const { table } = await setup();
-    const price = screen.getByLabelText(t.fields.pricePerCustomer);
+    const price = screen.getByLabelText(t.fields.pricePerCustomer('USD'));
     await userEvent.clear(price);
     await userEvent.type(price, 'ten');
     expect(screen.getByText(t.invalid)).toBeTruthy();
     expect(screen.getByRole('button', { name: t.save }).hasAttribute('disabled')).toBe(true);
     expect(within(table).getByRole('row', { name: /AI models/ }).textContent).toContain('USD 3.20');
+  });
+
+  it('works in rupees for someone with a rupee budget, and says where the rate is from', async () => {
+    const api = stubFetch({
+      [`GET ${path}`]: { status: 200, body: economics },
+      [`PUT ${path}`]: { status: 200, body: { ...economics, saved: true } },
+      'GET /api/v1/exchange-rates': {
+        status: 200,
+        body: {
+          rates: {
+            date: '2026-12-11',
+            source: 'European Central Bank euro reference rates',
+            perUsd: { USD: '1', INR: '92.500000' },
+          },
+        },
+      },
+    });
+    render(
+      <MoneyProvider budget="INR">
+        <UnitEconomics projectId={PROJECT} view={blueprint} />
+      </MoneyProvider>,
+    );
+    const price = await screen.findByLabelText(t.fields.pricePerCustomer('INR'));
+    await userEvent.clear(price);
+    await userEvent.type(price, '499');
+    const table = screen.getByRole('table', { name: t.tableCaption });
+    // 100 people: AI USD 3.20 at 92.5 = INR 296; revenue 499 × 100, never converted.
+    expect(within(table).getByRole('row', { name: /AI models/ }).textContent).toContain(
+      'INR 296.00',
+    );
+    expect(within(table).getByRole('row', { name: /Revenue/ }).textContent).toContain(
+      'INR 49,900.00',
+    );
+    expect(
+      screen.getByText(/1 USD = 92\.50 INR \(European Central Bank .*11 Dec 2026\)/),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: t.save }));
+    expect(api.calls.find((c) => c.method === 'PUT')?.body).toMatchObject({
+      currency: 'INR',
+      pricePerCustomer: '499',
+    });
+  });
+
+  it('keeps saved figures in their own currency, and shows no table without its rate', async () => {
+    stubFetch({
+      [`GET ${path}`]: {
+        status: 200,
+        body: { ...economics, saved: true, inputs: { ...economics.inputs, currency: 'INR' } },
+      },
+    });
+    render(<UnitEconomics projectId={PROJECT} view={blueprint} />);
+    expect(await screen.findByText(t.noRate('INR'))).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

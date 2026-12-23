@@ -102,7 +102,7 @@ export const en = {
         },
         {
           title: 'Price',
-          text: 'Costs and margins from 100 to 100,000 users, in rupees or your currency.',
+          text: 'Costs and margins from 100 to 100,000 users, in dollars, rupees, euros or pounds.',
         },
         {
           title: 'Hand off',
@@ -569,6 +569,11 @@ export const en = {
       generic: "That didn't work. Please try again.",
     } as Record<string, string>,
   },
+  money: {
+    show: 'Show costs in',
+    rate: (rate: string, currency: string, source: string, date: string) =>
+      `AI providers bill in US dollars. Converted at 1 USD = ${rate} ${currency} (${source}, ${date}).`,
+  },
   planNav: {
     label: 'Parts of this plan',
     summary: 'At a glance',
@@ -675,13 +680,16 @@ export const en = {
     figuresLede:
       'Omniop has no sourced prices for hosting or payment providers, so enter yours. Anything left at 0 is not included.',
     fields: {
-      pricePerCustomer: 'Price per paying customer each month (USD)',
-      payingPercent: 'People who pay (%)',
-      paymentFeePercent: 'Payment fee (%)',
-      paymentFeeFixed: 'Payment fee per payment (USD)',
-      hostingMonthly: 'Hosting and database each month (USD)',
-      otherMonthly: 'Other services each month (USD)',
+      pricePerCustomer: (c: string) => `Price per paying customer each month (${c})`,
+      payingPercent: () => 'People who pay (%)',
+      paymentFeePercent: () => 'Payment fee (%)',
+      paymentFeeFixed: (c: string) => `Payment fee per payment (${c})`,
+      hostingMonthly: (c: string) => `Hosting and database each month (${c})`,
+      otherMonthly: (c: string) => `Other services each month (${c})`,
     },
+    currency: 'Currency of your figures',
+    noRate: (currency: string) =>
+      `Your figures are in ${currency}, and no official exchange rate is available right now to compare AI prices with them. Please try again later.`,
     scenariosTitle: 'What if',
     scenarios: {
       double: 'Twice the usage',
@@ -705,7 +713,7 @@ export const en = {
       revenue: 'Revenue',
       margin: 'Margin',
     },
-    estimate: 'All figures are monthly estimates in USD.',
+    estimate: (currency: string) => `All figures are monthly estimates in ${currency}.`,
     uses: (n: number, origin: string) => `Assumes ${n} uses per person each month (${origin}).`,
     hostingMissing: 'Hosting is not included until you enter it.',
     breakEven: (people: string) => `You break even at about ${people} people a month.`,

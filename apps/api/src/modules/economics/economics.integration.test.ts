@@ -62,6 +62,14 @@ describe.skipIf(!databaseUrl)('project economics API (requires a *_test DATABASE
     await h.send('PUT', path, { ...figures, hostingMonthly: '55.50' }, cookie);
     expect((await h.get(path, cookie)).json().inputs.hostingMonthly).toBe('55.50');
 
+    // Figures can be in another currency Omniop has rates for, and in no other.
+    const rupees = await h.send('PUT', path, { ...figures, currency: 'INR' }, cookie);
+    expect(rupees.json().inputs.currency).toBe('INR');
+    expect((await h.send('PUT', path, { ...figures, currency: 'JPY' }, cookie)).statusCode).toBe(
+      400,
+    );
+    await h.send('PUT', path, { ...figures, hostingMonthly: '55.50' }, cookie);
+
     const exported = (await h.get('/v1/me/export', cookie)).json();
     const mine = exported.workspaces[0].projects.find((p: { id: string }) => p.id === project.id);
     expect(mine.economics).toMatchObject({ hostingMonthly: '55.50' });

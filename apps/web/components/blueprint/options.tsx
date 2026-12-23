@@ -6,6 +6,7 @@ import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
 import { type OptionChoice, useOption } from '../../lib/use-option';
+import { useMoney } from '../money-provider';
 import { DecisionTable } from './decision-table';
 import { Diagram } from './diagram';
 
@@ -128,6 +129,7 @@ export function BlueprintSection({
 function Options({ view, choice }: { view: BlueprintView; choice?: OptionChoice }) {
   const t = en.blueprint;
   const { option, choose } = useOption(view, choice);
+  const { show } = useMoney();
   if (!option) return null;
   const selected = view.options.indexOf(option);
   const setSelected = (index: number) => choose(view.options[index]?.id ?? '');
@@ -194,7 +196,7 @@ function Options({ view, choice }: { view: BlueprintView; choice?: OptionChoice 
             <dt className="text-muted text-sm">{t.monthly}</dt>
             <dd>
               <span className="font-medium text-xl">
-                {formatUsd(option.rangeUsd.low)} – {formatUsd(option.rangeUsd.high)}
+                {show(option.rangeUsd.low)} – {show(option.rangeUsd.high)}
               </span>{' '}
               <span className="text-muted text-sm">{t.estimate}</span>
               {option.budgetFit ? (

@@ -73,6 +73,23 @@ export function budgetInUsd(
   };
 }
 
+/**
+ * How much of each budget currency one US dollar buys, to 6 decimals. Currencies without a rate
+ * are left out; null when there is no dollar rate to go through.
+ */
+export function ratesPerUsd(rates: Rates | null): Record<string, string> | null {
+  const usd = Number(rates?.perEur.USD);
+  if (!rates || !(usd > 0)) return null;
+  return Object.fromEntries(
+    BUDGET_CURRENCIES.flatMap((currency) => {
+      const local = Number(rates.perEur[currency]);
+      return local > 0
+        ? [[currency, currency === 'USD' ? '1' : (local / usd).toFixed(6)] as const]
+        : [];
+    }),
+  );
+}
+
 /** Downloads today's ECB file: 1 MB cap, 20 s timeout; null on any failure. */
 export async function fetchEcbDaily(fetchImpl: typeof fetch = fetch): Promise<DailyRates | null> {
   try {
