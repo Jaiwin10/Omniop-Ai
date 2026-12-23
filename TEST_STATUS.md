@@ -8,6 +8,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | Unit and lint | `pnpm check` | 656 passed, 4 skipped; typecheck clean. New: 26 on the engine, worked out by hand (what history, extra steps, retries and loops cost; limits; growth; the busiest minute; outages; the same inputs give the same result), 5 on the coding-tool, 5 on the screen, and the limits in the build package |
 | Integration | `pnpm test:integration` | 224/224, including: starts from assumptions, saves, refuses a bad month better than a usual one, exported with the person's data, 404 from another workspace |
 | Browser tests | `pnpm build && playwright test` | 78/78. The first full run had 77 of 78: the local test database lacked the new migration, which CI applies before testing. After `pnpm db:migrate` the changed specs passed. The stress test has its own accessibility check |
+| Browser tests in WebKit | CI on the pull request | First run: 77 of 78. The walk through the whole product passed every ChronoTwin step, then ran out of its 30 seconds near the end, at a different place each time. That one test now has 90 seconds; no check was changed |
 | By eye | Local app with real prices, 1280 and 390 px, in rupees | No sideways scrolling. A sample plan at INR 728 a month shows INR 1,390 in a normal and INR 2,300 in a bad month, from the listed assumptions |
 | Speed | Timed locally | About 8 ms for 10,000 months; under 100 ms for the limits |
 | Not run | A real month's bill | The starting behaviours are assumptions (KI-121) |

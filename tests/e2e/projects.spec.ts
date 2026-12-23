@@ -10,6 +10,8 @@ import { overflowing, ready, signInAsAdmin } from './helpers';
 test.use({ reducedMotion: 'reduce' });
 
 test('a person describes a project, answers, edits and confirms it', async ({ page }) => {
+  // One walk through the whole product: about 18 seconds in Chromium, over 30 in WebKit on CI.
+  test.setTimeout(90_000);
   await signInAsAdmin(page, '100.90.0');
   await page.goto('/');
   await ready(page);
