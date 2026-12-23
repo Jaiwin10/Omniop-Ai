@@ -2,6 +2,7 @@ import { startingTwin, type TwinInputs } from '@omniop/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   averageHistory,
+  bestLimits,
   forecast,
   partCost,
   partsOf,
@@ -222,6 +223,24 @@ describe('limits worth building in', () => {
       Number(stressTest(input).badUsd) - Number(stressTest(on).badUsd),
       6,
     );
+  });
+
+  it('puts together the limits that help beside each other, and keeps the cap', () => {
+    // Long chats: trimming them would stop the cache from working, so only one of the two is kept.
+    const long = {
+      ...input,
+      inputs: { ...inputs, messages: { usual: 20, worst: 60 }, guards: { monthlyCapUsd: 5000 } },
+    };
+    const guards = bestLimits(long);
+    expect(guards.monthlyCapUsd).toBe(5000);
+    const bad = (chosen: TwinInputs['guards']) =>
+      Number(stressTest({ ...long, inputs: { ...long.inputs, guards: chosen } }).badUsd);
+    for (const guard of Object.keys(guards) as (keyof typeof guards)[]) {
+      if (guard === 'monthlyCapUsd') continue;
+      const { [guard]: _, ...without } = guards;
+      expect(bad(guards), guard).toBeLessThanOrEqual(bad(without));
+    }
+    expect(bad(guards)).toBeLessThan(bad({}) / 2);
   });
 
   it('leaves out limits that would change nothing', () => {

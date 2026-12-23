@@ -366,6 +366,29 @@ export function suggestLimits(setup: Setup): LimitAdvice[] {
     .map(({ saves, ...l }) => ({ ...l, savesUsd: usd(saves) }));
 }
 
+/**
+ * The limits that together bring a bad month down furthest: each is added, dearest cause first, only
+ * if it still helps beside the ones before it. A monthly cap the person set stays as it is.
+ */
+export function bestLimits(setup: Setup): TwinGuards {
+  const { monthlyCapUsd } = setup.inputs.guards;
+  const withLimits = (guards: TwinGuards): Setup => ({
+    ...setup,
+    inputs: { ...setup.inputs, guards },
+  });
+  let chosen: TwinGuards = {};
+  let bad = at(drawMonths(withLimits({})).sort(), 0.9);
+  for (const { guard, value } of suggestLimits(withLimits({}))) {
+    const next = { ...chosen, [guard]: value };
+    const after = at(drawMonths(withLimits(next)).sort(), 0.9);
+    if (after < bad - NOTHING) {
+      chosen = next;
+      bad = after;
+    }
+  }
+  return monthlyCapUsd === undefined ? chosen : { ...chosen, monthlyCapUsd };
+}
+
 // ── The next twelve months ──────────────────────────────────────────────────────────────────────
 
 export type ForecastMonth = {

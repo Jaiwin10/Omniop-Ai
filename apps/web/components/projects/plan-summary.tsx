@@ -59,6 +59,12 @@ export function PlanSummary({
         <p className="mt-2 text-muted text-sm">
           {t.range(show(option.rangeUsd.low), show(option.rangeUsd.high))}
         </p>
+        <a
+          href="#project-twin"
+          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+        >
+          {t.stress}
+        </a>
         {note ? <p className="mt-1 text-muted text-sm">{note}</p> : null}
         <div className="mt-3">
           <CurrencyPicker id="plan-currency" />
