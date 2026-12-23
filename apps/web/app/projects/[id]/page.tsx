@@ -11,7 +11,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   if (!(await getViewer())) redirect(`/sign-in?next=${encodeURIComponent(`/projects/${id}`)}`);
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 py-10 sm:py-14">
+    <div className="mx-auto w-full max-w-3xl px-5 lg:max-w-[67rem] py-10 sm:py-14">
       <AiDataNotice />
       <ProjectPage id={id} />
     </div>

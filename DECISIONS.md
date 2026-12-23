@@ -320,3 +320,12 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - The choice can be removed, which designs the options again without it. If designing fails (the daily design limit), the earlier choice is put back, so the plan and the choice never disagree.
 **Consequences:** Choosing counts as a design against the daily limit. The other options never change, so the cheapest and other rules stay visible beside the tested model. Omniop still makes no quality claim of its own: the option's only claim is the person's own measured result.
 
+## ADR-069 · The plan page starts with the answer (2026-12-23)
+**Context:** A finished plan was one page about 6,800 px tall (9,000 on a phone) that opened with the requirements. What it costs, the question people come with, was more than halfway down, there was no way to move around, and four sections each asked separately which option they were about (KI-117).
+**Decision:**
+- Once the requirements are confirmed, the page opens with "Your plan at a glance": the estimated monthly cost of the chosen option, for how many people, the range, the models, what the figure leaves out (parts with no priced option, old prices, unanswered questions), and the two next steps. It only restates figures the plan builder already calculated; it adds none. The requirements follow the plan. While they are a draft, they still come first.
+- One choice of option is shared by the summary, the options, the costs, the watch and the handoff. A choice from an earlier design falls back to the first current option.
+- A menu of the page's sections stays in view: beside the page on wide screens, along the top on narrow ones.
+- "Confirm requirements" stays in view while the project is a draft; confirming and designing take the person, and keyboard focus, to the result.
+**Consequences:** The page is as long as before; only its order and navigation changed. A new section is one entry in the page's list, which also adds it to the menu.
+

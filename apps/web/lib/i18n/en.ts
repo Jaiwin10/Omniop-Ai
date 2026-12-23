@@ -550,6 +550,8 @@ export const en = {
     } as Record<string, string>,
     withoutAi: 'Without AI',
     withAi: 'With AI',
+    confirmHint:
+      'Check the facts on this page, then confirm to see your options and what they cost.',
     confirm: 'Confirm requirements',
     confirmed: 'Requirements confirmed.',
     discuss: 'Discuss in chat',
@@ -566,6 +568,45 @@ export const en = {
       provider_busy: 'The AI provider is busy. Please try again in a moment.',
       generic: "That didn't work. Please try again.",
     } as Record<string, string>,
+  },
+  planNav: {
+    label: 'Parts of this plan',
+    summary: 'At a glance',
+    questions: 'Questions',
+    understood: 'What I understood',
+    components: 'Where AI helps',
+    blueprint: 'Options',
+    economics: 'Costs and margins',
+    prooflab: 'Test it',
+    watch: 'Watch',
+    handoff: 'Hand off',
+  },
+  planSummary: {
+    title: 'Your plan at a glance',
+    costLabel: 'Estimated cost of the AI',
+    aMonth: 'a month',
+    forPeople: (people: string, assumed: boolean) =>
+      `a month for ${people} people${assumed ? ' (assumed)' : ''}`,
+    range: (low: string, high: string) =>
+      `Expect between ${low} and ${high}, because usage is rarely known in advance.`,
+    compare: 'Choose an option. The rest of the page follows it.',
+    perMonth: (usd: string) => `${usd} a month`,
+    models: 'Runs on',
+    noModels: 'No AI model needed',
+    needAi: 'Where AI helps',
+    needAiValue: (n: number, all: number) => `${n} of ${all} part${all === 1 ? '' : 's'}`,
+    perPerson: 'Cost per person',
+    budget: 'Your budget',
+    checksTitle: 'Worth checking',
+    gaps: (names: string[]) => `Not in the cost: ${names.join(', ')}. No priced option was found.`,
+    stale: 'Some prices have not been re-confirmed for over a week.',
+    questions: (n: number) =>
+      n === 1
+        ? 'Answer 1 open question to sharpen this plan'
+        : `Answer ${n} open questions to sharpen this plan`,
+    test: 'Test it on your examples',
+    handoff: 'Hand it to your developers',
+    leavesOut: 'AI models only. Add hosting, payment fees and your price under Costs and margins.',
   },
   blueprint: {
     title: 'Architecture options',
