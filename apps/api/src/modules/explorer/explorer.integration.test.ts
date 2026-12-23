@@ -57,6 +57,33 @@ describe.skipIf(!databaseUrl)('model explorer API (requires a *_test DATABASE_UR
     await database.close();
   });
 
+  it('finds models by the names code uses, without an account', async () => {
+    const h = await createHarness(database);
+    const list = (await h.get('/v1/models?limit=100')).json().models as {
+      providerId: string;
+      modelKey: string;
+    }[];
+    const known = list.find((m) => m.providerId === 'google') ?? list[0];
+    if (!known) throw new Error('no fixture model');
+    const names = [
+      known.modelKey,
+      `${known.providerId}/${known.modelKey.toUpperCase()}`,
+      `gemini/${known.modelKey}`,
+      'nobody/nothing-1',
+    ];
+    const query = new URLSearchParams(names.map((n): [string, string] => ['name', n]));
+    const found = (await h.get(`/v1/models/find?${query}`)).json().models;
+    expect(found[known.modelKey]).toMatchObject({ modelKey: known.modelKey });
+    expect(found[names[1] ?? '']).toMatchObject({ providerId: known.providerId });
+    expect(found[names[2] ?? '']).toMatchObject({ modelKey: known.modelKey });
+    expect(found['nobody/nothing-1']).toBeNull();
+
+    expect((await h.get('/v1/models/find')).statusCode).toBe(400);
+    const many = Array.from({ length: 51 }, (_, i) => `name=m${i}`).join('&');
+    expect((await h.get(`/v1/models/find?${many}`)).statusCode).toBe(400);
+    await h.app.close();
+  });
+
   it('lists, filters and reports hidden models, without an account', async () => {
     const h = await createHarness(database);
     const response = await h.get('/v1/models?maxInputPrice=1&includeRetired=true&sort=input_price');

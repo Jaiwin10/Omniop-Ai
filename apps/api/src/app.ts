@@ -26,6 +26,7 @@ import { registerAuthRoutes } from './modules/auth/routes';
 import { createGuards } from './modules/auth/viewer';
 import { registerBlueprintRoutes } from './modules/blueprint/routes';
 import { registerChatRoutes } from './modules/chat/routes';
+import { registerCodeCheckRoutes } from './modules/code-check/routes';
 import { registerCodingToolRoutes } from './modules/coding-tools/routes';
 import { registerDraftRoutes } from './modules/drafts/routes';
 import { registerEconomicsRoutes } from './modules/economics/routes';
@@ -43,6 +44,7 @@ import { registerRunRoutes } from './modules/prooflab/runs';
 import { registerSetRoutes } from './modules/prooflab/sets';
 import { registerRateRoutes } from './modules/rates/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
+import { registerTwinRoutes } from './modules/twin/routes';
 import { registerWatchRoutes } from './modules/watch/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { registerMetrics } from './plugins/metrics';
@@ -168,6 +170,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerRateRoutes(app, { db: deps.db });
   registerRegistryRoutes(app, { db: deps.db, now });
   registerExplorerRoutes(app, { db: deps.db, now });
+  registerCodeCheckRoutes(app, { webOrigin: deps.env.webOrigin });
   const guard = createSpendGuard({
     db: deps.db,
     limits: {
@@ -185,6 +188,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAiRoutes(app, { guard });
   registerBlueprintRoutes(app, { db: deps.db, now, quotas });
   registerEconomicsRoutes(app, { db: deps.db });
+  registerTwinRoutes(app, { db: deps.db });
   const vault = vaultFrom(deps.env.keyEncryptionKey, deps.env.keyEncryptionKeysPrevious);
   const byok = deps.byokProvider ?? providerFor;
   registerKeyRoutes(app, { db: deps.db, vault, byok, now });

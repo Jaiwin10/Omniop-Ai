@@ -184,7 +184,7 @@ function factsOf(fields: Record<string, ResolvedField>, only?: readonly string[]
 const PRICE_NAMES = { input_price: 'input price', output_price: 'output price' } as const;
 
 /** A price safe to calculate with, or why not. */
-function usablePrice(fields: Record<string, ResolvedField>, name: keyof typeof PRICE_NAMES) {
+export function usablePrice(fields: Record<string, ResolvedField>, name: keyof typeof PRICE_NAMES) {
   const fact = fields[name];
   if (!fact || fact.value === null || fact.status === 'unknown') {
     return { error: `Its ${PRICE_NAMES[name]} is unknown in the catalogue.` };

@@ -10,8 +10,8 @@ import { overflowing, ready, signInAsAdmin } from './helpers';
 test.use({ reducedMotion: 'reduce' });
 
 test('a person describes a project, answers, edits and confirms it', async ({ page }) => {
-  // One journey through every part of a project page: longer than most tests.
-  test.setTimeout(60_000);
+  // One walk through the whole product: about 18 seconds in Chromium, over 30 in WebKit on CI.
+  test.setTimeout(90_000);
   await signInAsAdmin(page, '100.90.0');
   await page.goto('/');
   await ready(page);
@@ -138,6 +138,31 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   expect(
     economicsAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
+  // ChronoTwin: the bill through 10,000 months; a limit brings a bad month down and is kept.
+  const twin = page.getByRole('region', { name: 'ChronoTwin: stress-test the bill' });
+  await expect(twin.getByText(/^Your plan says USD [\d,.]+ a month\./)).toBeVisible();
+  await twin.getByRole('button', { name: 'Switch on the best mix' }).click();
+  await expect(twin.getByText(/^With these limits a bad month goes from USD/)).toBeVisible();
+  for (const part of [
+    'How your app behaves',
+    'The next 12 months',
+    'Your busiest minute',
+    'If a provider goes down',
+  ]) {
+    await twin.getByRole('heading', { name: part }).click();
+  }
+  await twin.getByLabel('Your limit: calls a minute').first().fill('1000');
+  await expect(twin.getByText(/^Enough, even in the busiest minute\./)).toBeVisible();
+  await twin.getByRole('button', { name: 'Save stress test' }).click();
+  await expect(twin.getByText(/^Saved\./)).toBeVisible();
+  const twinAxe = await new AxeBuilder({ page })
+    .include('#project-twin')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(
+    twinAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+
   // ProofLab: a key (checked and hidden), private examples, a run on a model with a key, measured
   // results. The fake provider replies "Fake reply to: <example>".
   // It runs as four steps; examples come first and need no key, then a key, models, results.
@@ -242,6 +267,18 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   expect(
     handoffAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
+
+  // ArchCompiler: the code is held against this plan and its saved limits, in the browser.
+  const codeCheck = page.getByRole('region', { name: 'ArchCompiler: check the code' });
+  await codeCheck.getByLabel('Choose files').setInputFiles({
+    name: 'ask.py',
+    mimeType: 'text/x-python',
+    buffer: Buffer.from(
+      'from openai import OpenAI\nclient = OpenAI()\nclient.responses.create(model="not-planned-1", input=q)\n',
+    ),
+  });
+  await expect(codeCheck.getByText('not-planned-1 is not in your plan')).toBeVisible();
+  await expect(codeCheck.getByRole('heading', { name: 'Your planned limits' })).toBeVisible();
   const projectUrl = page.url();
   await handoff.getByRole('link', { name: 'Open the printable decision receipt' }).click();
   await expect(
@@ -264,6 +301,7 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await options.screenshot({ path: 'test-results/blueprint-phone.png' });
   await money.screenshot({ path: 'test-results/economics-phone.png' });
+  await twin.screenshot({ path: 'test-results/twin-phone.png' });
   await watchPanel.screenshot({ path: 'test-results/watch-phone.png' });
   await handoff.screenshot({ path: 'test-results/handoff-phone.png' });
   await lab.screenshot({ path: 'test-results/prooflab-phone.png' });

@@ -55,6 +55,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               {en.models.navLink}
             </a>
             <a
+              href="/check"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-fg"
+            >
+              {en.check.navLink}
+            </a>
+            <a
               href="/privacy"
               className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 hover:text-fg"
             >

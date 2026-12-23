@@ -31,6 +31,8 @@ Browser ──► apps/web (Next.js 16, React 19)
 | `packages/providers` | `ModelProvider` interface, adapters, spend guard | network |
 | `packages/registry` | Observation resolution, precedence, freshness, disputes | none |
 | `packages/cost-engine` | Pricing normalization, workload simulation, ledgers | none |
+| `packages/chronotwin` | A plan's AI bill under stress: simulated months, limits, growth, traffic, outages (runs in the browser too) | none |
+| `packages/archcompiler` | Reads code into facts and holds them against the plan and the catalogue; also built as the downloadable `omniop-check.mjs` | none (its command line reads and, with `--fix`, writes files) |
 | `packages/recommendation-engine` | Filtering, scoring, Pareto selection, compatibility, grounding checks | none |
 | `packages/ui` | Design tokens and accessible components | none |
 

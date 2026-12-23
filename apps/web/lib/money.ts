@@ -28,6 +28,24 @@ export function formatIn(usd: string, currency: Currency, rates: ExchangeRates |
   return formatMoney(String(Number(usd) * Number(rate)), currency);
 }
 
+const whole = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
+
+/**
+ * A simulated amount: three significant digits from 100 up, because "INR 14,826.41" would claim a
+ * precision no forecast has. Smaller amounts read as usual.
+ */
+export function formatAbout(
+  usd: string | number,
+  currency: Currency,
+  rates: ExchangeRates | null,
+): string {
+  const rate = currency === 'USD' ? 1 : Number(rates?.perUsd[currency] ?? 0);
+  const amount = Number(usd) * (rate || 1);
+  const shown = rate ? currency : 'USD';
+  if (amount < 100) return formatMoney(String(amount), shown);
+  return `${shown} ${whole.format(Number(amount.toPrecision(3)))}`;
+}
+
 const EURO_REGIONS = new Set(
   'AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' '),
 );

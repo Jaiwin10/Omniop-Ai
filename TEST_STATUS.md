@@ -2,6 +2,29 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ArchCompiler: real code held against the plan (2026-12-23, branch `feat/archcompiler`, ADR-073, KI-122)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 695 passed, 4 skipped; typecheck clean. New: the rules on Python, JavaScript and TypeScript, certain changes, hidden keys, the command line, GitHub notes, the download and the page |
+| Integration | `pnpm test:integration` | 225/225, including the open model look-up: names as code writes them, unknown names, at most 50 |
+| Browser tests | `pnpm build && playwright test` (Chromium) | 81/81. First full run: 4 failed and were fixed: a table that could not be scrolled with the keyboard, a menu 5 px too wide on tablets, and limits saved a moment earlier that were not used (two of the four were the same table) |
+| The code stays here | `tests/e2e/check.spec.ts` | Every request the page makes is searched for the pasted code: only the model's name is sent |
+| The download | `tests/e2e/check.spec.ts` | Fetched from Omniop and run in an empty folder: finds, compares with `omniop-decision.json`, changes the file with `--fix`, exit code 1 |
+| Real projects | Three public repositories, 1,139 files | 8 seconds. The findings looked at by hand were right after false alarms were fixed; this is not a measured error rate |
+| By eye | Local app with the real catalogue, plan page at 1280 px and `/check` at 390 px | Clear, no sideways scrolling |
+| Not run | The GitHub workflow in a real pull request; dropping a real folder from a desktop | The notes' format is tested; folders are read by the same code as files |
+
+## ChronoTwin: a plan's AI bill under stress (2026-12-23, branch `feat/chronotwin`, ADR-072, KI-121)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 656 passed, 4 skipped; typecheck clean. New: 26 on the engine, worked out by hand (what history, extra steps, retries and loops cost; limits; growth; the busiest minute; outages; the same inputs give the same result), 5 on the coding-tool, 5 on the screen, and the limits in the build package |
+| Integration | `pnpm test:integration` | 224/224, including: starts from assumptions, saves, refuses a bad month better than a usual one, exported with the person's data, 404 from another workspace |
+| Browser tests | `pnpm build && playwright test` | 78/78. The first full run had 77 of 78: the local test database lacked the new migration, which CI applies before testing. After `pnpm db:migrate` the changed specs passed. The stress test has its own accessibility check |
+| Browser tests in WebKit | CI on the pull request | First run: 77 of 78. The walk through the whole product passed every ChronoTwin step, then ran out of its 30 seconds near the end, at a different place each time. That one test now has 90 seconds; no check was changed |
+| By eye | Local app with real prices, 1280 and 390 px, in rupees | No sideways scrolling. A sample plan at INR 728 a month shows INR 1,390 in a normal and INR 2,300 in a bad month, from the listed assumptions |
+| Speed | Timed locally | About 8 ms for 10,000 months; under 100 ms for the limits |
+| Not run | A real month's bill | The starting behaviours are assumptions (KI-121) |
+
 ## The model catalogue is open to everyone (2026-12-23, branch `feat/open-models`, ADR-071, KI-118)
 | Check | How | Result |
 |---|---|---|
@@ -53,7 +76,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | Unit and lint | `pnpm check` | 591 passed, 4 skipped; typecheck clean; lint has only the 3 warnings already on `main`. New `answers.test.tsx` (4): answers in the models' order under their example and what was expected, with failed, empty and not-run answers named; only the examples where models differ; an example stays in place while it is marked; answers still on their way say so |
 | Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset, the raised daily AI limits noted below) | 76/76, in the Mac's installed Google Chrome (`channel: 'chrome'`, throwaway profile) because Playwright's own browser was missing locally; CI uses Playwright's. The project test now compares two models, marks one answer wrong and sees the answers and the totals change |
 | By eye | Screenshots from the project test, stand-in AI | Two columns on desktop, stacked on a 390-pixel phone with no sideways scroll |
-| CI's Safari job failed once (2026-12-23) | Its log: the project test waited over 20 s on a disabled "Check and save key" | A real bug, KI-120: fixed, with a test that fails without the fix. The project test, now the longest, may take 60 s like the chat test. A retry in that job also saw the home page not open the chat within 5 s; the cause was not found, and it passed on the same commit in the other run |
+| CI's Safari job failed once (2026-12-23) | Its log: the project test waited over 20 s on a disabled "Check and save key" | A real bug, KI-120: fixed, with a test that fails without the fix. The project test, now the longest, may take 90 s (the limit #31 set). A retry in that job also saw the home page not open the chat within 5 s; the cause was not found, and it passed on the same commit in the other run |
 | Not run | Live site; real answers from a person's own key | Checked after merge and deploy. No API or database change |
 
 ## ProofLab: use the tested model in my plan (2026-12-16, branch `feat/prooflab-use-model`, ADR-066, KI-112)

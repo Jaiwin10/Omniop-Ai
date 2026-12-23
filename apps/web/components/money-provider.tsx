@@ -4,7 +4,14 @@ import { type ExchangeRates, ExchangeRatesView } from '@omniop/contracts';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import { en } from '../lib/i18n/en';
-import { CURRENCY_NAMES, type Currency, currencyOfLocale, formatIn, formatUsd } from '../lib/money';
+import {
+  CURRENCY_NAMES,
+  type Currency,
+  currencyOfLocale,
+  formatAbout,
+  formatIn,
+  formatUsd,
+} from '../lib/money';
 
 const KEY = 'omniop.currency';
 const isCurrency = (value: unknown): value is Currency =>
@@ -16,6 +23,8 @@ type Money = {
   rates: ExchangeRates | null;
   /** A US dollar amount in that currency. */
   show: (usd: string) => string;
+  /** The same for a simulated amount, rounded to what a forecast can claim. */
+  about: (usd: string | number) => string;
   choose: (currency: Currency) => void;
 };
 
@@ -23,6 +32,7 @@ const MoneyContext = createContext<Money>({
   currency: 'USD',
   rates: null,
   show: formatUsd,
+  about: (usd) => formatAbout(usd, 'USD', null),
   choose: () => {},
 });
 
@@ -73,7 +83,13 @@ export function MoneyProvider({
   const currency = rates?.perUsd[wanted] ? wanted : 'USD';
   return (
     <MoneyContext.Provider
-      value={{ currency, rates, choose, show: (usd) => formatIn(usd, currency, rates) }}
+      value={{
+        currency,
+        rates,
+        choose,
+        show: (usd) => formatIn(usd, currency, rates),
+        about: (usd) => formatAbout(usd, currency, rates),
+      }}
     >
       {children}
     </MoneyContext.Provider>

@@ -55,6 +55,9 @@ test('a model page shows every fact with its sources, and two models compare sid
   const before = await calculator.getByText(/^USD [\d,.]+$/).innerText();
   await calculator.getByLabel('People a month').fill('100000');
   await expect(calculator.getByText(/^USD [\d,.]+$/)).not.toHaveText(before);
+  // The same numbers, when things go wrong.
+  await calculator.getByText('What could go wrong with this bill?').click();
+  await expect(calculator.getByText('A very bad month')).toBeVisible();
 
   await page.goto('/models/compare?m=google%2Fgemini-2.5-flash&m=google%2Fgemini-2.5-pro');
   await expect(page.getByRole('heading', { level: 1, name: 'Compare models' })).toBeVisible();

@@ -5,10 +5,12 @@ import { en } from '../lib/i18n/en';
 import { useViewer } from './viewer-provider';
 
 const MODELS = { href: '/models', label: en.models.navLink };
+const CHECK = { href: '/check', label: en.check.navLink };
 const SIGNED_IN = [
   { href: '/projects', label: en.projects.navLink },
   { href: '/chat', label: en.chat.navLink },
   MODELS,
+  CHECK,
 ];
 
 /** The main places, in the header on wide screens. Phones have them in the menu and the footer. */
@@ -19,8 +21,9 @@ export function HeaderNav() {
   return (
     <nav aria-label={en.a11y.mainNav} className="hidden md:block">
       <ul className="flex items-center gap-1">
-        {(viewer.viewer ? SIGNED_IN : [MODELS]).map((place) => (
-          <li key={place.href}>
+        {(viewer.viewer ? SIGNED_IN : [MODELS, CHECK]).map((place) => (
+          // Four places are too wide for a small tablet; the menu and the footer have this one too.
+          <li key={place.href} className={place === CHECK ? 'max-lg:hidden' : undefined}>
             <a
               href={place.href}
               aria-current={

@@ -3,6 +3,7 @@ import { Assumption, BlueprintOption } from './blueprint';
 import { EconomicsInputs, ExchangeRates } from './economics';
 import { Component, ProjectBrief } from './project';
 import { ProofCase, ProofModelSummary } from './prooflab';
+import { TwinInputs } from './twin';
 
 const EvidenceField = z.object({
   value: z.string().nullable(),
@@ -59,6 +60,17 @@ export const HandoffSnapshot = z.object({
       summary: z.array(ProofModelSummary),
     })
     .nullable(),
+  /** The saved stress test and what it showed; absent when there was none, and in older packages. */
+  stress: z
+    .object({
+      inputs: TwinInputs,
+      months: z.number().int(),
+      normalUsd: z.string(),
+      badUsd: z.string(),
+      veryBadUsd: z.string(),
+    })
+    .nullable()
+    .optional(),
   watch: z
     .object({
       optionTitle: z.string(),

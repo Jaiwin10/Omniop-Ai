@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { currencyOfLocale, formatIn, formatUsd } from './money';
+import { currencyOfLocale, formatAbout, formatIn, formatUsd } from './money';
+
+describe('formatAbout', () => {
+  it('claims no more precision than a forecast has', () => {
+    const rates = { asOf: '2026-12-22', source: 'ECB', perUsd: { INR: '92.79' } } as never;
+    expect(formatAbout('1234.56', 'USD', null)).toBe('USD 1,230');
+    expect(formatAbout(12.345, 'USD', null)).toBe('USD 12.35');
+    expect(formatAbout('159.78', 'INR', rates)).toBe('INR 14,800');
+    // Without a rate it stays in dollars.
+    expect(formatAbout('159.78', 'INR', null)).toBe('USD 160');
+  });
+});
 
 describe('formatUsd', () => {
   it('shows cents for ordinary amounts', () => {

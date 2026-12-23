@@ -1,0 +1,19 @@
+{
+  "name": "@omniop/archcompiler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lezer/common": "^1.5.7",
+    "@lezer/javascript": "^1.5.8",
+    "@lezer/python": "^1.1.22",
+    "@omniop/contracts": "workspace:*",
+    "zod": "catalog:"
+  }
+}

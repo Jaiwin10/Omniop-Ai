@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@omniop/brand": "workspace:*",
+    "@omniop/archcompiler": "workspace:*",
+    "@omniop/chronotwin": "workspace:*",
     "@omniop/contracts": "workspace:*",
     "@omniop/economics": "workspace:*",
     "@omniop/intelligence": "workspace:*",
