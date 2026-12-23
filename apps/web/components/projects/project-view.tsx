@@ -10,6 +10,7 @@ import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
 import { MoneyProvider } from '../money-provider';
 import { ProofLab } from '../prooflab/section';
+import { TwinSection } from '../twin/section';
 import { StackWatch } from '../watch/watch';
 import { BriefView } from './brief-view';
 import { ComponentsList } from './components-list';
@@ -116,6 +117,13 @@ export function ProjectPage({ id }: { id: string }) {
             title: en.economics.title,
             lede: en.economics.lede,
             body: <UnitEconomics projectId={view.project.id} view={blueprint} choice={choice} />,
+          },
+          {
+            id: 'project-twin',
+            label: n.twin,
+            title: en.twin.title,
+            lede: en.twin.lede,
+            body: <TwinSection projectId={view.project.id} view={blueprint} choice={choice} />,
           },
           {
             id: 'project-prooflab',

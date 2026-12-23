@@ -1,5 +1,6 @@
 import type { HandoffFile, HandoffSnapshot } from '@omniop/contracts';
 import * as d from './documents';
+import { limits } from './limits';
 
 export { toDecide } from './documents';
 
@@ -14,6 +15,7 @@ const DOCUMENTS: [string, string, (s: HandoffSnapshot) => string][] = [
   ['API_INVENTORY.md', 'API inventory', d.api],
   ['DATABASE_DESIGN.md', 'Database design', d.database],
   ['COST_ASSUMPTIONS.md', 'Cost assumptions', d.costs],
+  ['COST_LIMITS.md', 'Cost limits', limits],
   ['TESTING_STRATEGY.md', 'Testing strategy', d.testing],
   ['CLAUDE.md', 'Claude Code instructions', d.claude],
   ['AGENTS.md', 'Codex and other agents', d.agents],
@@ -25,5 +27,8 @@ export const HANDOFF_FILES = DOCUMENTS.map(([path]) => path);
 
 /** The whole package, deterministically, from a frozen snapshot (no clock, no model, no network). */
 export function buildHandoff(snapshot: HandoffSnapshot): HandoffFile[] {
-  return DOCUMENTS.map(([path, title, render]) => ({ path, title, content: render(snapshot) }));
+  // Only a stress-tested project has limits; packages approved before that stay as they were.
+  return DOCUMENTS.filter(([path]) => path !== 'COST_LIMITS.md' || snapshot.stress).map(
+    ([path, title, render]) => ({ path, title, content: render(snapshot) }),
+  );
 }

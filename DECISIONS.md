@@ -356,3 +356,15 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - A model's page works out "What would this cost you?" from its listed prices and the person's own numbers, exactly and without AI. The starting token counts are the plan builder's documented assumptions, and are labelled so. When sources disagree, it gives the range between them; without a full price, no figure.
 - The header shows the main places on wide screens; the footer links to the models on every screen. Search engines are asked to stay out of people's own pages and of filter combinations.
 **Consequences:** Visitors cost database reads but no AI spend. There is no sitemap: inviting search engines in is a launch decision for the founders.
+
+## ADR-072 · ChronoTwin plays a plan's AI bill through 10,000 months (2026-12-23)
+**Context:** A plan's cost assumes every use is one clean AI call. Real apps send a conversation again with every message, retry, loop and attract heavy users, and nobody told the person what that does to the bill or which limits stop it. The founder asked for the "ChronoTwin" cost and failure simulator. Design: `docs/superpowers/specs/2026-12-23-chronotwin-design.md`.
+**Decision:**
+- `packages/chronotwin` simulates 10,000 months from the plan's own parts, listed prices and seven behaviours, each with a usual and a bad value. It is plain arithmetic with a fixed random sequence: the same inputs give the same result, no AI is called, and it runs in the browser.
+- The behaviours start as Omniop's assumptions. The page calls them that, shows them all and lets the person change them. It gives no "typical overrun" figure, because no source supports one.
+- The person sees a normal, a bad (1 in 10) and a very bad (1 in 100) month, what drives them, limits with what each takes off a bad month, twelve months of growth against the budget, the busiest minute, an outage and the options side by side.
+- Providers' rate limits are typed by the person. They differ by account and Omniop has no source for them.
+- Chosen limits are saved with the project (`project_twins`) and go into the build package as `COST_LIMITS.md`, with instructions for coding tools to build them. Packages approved without a stress test are unchanged.
+- Coding tools get the same engine as `stress_test_cost`. The chat does not: its look-ups were tuned to a small set of tools.
+- A model's public page offers the same test under its cost calculator, without saving.
+**Consequences:** Simulated amounts are rounded to three digits so they do not claim false precision. One database migration (`0020`). How far the starting assumptions are from real months is not known (KI-121).
