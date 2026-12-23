@@ -49,6 +49,8 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - name: The site stays up through a database outage (KI-115)
+        run: bash scripts/test-start-free.sh
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

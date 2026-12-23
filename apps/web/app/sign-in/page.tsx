@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { SignInForm } from '../../components/auth/sign-in-form';
 import { en } from '../../lib/i18n/en';
 import { safeNext } from '../../lib/safe-next';
-import { getViewer } from '../../lib/server-session';
+import { getViewerIfKnown } from '../../lib/server-session';
 
 export const metadata: Metadata = { title: en.auth.title };
 
@@ -13,7 +13,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
   const params = await searchParams;
   const next = safeNext(params.next);
   // reauth: a signed-in person proving it's them again (e.g. before deleting their account).
-  if (!params.reauth && (await getViewer())) redirect(next);
+  if (!params.reauth && (await getViewerIfKnown())) redirect(next);
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-12">
       <section aria-labelledby="sign-in-title" className="w-full max-w-sm">

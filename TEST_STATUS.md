@@ -2,6 +2,16 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## The site stays up without its database (2026-12-23, branch `fix/stay-online`, ADR-068, KI-115, KI-116)
+| Check | How | Result |
+|---|---|---|
+| Outage, start to finish | `scripts/test-start-free.sh` (the real container start script, production settings) | Database away: home page 200, API absent. Database back: API ready with no restart. Broken migration: exit 1 with the reason. Before the change the script exited 1 and nothing answered |
+| Deploy script | `deploy/cloud-run.sh check` with a stand-in `gcloud` and `curl` | Right message and exit code for: working, down, up without a database |
+| Unit and lint | `pnpm check` | 593 passed, 4 skipped; typecheck clean; new tests for the database probe (3) and the notice (3) |
+| Browser tests | `pnpm test:e2e` | 78/78 (two new: the 404 page, and the notice appearing and clearing) |
+| By eye | Notice, 404 and error page at 1200 and 390 px, dark and light | Fits; the 404 page used to be white with an invisible header in the dark theme |
+| Not run | Live site; the real Google Cloud log; the `uptime` workflow (GitHub runs schedules only from `main`) | After merge and deploy |
+
 ## ProofLab: monthly costs, a live scoreboard, help after wrong answers (2026-12-22, branch `feat/prooflab-v2`, ADR-067, KI-114)
 | Check | How | Result |
 |---|---|---|
@@ -9,6 +19,7 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | Database | `vitest run src/modules/prooflab/ src/modules/blueprint/ src/modules/projects/ src/modules/economics/ --no-file-parallelism` (omniop_test) | 48/48. New: a run of only the named examples, refused when none is saved; a suggestion from a model in the run, on the person's key, sent the run's instruction and only the wrong answer (never the right one or the key), nothing logged; refused for an unusable reply, a model not in the run, and when no answer is wrong |
 | Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset, raised daily AI limits), in the Mac's installed Chrome (Playwright's own browser missing locally) | 76/76. The project test sees the monthly table, asks for a suggestion (the stand-in always suggests one instruction), saves it, sees the re-run finish with no wrong answer, and finds the saved instruction in the examples editor |
 | By eye | Screenshots from the project test, stand-in AI | Monthly section and help panel read in order under the verdict; wording fixed after looking (plurals, "none in this test", "all of them") |
+| After merging `main` with #27 (2026-12-23) | `pnpm check`; `vitest run src/modules/prooflab/`; full Playwright suite | 613 passed, 4 skipped; 28/28; 78/78. A first Playwright run had 2 timeouts (chat, project) while the Mac was heavily loaded; both passed twice on their own and in the full rerun with 3 workers |
 | Not run | Live site; a suggestion from a real model | Checked after merge and deploy. No database change |
 
 ## ProofLab: answers side by side (2026-12-19, branch `feat/prooflab-side-by-side`, KI-113)
