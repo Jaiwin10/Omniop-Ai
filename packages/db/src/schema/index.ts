@@ -16,5 +16,6 @@ export * from './prooflab';
 export * from './rate-limits';
 export * from './registry';
 export * from './suspensions';
+export * from './twins';
 export * from './watches';
 export * from './workspaces';

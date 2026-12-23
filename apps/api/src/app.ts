@@ -42,6 +42,7 @@ import { registerRunRoutes } from './modules/prooflab/runs';
 import { registerSetRoutes } from './modules/prooflab/sets';
 import { registerRateRoutes } from './modules/rates/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
+import { registerTwinRoutes } from './modules/twin/routes';
 import { registerWatchRoutes } from './modules/watch/routes';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { registerMetrics } from './plugins/metrics';
@@ -184,6 +185,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerAiRoutes(app, { guard });
   registerBlueprintRoutes(app, { db: deps.db, now, quotas });
   registerEconomicsRoutes(app, { db: deps.db });
+  registerTwinRoutes(app, { db: deps.db });
   const vault = vaultFrom(deps.env.keyEncryptionKey, deps.env.keyEncryptionKeysPrevious);
   const byok = deps.byokProvider ?? providerFor;
   registerKeyRoutes(app, { db: deps.db, vault, byok, now });

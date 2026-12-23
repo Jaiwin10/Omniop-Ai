@@ -1,3 +1,4 @@
+import { startingTwin } from '@omniop/contracts';
 import { describe, expect, it } from 'vitest';
 import { fixtureSnapshot } from './fixture';
 import { buildHandoff, HANDOFF_FILES } from './index';
@@ -8,9 +9,39 @@ const all = (s = fixtureSnapshot()) =>
     .map((f) => f.content)
     .join('\n');
 
+const stress = {
+  inputs: { ...startingTwin({ usesTools: true }), guards: { maxSteps: 5, monthlyCapUsd: 40 } },
+  months: 10_000,
+  normalUsd: '12.000000000',
+  badUsd: '31.500000000',
+  veryBadUsd: '40.000000000',
+};
+
 describe('buildHandoff', () => {
+  it('tells developers which limits to build, once a stress test was saved', () => {
+    const tested = files(fixtureSnapshot({ stress }));
+    const limits = tested.get('COST_LIMITS.md') ?? '';
+    expect(limits).toContain('At most 5 model calls to finish one use');
+    expect(limits).toContain('Stop at USD 40.00 a month');
+    expect(limits).toContain('USD 31.50');
+    expect(limits).toContain('not measurements');
+    expect(limits).not.toContain('Ask again');
+    expect(tested.get('CLAUDE.md')).toContain('Build in every limit in COST_LIMITS.md');
+
+    const none = { ...stress, inputs: { ...stress.inputs, guards: {} } };
+    const open = files(fixtureSnapshot({ stress: none }));
+    expect(open.get('COST_LIMITS.md')).toContain('**To decide:** no limits were chosen');
+    expect(open.get('CLAUDE.md')).not.toContain('COST_LIMITS.md');
+
+    // Packages approved before there was a stress test stay exactly as they were.
+    expect(files().has('COST_LIMITS.md')).toBe(false);
+    expect(all()).not.toContain('COST_LIMITS.md');
+  });
+
   it('produces the full package in a fixed order', () => {
-    expect(buildHandoff(fixtureSnapshot()).map((f) => f.path)).toEqual([...HANDOFF_FILES]);
+    expect(buildHandoff(fixtureSnapshot({ stress })).map((f) => f.path)).toEqual([
+      ...HANDOFF_FILES,
+    ]);
     expect(HANDOFF_FILES).toEqual([
       'README.md',
       'DECISION_RECEIPT.md',
@@ -22,6 +53,7 @@ describe('buildHandoff', () => {
       'API_INVENTORY.md',
       'DATABASE_DESIGN.md',
       'COST_ASSUMPTIONS.md',
+      'COST_LIMITS.md',
       'TESTING_STRATEGY.md',
       'CLAUDE.md',
       'AGENTS.md',

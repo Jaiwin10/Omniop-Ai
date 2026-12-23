@@ -71,6 +71,9 @@ importers:
       '@omniop/blueprint':
         specifier: workspace:*
         version: link:../../packages/blueprint
+      '@omniop/chronotwin':
+        specifier: workspace:*
+        version: link:../../packages/chronotwin
       '@omniop/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -153,6 +156,9 @@ importers:
       '@omniop/brand':
         specifier: workspace:*
         version: link:../../packages/brand
+      '@omniop/chronotwin':
+        specifier: workspace:*
+        version: link:../../packages/chronotwin
       '@omniop/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

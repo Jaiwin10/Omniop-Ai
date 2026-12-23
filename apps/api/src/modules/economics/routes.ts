@@ -14,7 +14,7 @@ import { getEconomics, saveEconomics } from './store';
 
 const Id = z.object({ id: z.uuid() });
 /** The blueprint's assumption when the brief does not say (spec §12, ADR-038). */
-const ASSUMED_USES = 20;
+export const ASSUMED_USES = 20;
 
 const uses = (brief: ProjectBrief) =>
   brief.requestsPerUserPerMonth
