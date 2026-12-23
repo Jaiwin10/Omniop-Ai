@@ -320,3 +320,11 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - The choice can be removed, which designs the options again without it. If designing fails (the daily design limit), the earlier choice is put back, so the plan and the choice never disagree.
 **Consequences:** Choosing counts as a design against the daily limit. The other options never change, so the cheapest and other rules stay visible beside the tested model. Omniop still makes no quality claim of its own: the option's only claim is the person's own measured result.
 
+## ADR-068 · The website stays up when the database is away (2026-12-23)
+**Context:** On free hosting one container runs migrations, the API and the website, in that order. If the database could not be reached the container stopped, and people saw Google's error page instead of Omniop (KI-115).
+**Decision:**
+- The migration step first asks whether the database answers at all. If not (exit code 75), the website starts alone, and migrations are tried again every 10 seconds; once they apply, the API starts beside the running website.
+- Any other migration failure still stops the container, so the host refuses the deploy and keeps the version before it.
+- Every page shows one notice while the service does not answer: what is paused, and that it checks again by itself. A signed-in person whose session cannot be checked sees "This page did not load" with a retry, never the sign-in page.
+- The deploy script asks the live site before saying it is live.
+**Consequences:** A deploy made while the database is away now succeeds with the API missing, where it used to be refused; the script reports that and fails. On Cloud Run the CPU is off between requests, so recovery happens on the next visit rather than the moment the database returns.
