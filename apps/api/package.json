@@ -18,6 +18,8 @@
     "@google/genai": "3.6.1",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@omniop/blueprint": "workspace:*",
+    "@omniop/archcompiler": "workspace:*",
+    "@omniop/chronotwin": "workspace:*",
     "@omniop/config": "workspace:*",
     "@omniop/contracts": "workspace:*",
     "@omniop/db": "workspace:*",

@@ -40,6 +40,14 @@ describe('CostCalculator', () => {
     expect(screen.getByText('USD 270.00')).toBeInTheDocument();
   });
 
+  it('stress-tests the same numbers when asked', async () => {
+    render(<CostCalculator model={model(prices)} />);
+    expect(screen.queryByText(en.twin.figures.bad.label)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText(t.stress));
+    expect(await screen.findByText(/^Your plan says USD 29\.00 a month\./)).toBeInTheDocument();
+    expect(screen.getByText(en.twin.figures.bad.label)).toBeInTheDocument();
+  });
+
   it('gives the range between the sources when they disagree', () => {
     const source = (sourceId: string, value: string) => ({
       sourceId,

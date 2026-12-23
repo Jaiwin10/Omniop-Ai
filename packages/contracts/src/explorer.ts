@@ -72,3 +72,29 @@ export const CompareQuery = z.object({
   m: z.union([z.string(), z.array(z.string())]).transform((value) => [value].flat()),
 });
 export const ModelComparison = z.object({ models: z.array(ModelDetail) });
+
+/** What checking code needs to know about a model it names. Public facts, nothing else. */
+export const FoundModel = z.object({
+  providerId: z.string(),
+  modelKey: z.string(),
+  displayName: z.string(),
+  inputPerM: z.string().optional(),
+  outputPerM: z.string().optional(),
+  deprecated: z.boolean().optional(),
+  retirementDate: z.string().optional(),
+  /** Who gives the retirement facts, and when they last confirmed them. */
+  source: z.string().optional(),
+  confirmedAt: z.iso.datetime().optional(),
+});
+export type FoundModel = z.infer<typeof FoundModel>;
+
+export const FIND_MODELS_MAX = 50;
+export const FindModelsQuery = z.object({
+  name: z
+    .union([z.string(), z.array(z.string())])
+    .transform((value) => [value].flat())
+    .pipe(z.array(z.string().trim().min(1).max(200)).min(1).max(FIND_MODELS_MAX)),
+});
+/** Each name as it was asked, with its facts; `null` when the catalogue does not know it. */
+export const FoundModels = z.object({ models: z.record(z.string(), FoundModel.nullable()) });
+export type FoundModels = z.infer<typeof FoundModels>;

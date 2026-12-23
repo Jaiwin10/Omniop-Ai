@@ -2,12 +2,14 @@ import {
   ApiErrorBody,
   CompareQuery,
   ExploreQuery,
+  FindModelsQuery,
+  FoundModels,
   ModelComparison,
   ModelDetail,
   ModelList,
 } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
-import { exploreModels, modelDetail } from '@omniop/registry';
+import { exploreModels, findModels, modelDetail } from '@omniop/registry';
 import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
@@ -29,6 +31,13 @@ export function registerExplorerRoutes(app: App, deps: { db: Database; now: () =
       schema: { querystring: ExploreQuery, response: { 200: ModelList } },
     },
     async (request) => exploreModels(deps.db, request.query, deps.now()),
+  );
+
+  // For checking code: only model names are sent, and only public facts come back.
+  app.get(
+    '/v1/models/find',
+    { schema: { querystring: FindModelsQuery, response: { 200: FoundModels } } },
+    async (request) => ({ models: await findModels(deps.db, request.query.name, deps.now()) }),
   );
 
   app.get(

@@ -5,11 +5,13 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
+import { CheckSection } from '../check/section';
 import { UnitEconomics } from '../economics/simulator';
 import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
 import { MoneyProvider } from '../money-provider';
 import { ProofLab } from '../prooflab/section';
+import { TwinSection } from '../twin/section';
 import { StackWatch } from '../watch/watch';
 import { BriefView } from './brief-view';
 import { ComponentsList } from './components-list';
@@ -118,6 +120,13 @@ export function ProjectPage({ id }: { id: string }) {
             body: <UnitEconomics projectId={view.project.id} view={blueprint} choice={choice} />,
           },
           {
+            id: 'project-twin',
+            label: n.twin,
+            title: en.twin.title,
+            lede: en.twin.lede,
+            body: <TwinSection projectId={view.project.id} view={blueprint} choice={choice} />,
+          },
+          {
             id: 'project-prooflab',
             label: n.prooflab,
             title: en.prooflab.title,
@@ -139,6 +148,20 @@ export function ProjectPage({ id }: { id: string }) {
             title: en.handoff.title,
             lede: en.handoff.lede,
             body: <BuildHandoff projectId={view.project.id} view={blueprint} choice={choice} />,
+          },
+          {
+            id: 'project-check',
+            label: n.check,
+            title: en.check.title,
+            lede: en.check.planLede,
+            body: (
+              <CheckSection
+                projectId={view.project.id}
+                title={view.project.title}
+                view={blueprint}
+                choice={choice}
+              />
+            ),
           },
         ]
       : []),

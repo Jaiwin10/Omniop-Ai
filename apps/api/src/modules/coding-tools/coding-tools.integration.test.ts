@@ -120,6 +120,7 @@ describe.skipIf(!databaseUrl)(
         'estimate_cost',
         'get_model',
         'search_models',
+        'stress_test_cost',
       ]);
       expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
 
@@ -145,6 +146,21 @@ describe.skipIf(!databaseUrl)(
       expect(JSON.parse((cost.content as { text: string }[])[0]?.text ?? '{}').perMonthUsd).toBe(
         '800.00',
       );
+
+      const stress = await client.callTool({
+        name: 'stress_test_cost',
+        arguments: {
+          provider: 'google',
+          model: 'test-flash',
+          requestsPerMonth: 1_000_000,
+          inputTokensPerRequest: 1000,
+          outputTokensPerRequest: 200,
+          modelCallsPerRequest: { usual: 3, worst: 10 },
+        },
+      });
+      const stressed = JSON.parse((stress.content as { text: string }[])[0]?.text ?? '{}');
+      expect(stressed.perMonthUsd.asPlanned).toBe('800.00');
+      expect(Number(stressed.perMonthUsd.normalMonth)).toBeGreaterThan(800);
 
       const missing = await client.callTool({
         name: 'get_model',

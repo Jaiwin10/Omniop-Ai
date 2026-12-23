@@ -1,3 +1,4 @@
+import { MONTHS, partsOf, stressTest } from '@omniop/chronotwin';
 import type { HandoffSnapshot } from '@omniop/contracts';
 import { type Database, proofRuns, users } from '@omniop/db';
 import { decompose } from '@omniop/intelligence';
@@ -9,6 +10,7 @@ import { getEconomics } from '../economics/store';
 import type { getProject } from '../projects/store';
 import { viewRun } from '../prooflab/runner';
 import { currentRates } from '../rates/routes';
+import { getTwin } from '../twin/store';
 
 type Project = NonNullable<Awaited<ReturnType<typeof getProject>>>;
 
@@ -82,6 +84,11 @@ export async function assembleSnapshot(
   });
 
   const figures = await getEconomics(db, workspaceId, project.id);
+  const twin = await getTwin(db, workspaceId, project.id, project.brief);
+  const usesPerPerson = project.brief.requestsPerUserPerMonth?.value ?? ASSUMED_USES;
+  const stressed = twin
+    ? stressTest({ parts: partsOf(approved), inputs: twin, usesPerPerson })
+    : null;
   const [latestRun] = await db
     .select({ id: proofRuns.id })
     .from(proofRuns)
@@ -118,12 +125,22 @@ export async function assembleSnapshot(
     economics: figures
       ? {
           inputs: figures,
-          usesPerPerson: project.brief.requestsPerUserPerMonth?.value ?? ASSUMED_USES,
+          usesPerPerson,
           saved: true,
           rates: (figures.currency ?? 'USD') === 'USD' ? null : await currentRates(db),
         }
       : null,
     proof: run ? { finishedAt: run.finishedAt, cases: run.cases, summary: run.summary } : null,
+    stress:
+      twin && stressed
+        ? {
+            inputs: twin,
+            months: MONTHS,
+            normalUsd: stressed.normalUsd,
+            badUsd: stressed.badUsd,
+            veryBadUsd: stressed.veryBadUsd,
+          }
+        : null,
     watch: watch
       ? {
           optionTitle: watch.option.title,

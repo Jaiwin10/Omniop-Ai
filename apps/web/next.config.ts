@@ -42,6 +42,8 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     '@omniop/brand',
     '@omniop/contracts',
+    '@omniop/archcompiler',
+    '@omniop/chronotwin',
     '@omniop/economics',
     '@omniop/intelligence',
     '@omniop/spend',

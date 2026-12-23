@@ -227,8 +227,6 @@ export const en = {
       claudeCode: 'Claude Code: run this once in a terminal',
       cursor: 'Cursor: add this to .cursor/mcp.json',
       other: 'Other tools: server address, then send the key as an Authorization: Bearer header',
-      copy: 'Copy',
-      copied: 'Copied',
       done: 'Done',
       tryIt:
         'Then ask your tool something like: “Use Omniop to find the cheapest model that can call tools, and estimate the cost of 1 million requests a month.”',
@@ -619,6 +617,8 @@ export const en = {
     invalid: 'Enter whole numbers to see the cost.',
     disputed: "Sources disagree on this model's price, so this is the range between them.",
     unlisted: 'No source lists a full price for this model, so there is no cost to work out.',
+    stress: 'What could go wrong with this bill?',
+    stressDisputed: 'Sources disagree on the price, so this uses the highest one listed.',
   },
   planPrompt: {
     title: 'Building something with AI?',
@@ -633,9 +633,11 @@ export const en = {
     components: 'Where AI helps',
     blueprint: 'Options',
     economics: 'Costs and margins',
+    twin: 'Stress test',
     prooflab: 'Test it',
     watch: 'Watch',
     handoff: 'Hand off',
+    check: 'Check the code',
   },
   planSummary: {
     title: 'Your plan at a glance',
@@ -645,6 +647,7 @@ export const en = {
       `a month for ${people} people${assumed ? ' (assumed)' : ''}`,
     range: (low: string, high: string) =>
       `Expect between ${low} and ${high}, because usage is rarely known in advance.`,
+    stress: 'See what a bad month could cost',
     compare: 'Choose an option. The rest of the page follows it.',
     perMonth: (usd: string) => `${usd} a month`,
     models: 'Runs on',
@@ -772,6 +775,299 @@ export const en = {
       'At this price it does not break even: each extra person costs more than they bring in.',
     noPrice: 'Enter your price to see when it breaks even.',
     needOptions: 'Design architecture options above to see their running costs.',
+  },
+  twin: {
+    title: 'ChronoTwin: stress-test the bill',
+    lede: 'Your plan assumes every use is one clean call. Real apps resend conversations, retry and attract heavy users. ChronoTwin plays your plan through 10,000 possible months, so you meet the bad one here first.',
+    nothing: 'This option uses no priced AI model, so there is no bill to test.',
+    loadFailed: "The stress test couldn't be loaded. Please refresh the page.",
+    verdict: (plan: string, bad: string, times: number) =>
+      times >= 1.5
+        ? `Your plan says ${plan} a month. One month in ten could cost more than ${bad}: ${times >= 10 ? Math.round(times) : times.toFixed(1)} times the plan.`
+        : times >= 1.05
+          ? `Your plan says ${plan} a month. Even a bad month stays close to it: one in ten could cost more than ${bad}.`
+          : `Your plan says ${plan} a month, and a bad month should cost no more than about that.`,
+    figures: {
+      normal: { label: 'A normal month', help: 'Half of all months cost less.' },
+      bad: { label: 'A bad month', help: 'One month in 10 costs more.' },
+      veryBad: { label: 'A very bad month', help: 'One month in 100 costs more.' },
+    },
+    overBudget: (percent: number, budget: string) =>
+      percent === 0
+        ? `None of these months goes over your budget of ${budget}.`
+        : `${percent} in 100 of these months go over your budget of ${budget}.`,
+    months: {
+      title: '10,000 simulated months, from cheapest to dearest',
+      hint: 'Taller bars are more likely months. Point at one to read it.',
+      bar: (months: string, from: string, to: string) =>
+        `${months} of 10,000 months cost between ${from} and ${to}.`,
+      summary: (normal: string, bad: string) =>
+        `Chart of simulated months. Half cost less than ${normal}, and one in ten costs more than ${bad}.`,
+      plan: 'Your plan',
+      budget: 'Your budget',
+      orMore: (amount: string) => `${amount} or more`,
+      legend: 'Bad months: the dearest 1 in 10',
+    },
+    drivers: {
+      title: 'What pushes the bill up',
+      lede: 'What each one adds to a month when it alone goes badly.',
+      names: {
+        demandPercent: 'More use than planned',
+        messages: 'Long conversations, sent again with every message',
+        steps: 'More AI calls to finish one use',
+        redoPercent: 'Answers asked for again',
+        lengthPercent: 'Longer questions and answers',
+        stuckPer10k: 'Uses stuck in a loop',
+        heavyPercent: 'A few very heavy users',
+      },
+      everyday: (names: string[]) =>
+        `Even an ordinary month costs more than the plan because of: ${names.join('; ')}.`,
+    },
+    limits: {
+      title: 'Limits worth building in',
+      lede: 'Switch one on to see what it takes off a bad month. The biggest saving comes first.',
+      wouldSave: (amount: string) => `Would save ${amount}`,
+      saving: (amount: string) => `Saves ${amount}`,
+      savesNothing: 'No extra saving',
+      best: 'Switch on the best mix',
+      none: 'Switch all off',
+      together: (before: string, after: string) =>
+        `With these limits a bad month goes from ${before} to ${after}.`,
+      cap: (currency: string) => `Stop all AI calls at this much a month (${currency})`,
+      capNote:
+        'The last line of defence: AI features stop until the next month. Empty means no stop.',
+      capHit: (percent: number, day: number | null) =>
+        percent === 0
+          ? 'None of the simulated months reaches this.'
+          : `${percent} in 100 months reach this${day === null ? '' : `. In a bad month AI features would stop around day ${day}`}.`,
+      guards: {
+        maxSteps: {
+          label: (n: number) => `At most ${n} AI ${n === 1 ? 'call' : 'calls'} to finish one use`,
+          note: 'Stops loops. A hard task may end unfinished, so say so to the person.',
+          field: 'Most AI calls for one use',
+        },
+        maxRedo: {
+          label: (n: number) =>
+            n === 0
+              ? 'Never ask again for an unusable answer'
+              : `Ask again at most ${n} ${n === 1 ? 'time' : 'times'}`,
+          note: 'After that, show a clear error instead of paying again.',
+          field: 'Most times to ask again',
+        },
+        maxHistory: {
+          label: (n: number) =>
+            n === 0
+              ? 'Send no earlier messages'
+              : `Send only the last ${n} earlier ${n === 1 ? 'message' : 'messages'}`,
+          note: 'The AI forgets what came before that, unless you keep a short summary.',
+          field: 'Most earlier messages to send',
+        },
+        cachePercent: {
+          label: (n: number) => `Reuse ${n}% of repeated text from the provider's cache`,
+          note: 'Keep fixed instructions first and unchanged. Some providers charge to fill the cache; that is not included.',
+          field: 'Share of repeated text reused (%)',
+        },
+        maxAnswerTokens: {
+          label: (n: number) =>
+            `Answers of at most ${n.toLocaleString('en')} tokens (about ${Math.round(n * 0.75).toLocaleString('en')} words)`,
+          note: 'Longer answers are cut off, so ask for short ones too.',
+          field: 'Longest answer in tokens',
+        },
+        dailyUses: {
+          label: (n: number) => `At most ${n.toLocaleString('en')} uses a day for each person`,
+          note: 'Holds back heavy users and misuse. Most people never notice.',
+          field: 'Most uses a day for each person',
+        },
+      },
+    },
+    behaviour: {
+      title: 'How your app behaves',
+      lede: "These start as Omniop's assumptions, not measurements. Change them to what you expect, or to what you have seen.",
+      usual: 'Usually',
+      worst: 'Bad month',
+      factors: {
+        demandPercent: {
+          label: 'Use, compared with the plan (%)',
+          help: '100 is exactly as planned.',
+        },
+        messages: {
+          label: 'Messages in one conversation',
+          help: 'Each message sends the earlier ones again.',
+        },
+        steps: {
+          label: 'AI calls to finish one use',
+          help: 'More than 1 when the AI looks things up or uses tools.',
+        },
+        redoPercent: {
+          label: 'Answers asked for again (%)',
+          help: 'Unusable, cut off, or the person pressed try again.',
+        },
+        lengthPercent: {
+          label: 'Length of text, compared with the plan (%)',
+          help: 'Both what is sent and what is written.',
+        },
+        stuckPer10k: {
+          label: 'Uses stuck in a loop, out of 10,000',
+          help: 'The AI keeps calling itself until something stops it.',
+        },
+        heavyPercent: {
+          label: 'Very heavy users (%)',
+          help: 'People who use it 20 times more than planned.',
+        },
+      },
+      fixed: (a: {
+        messageTokens: number;
+        stepTokens: number;
+        fixedPercent: number;
+        stuckSteps: number;
+      }) => [
+        `An earlier chat message is counted as ${a.messageTokens} tokens (about 75 words), plus its answer.`,
+        `Each extra AI call reads ${a.stepTokens} more tokens than the one before.`,
+        `${a.fixedPercent}% of what a call sends is taken to be the same every time.`,
+        `Without a limit, a stuck use makes ${a.stuckSteps} AI calls.`,
+      ],
+    },
+    year: {
+      title: 'The next 12 months',
+      growth: { usual: 'Growth a month, usually (%)', worst: 'Growth a month, at most (%)' },
+      month: (month: number, usual: string, bad: string, people: string) =>
+        `Month ${month}: usually ${usual} for about ${people} people. One case in ten is above ${bad}.`,
+      summary: (first: string, last: string, bad: string) =>
+        `Chart of twelve months. The usual cost goes from ${first} to ${last}; one case in ten ends above ${bad}.`,
+      budget: (amount: string) => `Your budget, ${amount}`,
+      first: 'Month 1',
+      last: 'Month 12',
+      usualKey: 'Usual cost',
+      rangeKey: '8 cases in 10',
+      table: 'See the numbers',
+      columns: { month: 'Month', people: 'People', usual: 'Usually', bad: 'Bad case' },
+      total: (amount: string) => `The whole year usually comes to ${amount}.`,
+      crosses: (usual: number | null, bad: number | null) =>
+        usual === null && bad === null
+          ? 'It stays within your budget all year.'
+          : usual === null
+            ? `It usually stays within your budget; in a bad case it goes over from month ${bad}.`
+            : usual === bad
+              ? `It goes over your budget from month ${usual}.`
+              : `It usually goes over your budget from month ${usual}, and in a bad case from month ${bad}.`,
+    },
+    traffic: {
+      title: 'Your busiest minute',
+      lede: "AI providers refuse calls above a limit each minute. Omniop has no source for your account's limits: copy them from your provider's console.",
+      spike: 'How busy',
+      spikes: [
+        { times: 1, label: 'An ordinary day' },
+        { times: 5, label: 'Launch day: 5 times as busy' },
+        { times: 20, label: 'A post goes viral: 20 times' },
+        { times: 100, label: 'Everyone at once: 100 times' },
+      ],
+      peak: "Share of a day's use in its busiest hour (%)",
+      load: (requests: string, tokens: string, busiest: string) =>
+        `In the busiest hour: about ${requests} AI calls and ${tokens} tokens a minute. The very busiest minute may need ${busiest} calls.`,
+      fields: {
+        requestsPerMinute: 'Your limit: calls a minute',
+        tokensPerMinute: 'Your limit: tokens a minute',
+      },
+      status: {
+        unknown: () => 'Enter a limit to see whether it is enough.',
+        ok: (_: number, people: string) =>
+          `Enough, even in the busiest minute. These limits carry about ${people} people a month this busy.`,
+        tight: (_: number, people: string) =>
+          `Enough on average, but some minutes go over: wait and try again when that happens. These limits carry about ${people} people a month this busy.`,
+        over: (refused: number, people: string) =>
+          `Not enough: about ${refused}% of calls in that hour would be refused. These limits carry about ${people} people a month this busy.`,
+      },
+    },
+    outage: {
+      title: 'If a provider goes down',
+      hours: 'How long, at the busiest time of day',
+      hour: (n: number) => (n === 1 ? '1 hour' : `${n} hours`),
+      down: (provider: string) => `${provider} is down`,
+      stops: (parts: string[], uses: string) =>
+        `${parts.join(', ')} ${parts.length === 1 ? 'stops' : 'stop'} working, and about ${uses} uses fail.`,
+      backup: (part: string, model: string, provider: string, extra: string) =>
+        `Backup for ${part.toLowerCase()}: ${model} from ${provider}, for about ${extra} more over that time. Test it before you rely on it.`,
+      noBackup:
+        'None of your options uses another provider for this, so there is no backup to suggest.',
+    },
+    compare: {
+      title: 'Your options under the same stress',
+      lede: 'The cheapest plan is not always the cheapest bad month.',
+      option: 'Option',
+      plan: 'Plan',
+      normal: 'Normal month',
+      bad: 'Bad month',
+    },
+    save: 'Save stress test',
+    saved: 'Saved. The limits go into your next developer handoff.',
+    savedBefore: 'Your saved limits go into your developer handoff.',
+    saveHint: 'Save it to put your limits into the developer handoff.',
+    saveFailed: "The stress test couldn't be saved. Please try again.",
+    leftOut: (names: string[]) =>
+      `Not included, because no source lists a full price: ${names.join(', ')}.`,
+    notes: [
+      'A simulation from listed prices and the behaviours above, not a promise. Compare it with your first real month.',
+      'AI models only: hosting and payment fees are under Costs and margins.',
+    ],
+  },
+  copy: { copy: 'Copy', copied: 'Copied' },
+  check: {
+    navLink: 'Check code',
+    metaTitle: 'Check your AI code',
+    pageTitle: 'Check your AI code',
+    title: 'ArchCompiler: check the code',
+    lede: 'Find what makes AI code expensive or unsafe before it is online: loops without an end, exposed keys, retired models, instructions that break the cache.',
+    planLede:
+      'Is the code still what you planned? ArchCompiler reads it on your computer and compares the models and limits with this plan.',
+    drop: 'Drop files or a folder here: Python, JavaScript or TypeScript.',
+    chooseFiles: 'Choose files',
+    chooseFolder: 'Choose a folder',
+    privacy:
+      'Your code stays on this computer. Only the names of the AI models in it are sent to Omniop, to look up public facts.',
+    paste: 'Paste code instead',
+    pastedName: 'pasted',
+    language: 'Language',
+    code: 'Code',
+    checkPasted: 'Check this code',
+    reading: (n: number) => `Reading ${n.toLocaleString('en')} ${n === 1 ? 'file' : 'files'}…`,
+    nothingToRead: 'There is no Python, JavaScript or TypeScript in what you chose.',
+    failed: "The check couldn't be finished. Please try again with fewer files.",
+    against: (plan: string) => `Compared with your plan: ${plan}.`,
+    limits: 'Your planned limits',
+    todo: 'What to do:',
+    ready: 'Ready change:',
+    more: (n: number) => `Show ${n} more ${n === 1 ? 'place' : 'places'}`,
+    fixing: 'Fix it',
+    briefHint:
+      'The brief lists every place, the reason and the change. Paste it into Claude Code, Cursor or another coding tool.',
+    copyBrief: 'Copy the brief for a coding tool',
+    download: (path: string) => `Download the changed ${path}`,
+    changes: (n: number) =>
+      `${n} ${n === 1 ? 'change' : 'changes'} made. Read them before you use the file.`,
+    calls: (n: number) => (n === 1 ? 'See the AI call found' : `See the ${n} AI calls found`),
+    columns: { place: 'Place', library: 'Library', model: 'Model', limit: 'Longest answer' },
+    elsewhere: 'Set outside this code',
+    answerLimit: { set: 'Set', none: 'No limit', unseen: 'Not visible here' },
+    notLookedUp:
+      'The model names could not be looked up just now, so nothing here covers prices or retirement dates.',
+    partly: (paths: string[]) => `These files could not be read completely: ${paths.join(', ')}.`,
+    skipped: (n: number) =>
+      `${n} ${n === 1 ? 'file was' : 'files were'} left out: over 1 MB, or beyond the first 3,000.`,
+    noPlan: 'With a plan, Omniop also compares the code with the models and limits you chose.',
+    makePlan: 'Make a plan for your product',
+    everywhere: {
+      title: 'Use it in your terminal, coding tool or GitHub',
+      lede: 'The same check as one file that needs only Node 20 or newer. It never sends your code.',
+      terminal: 'In a terminal, in your project folder',
+      tool: 'For Claude Code, Cursor and other coding tools: add this to their instructions',
+      toolText:
+        'Before you finish a change to code that calls an AI, run `node omniop-check.mjs` and fix what it lists under "Fix this".',
+      github:
+        'On GitHub: save this as .github/workflows/omniop-check.yml, and findings appear on the lines of a pull request',
+      plan: 'To compare with a plan, put omniop-decision.json from your build package in the project folder.',
+      planHere:
+        'To compare with this plan there too, approve it under Hand off and put omniop-decision.json from the build package in the project folder.',
+    },
   },
   prooflab: {
     title: 'Test on your own examples',

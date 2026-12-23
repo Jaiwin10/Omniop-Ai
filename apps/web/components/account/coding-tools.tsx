@@ -4,6 +4,7 @@ import { type AccessKeySummary, AccessKeysResponse, CreatedAccessKey } from '@om
 import { type FormEvent, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
+import { CopyBlock } from '../copy-block';
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 const when = (iso: string) => dateFormat.format(new Date(iso));
@@ -20,34 +21,6 @@ export function setupFor(origin: string, key: string) {
       2,
     ),
   };
-}
-
-function CopyBlock({ label, text }: { label: string; text: string }) {
-  const t = en.account.codingTools;
-  const [copied, setCopied] = useState(false);
-  return (
-    <div>
-      <p className="mb-1 text-muted text-sm">{label}</p>
-      <div className="flex items-start gap-2">
-        <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre rounded-xl border border-line bg-canvas p-3 font-mono text-xs">
-          {text}
-        </pre>
-        <button
-          type="button"
-          aria-label={`${t.copy}: ${label}`}
-          onClick={() =>
-            void navigator.clipboard.writeText(text).then(
-              () => setCopied(true),
-              () => setCopied(false),
-            )
-          }
-          className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong px-4 font-medium text-fg text-sm hover:bg-raised"
-        >
-          {copied ? t.copied : t.copy}
-        </button>
-      </div>
-    </div>
-  );
 }
 
 /** Personal access keys for coding tools, and how to connect one. */

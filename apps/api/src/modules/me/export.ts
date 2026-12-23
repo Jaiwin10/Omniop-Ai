@@ -16,6 +16,7 @@ import {
   projectBriefs,
   projectEconomics,
   projects,
+  projectTwins,
   proofResults,
   proofRuns,
   proofSets,
@@ -235,6 +236,12 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .from(projectEconomics)
         .where(inArray(projectEconomics.workspaceId, workspaceIds))
     : [];
+  const twinRows = projectRows.length
+    ? await db
+        .select({ projectId: projectTwins.projectId, inputs: projectTwins.inputs })
+        .from(projectTwins)
+        .where(inArray(projectTwins.workspaceId, workspaceIds))
+    : [];
   const proofSetRows = projectRows.length
     ? await db
         .select({ projectId: proofSets.projectId, taskSet: proofSets.taskSet })
@@ -405,6 +412,7 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
               createdAt: b.createdAt,
             })),
           economics: economicsRows.find((e) => e.projectId === project.id)?.inputs ?? null,
+          stressTest: twinRows.find((t) => t.projectId === project.id)?.inputs ?? null,
           proofSet: proofSetRows.find((s) => s.projectId === project.id)?.taskSet ?? null,
           handoffs: handoffRows
             .filter((h) => h.projectId === project.id)
