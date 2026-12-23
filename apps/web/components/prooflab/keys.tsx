@@ -34,13 +34,15 @@ export function KeysPanel({ onChange }: { onChange: (providers: string[]) => voi
   async function save() {
     setBusy(true);
     setStatus(t.checking);
+    // The key leaves the page as it is sent, whatever the answer: it is never kept in the browser.
+    // Clearing it later would wipe the next key, typed while this one is being checked.
+    const apiKey = secret;
+    setSecret('');
     const result = await apiRequest<{ providerId: string; label: string }>(
       `/v1/prooflab/keys/${provider}`,
-      { method: 'PUT', json: { apiKey: secret } },
+      { method: 'PUT', json: { apiKey } },
     );
     setBusy(false);
-    // The key leaves the page either way: it is never kept in the browser.
-    setSecret('');
     if (!result.ok) {
       setStatus(t.errors[result.code] ?? t.errors.generic ?? '');
       return;

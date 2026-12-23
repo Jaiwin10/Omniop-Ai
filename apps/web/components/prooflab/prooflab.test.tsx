@@ -36,6 +36,33 @@ describe('KeysPanel', () => {
     expect(api.calls.find((c) => c.method === 'PUT')?.body).toEqual({ apiKey: SECRET });
   });
 
+  it('keeps the next key typed while the last one is still being checked', async () => {
+    let finish = () => undefined as void;
+    const checked = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== 'PUT') return Response.json({ keys: [], canAdd: true });
+        await checked;
+        return Response.json({ providerId: 'google', label: 'Google Gemini key' });
+      }),
+    );
+    render(<KeysPanel onChange={() => undefined} />);
+    const field = (await screen.findByLabelText(t.keys.key)) as HTMLInputElement;
+    const save = screen.getByRole('button', { name: t.keys.save });
+    await userEvent.type(field, SECRET);
+    await userEvent.click(save);
+    // The key leaves the page as soon as it is sent.
+    expect(field.value).toBe('');
+    await userEvent.type(field, 'sk-test-the-next-key');
+    finish();
+    expect(await screen.findByText('Google Gemini key')).toBeTruthy();
+    expect(field.value).toBe('sk-test-the-next-key');
+    expect(save.hasAttribute('disabled')).toBe(false);
+  });
+
   it('says when keys cannot be added on this server', async () => {
     stubFetch({ 'GET /api/v1/prooflab/keys': { status: 200, body: { keys: [], canAdd: false } } });
     render(<KeysPanel onChange={() => undefined} />);

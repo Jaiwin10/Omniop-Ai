@@ -10,6 +10,8 @@ import { overflowing, ready, signInAsAdmin } from './helpers';
 test.use({ reducedMotion: 'reduce' });
 
 test('a person describes a project, answers, edits and confirms it', async ({ page }) => {
+  // One journey through every part of a project page: longer than most tests.
+  test.setTimeout(60_000);
   await signInAsAdmin(page, '100.90.0');
   await page.goto('/');
   await ready(page);
