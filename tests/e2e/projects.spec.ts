@@ -228,6 +228,18 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   expect(
     handoffAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
+
+  // ArchCompiler: the code is held against this plan and its saved limits, in the browser.
+  const codeCheck = page.getByRole('region', { name: 'ArchCompiler: check the code' });
+  await codeCheck.getByLabel('Choose files').setInputFiles({
+    name: 'ask.py',
+    mimeType: 'text/x-python',
+    buffer: Buffer.from(
+      'from openai import OpenAI\nclient = OpenAI()\nclient.responses.create(model="not-planned-1", input=q)\n',
+    ),
+  });
+  await expect(codeCheck.getByText('not-planned-1 is not in your plan')).toBeVisible();
+  await expect(codeCheck.getByRole('heading', { name: 'Your planned limits' })).toBeVisible();
   const projectUrl = page.url();
   await handoff.getByRole('link', { name: 'Open the printable decision receipt' }).click();
   await expect(

@@ -1,6 +1,13 @@
-import type { ExploreQuery, ModelDetail, ModelList } from '@omniop/contracts';
-import { type Database, registryDisputes } from '@omniop/db';
+import type {
+  ExploreQuery,
+  FoundModel,
+  ModelDetail,
+  ModelList,
+  ResolvedField,
+} from '@omniop/contracts';
+import { type Database, registryDisputes, registrySources } from '@omniop/db';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
+import { DIRECT_PROVIDERS } from './candidates';
 import { resolvedFields } from './read';
 
 type Query = Omit<ExploreQuery, 'sort' | 'dir' | 'limit' | 'offset'> &
@@ -243,4 +250,82 @@ export async function modelDetail(
     })),
     openDisputes: disputes.map((d) => d.field),
   };
+}
+
+/** Prefixes that libraries put before a model's name, when they differ from the provider's id here. */
+const PREFIXES: Record<string, string> = { gemini: 'google', bedrock: 'amazon-bedrock' };
+
+/**
+ * Public facts about models by the names code uses, such as `gpt-…` or `anthropic/claude-…`. The
+ * company that makes a model answers for it before anyone who resells it.
+ */
+export async function findModels(
+  db: Database,
+  names: string[],
+  now: Date,
+): Promise<Record<string, FoundModel | null>> {
+  const asked = names.map((name) => {
+    const [first = '', ...rest] = name.toLowerCase().split('/');
+    const key = rest.join('/');
+    return { name, whole: name.toLowerCase(), key, provider: PREFIXES[first] ?? first };
+  });
+  const keys = [...new Set(asked.flatMap((a) => (a.key ? [a.whole, a.key] : [a.whole])))];
+  const rows = await db.execute<{
+    id: string;
+    provider_id: string;
+    model_key: string;
+    display_name: string;
+  }>(sql`
+    select id, provider_id, model_key, display_name from registry_offerings
+    where lower(model_key) in (${sql.join(
+      keys.map((k) => sql`${k}`),
+      sql`, `,
+    )})
+    order by provider_id, model_key`);
+  const rank = (provider: string) => {
+    const at = (DIRECT_PROVIDERS as readonly string[]).indexOf(provider);
+    return at < 0 ? DIRECT_PROVIDERS.length : at;
+  };
+  const best = (matches: typeof rows.rows) =>
+    [...matches].sort((a, b) => rank(a.provider_id) - rank(b.provider_id))[0];
+  const chosen = asked.map((a) => {
+    const named = (key: string) => rows.rows.filter((r) => r.model_key.toLowerCase() === key);
+    return {
+      name: a.name,
+      row:
+        (a.key && named(a.key).find((r) => r.provider_id === a.provider)) ||
+        best(named(a.whole)) ||
+        (a.key && best(named(a.key))) ||
+        undefined,
+    };
+  });
+  const ids = [...new Set(chosen.flatMap((c) => (c.row ? [c.row.id] : [])))];
+  const fields = ids.length > 0 ? await resolvedFields(db, ids, now) : new Map();
+  const sources = await db.select().from(registrySources);
+  const nameOf = (id: string) => sources.find((s) => s.id === id)?.name ?? id;
+  return Object.fromEntries(
+    chosen.map(({ name, row }) => {
+      if (!row) return [name, null];
+      const known: Record<string, ResolvedField | undefined> = fields.get(row.id) ?? {};
+      const value = (field: string) => known[field]?.value ?? undefined;
+      const retiring = value('retirement_date') ? known.retirement_date : known.status;
+      const source = retiring?.sources[0];
+      const said = value('retirement_date') || value('status') === 'deprecated';
+      return [
+        name,
+        {
+          providerId: row.provider_id,
+          modelKey: row.model_key,
+          displayName: row.display_name,
+          ...(value('input_price') ? { inputPerM: value('input_price') } : {}),
+          ...(value('output_price') ? { outputPerM: value('output_price') } : {}),
+          ...(value('status') === 'deprecated' ? { deprecated: true } : {}),
+          ...(value('retirement_date') ? { retirementDate: value('retirement_date') } : {}),
+          ...(said && source
+            ? { source: nameOf(source.sourceId), confirmedAt: source.lastConfirmedAt }
+            : {}),
+        },
+      ];
+    }),
+  );
 }

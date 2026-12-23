@@ -36,6 +36,8 @@ describe('buildHandoff', () => {
     // Packages approved before there was a stress test stay exactly as they were.
     expect(files().has('COST_LIMITS.md')).toBe(false);
     expect(all()).not.toContain('COST_LIMITS.md');
+    expect(all()).not.toContain('omniop-check');
+    expect(open.get('AGENTS.md')).toContain('node omniop-check.mjs --plan');
   });
 
   it('produces the full package in a fixed order', () => {

@@ -368,3 +368,16 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - Coding tools get the same engine as `stress_test_cost`. The chat does not: its look-ups were tuned to a small set of tools.
 - A model's public page offers the same test under its cost calculator, without saving.
 **Consequences:** Simulated amounts are rounded to three digits so they do not claim false precision. One database migration (`0020`). How far the starting assumptions are from real months is not known (KI-121).
+
+## ADR-073 · ArchCompiler holds code against the plan, on the person's own computer (2026-12-23)
+**Context:** Omniop's plan names the models and limits, then someone writes the code and nothing checks that the two still agree. Tools that look for expensive AI calls exist, but none of them knows what was planned. The founder asked for the "ArchCompiler" code checker and fixer. Design: `docs/superpowers/specs/2026-12-23-archcompiler-design.md`.
+**Decision:**
+- `packages/archcompiler` reads Python, JavaScript and TypeScript into syntax trees with Lezer (MIT) and applies rules about cost, caching, models and safety. The code is never run and no AI is called.
+- Code never leaves the person's computer. The browser and the command line send only model names, to the new public `GET /v1/models/find` (at most 50 names, public facts back). A browser test checks that the code is not in any request.
+- The plan is the chosen option with its saved ChronoTwin limits, or `omniop-decision.json` from the build package. Prices and retirement dates come only from the catalogue, with source and date.
+- Findings have three levels: fix, check, good to know. What reading cannot settle, such as a sign-in check that may be elsewhere, is never "fix". Keys are cut short everywhere, including in the brief for coding tools.
+- A change is offered only when the exact characters are certain (planned model, planned limits). It is dropped if the file would no longer parse. Everything else goes into a brief for a coding tool.
+- The same check is one file, `/api/v1/omniop-check.mjs`, built with the API and served by Omniop itself, for terminals, coding tools and GitHub (notes on the lines of a pull request). Nothing is published to npm or a marketplace: that needs the founders' approval.
+- `sdks.ts` names providers' libraries to recognise them in other people's code. It contacts none of them, so provider adapters stay in `packages/providers`.
+- `/check` works without an account, linked in the header, menu and footer.
+**Consequences:** A new library, or a new way to call one, needs a line in `sdks.ts`. The limits of reading code are listed in KI-122.

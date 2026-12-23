@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { BlueprintSection } from '../blueprint/options';
+import { CheckSection } from '../check/section';
 import { UnitEconomics } from '../economics/simulator';
 import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
@@ -147,6 +148,20 @@ export function ProjectPage({ id }: { id: string }) {
             title: en.handoff.title,
             lede: en.handoff.lede,
             body: <BuildHandoff projectId={view.project.id} view={blueprint} choice={choice} />,
+          },
+          {
+            id: 'project-check',
+            label: n.check,
+            title: en.check.title,
+            lede: en.check.planLede,
+            body: (
+              <CheckSection
+                projectId={view.project.id}
+                title={view.project.title}
+                view={blueprint}
+                choice={choice}
+              />
+            ),
           },
         ]
       : []),
