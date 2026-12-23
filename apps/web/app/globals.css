@@ -173,9 +173,16 @@
     transform: translateY(-1px);
   }
 
-  /* The message box sits on the page colour, so long replies fade out under it. */
-  .chat-dock {
-    background: linear-gradient(to bottom, transparent, var(--o-bg) 1.5rem);
+  /* Long replies blur and fade out under the message box, and the glow still shows through. */
+  .chat-dock::before {
+    content: "";
+    position: absolute;
+    inset: 0 -0.5rem;
+    z-index: -1;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--o-bg) 30%, transparent);
+    backdrop-filter: blur(24px);
+    mask-image: linear-gradient(to bottom, transparent, black 1.75rem);
   }
 
   /* Older messages show their actions on hover or keyboard focus, where hovering exists. */

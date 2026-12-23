@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Fragment_Mono, Host_Grotesk } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { Glow } from '../components/glow';
 import { ServiceNotice } from '../components/service-notice';
 import { SiteHeader } from '../components/site-header';
 import { ViewerProvider } from '../components/viewer-provider';
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + ENTRANCE_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <Glow />
         <a className="skip-link" href="#main">
           {en.a11y.skipToContent}
         </a>

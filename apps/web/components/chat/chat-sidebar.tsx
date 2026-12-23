@@ -71,7 +71,7 @@ function NavLink({ href, label, children }: { href: string; label: string; child
         href={href}
         className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-muted text-sm transition-colors duration-150 hover:bg-raised hover:text-fg"
       >
-        <span className="text-faint">{children}</span>
+        <span className="text-muted">{children}</span>
         {label}
       </a>
     </li>
@@ -98,7 +98,7 @@ export function ChatSidebar({
     <div className="flex h-full min-h-0 flex-col gap-5">
       <ConversationList activeId={activeId} refreshKey={refreshKey} />
       <nav aria-label={t.explore} className="border-line border-t pt-4">
-        <h2 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-faint uppercase tracking-[var(--o-tracking-label)]">
+        <h2 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-muted uppercase tracking-[var(--o-tracking-label)]">
           {t.explore}
         </h2>
         <ul className="space-y-0.5">
@@ -114,7 +114,7 @@ export function ChatSidebar({
         </ul>
       </nav>
       <nav aria-label={t.you} className="border-line border-t pt-4">
-        <h2 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-faint uppercase tracking-[var(--o-tracking-label)]">
+        <h2 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-muted uppercase tracking-[var(--o-tracking-label)]">
           {t.you}
         </h2>
         <ul className="space-y-0.5">
@@ -131,7 +131,7 @@ export function ChatSidebar({
           ) : null}
         </ul>
       </nav>
-      <p className="mt-auto px-3 pb-2 text-faint text-xs leading-relaxed">
+      <p className="mt-auto px-3 pb-2 text-muted text-xs leading-relaxed">
         {tier === 'free' ? t.dataFree : t.dataPaid}{' '}
         <a href="/privacy" className="underline underline-offset-4 hover:text-fg">
           {t.dataLink}

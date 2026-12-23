@@ -90,7 +90,7 @@ export function ConversationList(props: { activeId: string | null; refreshKey: n
         <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-2">
           {groups.map((group) => (
             <section key={group.key} aria-label={t.groups[group.key]}>
-              <h3 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-faint uppercase tracking-[var(--o-tracking-label)]">
+              <h3 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-muted uppercase tracking-[var(--o-tracking-label)]">
                 {t.groups[group.key]}
               </h3>
               <ul className="space-y-0.5">

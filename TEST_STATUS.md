@@ -2,6 +2,16 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## A living glow behind every page (2026-12-24, branch `feat/glow-everywhere`, ADR-075, KI-123)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 729 passed, 4 skipped. New: text stays readable where the glow is brightest, dark and light |
+| Integration | `pnpm test:integration` | 229/229 |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 83/83, including the accessibility checks. New: the glow is on every page and nothing solid covers it; home keeps its satin |
+| Measured | `/models` in a separate Chrome window, 1280×860 at 2x, before the pointer light and ring were made stronger | No patch: neighbouring 16 px blocks differ by at most 1 of 255. 61 frames a second. The light follows the pointer and reacts to a press; with reduced motion nothing moves. No page errors |
+| By eye | Chat, project and Models pages; light theme; phone width | Clear. The sidebar and the compare strip still looked like dark blocks, so both were changed |
+| Not run | The founder's own screen; Safari and Firefox | The dark rectangle never showed in our captures, so only that screen can confirm it is gone |
+
 ## ProofLab: AI-suggested marks, earlier tests, costs in your currency (2026-12-24, branch `feat/prooflab-complete`, ADR-074, KI-52)
 | Check | How | Result |
 |---|---|---|

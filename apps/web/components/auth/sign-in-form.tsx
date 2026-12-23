@@ -158,7 +158,7 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
 
       {methods && (methods.google || methods.github) ? (
         <div className="space-y-3">
-          {emailEnabled ? <p className="text-center text-faint text-sm">{t.or}</p> : null}
+          {emailEnabled ? <p className="text-center text-muted text-sm">{t.or}</p> : null}
           {(['google', 'github'] as const)
             .filter((provider) => methods[provider])
             .map((provider) => (

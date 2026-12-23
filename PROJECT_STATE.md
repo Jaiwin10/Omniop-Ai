@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-24_
 
 ## Where we are
 - Discovery complete; product direction, architecture and private-beta strategy **approved by the founder on 2026-12-02**.

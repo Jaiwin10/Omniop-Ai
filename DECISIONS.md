@@ -401,3 +401,11 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - **Currency:** monthly forecasts follow the plan's currency (ADR-070), rounded like other forecasts. What a run measured stays in dollars.
 **Alternatives:** judging automatically during the run (marks nobody checked would decide the verdict); Omniop's own AI as judge (examples would go to a model the person did not choose).
 **Consequences:** With few marks, agreement is a rough sign, not a measured accuracy. No database migration.
+
+## ADR-075 · One living mint glow behind every page (2026-12-24, requested by the founder; replaces the chat-only glow of ADR-061)
+**Context:** Only the home page (satin) and the chat (a CSS gradient) had any light; every other page was plain near-black. The founder also saw a darker block over part of the chat's background (KI-123) and asked for the green glow everywhere, as interactive as possible.
+**Decision:** Every page except home has one full-screen WebGL picture behind it (`components/glow.tsx`) that paints the page colour and the light together: three pools that drift slowly, light that follows the pointer, a ring where you press, a shift on scroll. The body is transparent, and sticky bars and the chat's sidebar let the light through. The home page keeps its satin; both share `lib/shader.ts`.
+- **Limits:** the glow may never pass 15% accent in dark or 8% in light, so muted text keeps 4.5:1 contrast where it is brightest (tested). About 30 drawn frames a second at one dot per CSS pixel; paused in background tabs; still with reduced motion.
+- **Fallback:** without a graphics chip, a still CSS glow of the same shape.
+**Alternatives:** the satin on every page (too busy behind tables and forms); CSS gradients on every page (cannot react smoothly, and layered translucent surfaces are where the dark block showed).
+**Consequences:** New full-width surfaces should not use a solid page-colour background, or they will look like dark patches.

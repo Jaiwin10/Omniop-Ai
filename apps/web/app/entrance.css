@@ -314,10 +314,45 @@
   }
 }
 
-/* The page-wide satin sits behind the content but above the page colour: on the home page the
-   colour is painted by <html> alone, so the body does not cover the satin. */
-body:has([data-satin-page]) {
+/* Every page has a full-screen picture behind it: the satin on the home page, the mint glow
+   elsewhere. The page colour is painted by <html> alone, so the body does not cover it. */
+body {
   background: transparent;
+}
+
+/* The glow where it cannot be drawn live (no graphics chip): the same light, standing still. */
+.glow {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      70% 60% at 52% 0%,
+      color-mix(in srgb, var(--o-accent) 11%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      55% 55% at 100% 62%,
+      color-mix(in srgb, var(--o-accent) 9%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      55% 55% at 0% 88%,
+      color-mix(in srgb, var(--o-accent) 8%, transparent),
+      transparent 75%
+    );
+}
+[data-theme="light"] .glow {
+  opacity: 0.55;
+}
+[data-theme="light"] .glow:has(canvas[data-painted]) {
+  opacity: 1;
+}
+@media print {
+  .glow {
+    display: none;
+  }
 }
 
 /* The hint matches what the page does: with reduced motion the silk is still (KI-104). */
@@ -333,35 +368,9 @@ body:has([data-satin-page]) {
   }
 }
 
-/* --- Chat workspace (ADR-061): ambient glow, neon message box, glowing welcome mark ---------- */
-.chat-main {
-  isolation: isolate;
-}
-.chat-main::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      60% 45% at 50% 0%,
-      color-mix(in srgb, var(--o-accent) 9%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      40% 35% at 100% 60%,
-      color-mix(in srgb, var(--o-accent) 5%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      35% 30% at 0% 85%,
-      color-mix(in srgb, var(--o-accent) 4%, transparent),
-      transparent 70%
-    );
-}
+/* --- Chat workspace (ADR-061): neon message box, glowing welcome mark ---------- */
 .chat-sidebar {
-  background: color-mix(in srgb, var(--o-surface) 55%, transparent);
+  background: color-mix(in srgb, var(--o-surface) 35%, transparent);
 }
 
 /* The message box glows mint like a soft neon tube; brighter while you type. */

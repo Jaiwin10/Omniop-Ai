@@ -225,7 +225,7 @@ export function Explorer() {
           </div>
         ) : null}
         <PlanPrompt />
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-line border-t bg-canvas py-3">
+        <div className="sticky bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
           <p role="status" className="text-muted text-sm">
             {notice || (selected.length < 2 ? t.compareHint : '')}
           </p>

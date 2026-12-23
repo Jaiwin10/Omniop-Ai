@@ -51,7 +51,7 @@ export function PlanNav({ sections }: { sections: PlanSection[] }) {
   return (
     <nav
       aria-label={en.planNav.label}
-      className="-mx-5 sticky top-0 z-20 border-line border-b bg-canvas lg:top-8 lg:mx-0 lg:self-start lg:border-0"
+      className="-mx-5 sticky top-0 z-20 border-line border-b bg-canvas/30 backdrop-blur-2xl lg:top-8 lg:bg-transparent lg:backdrop-blur-none lg:mx-0 lg:self-start lg:border-0"
     >
       <ul
         ref={list}
