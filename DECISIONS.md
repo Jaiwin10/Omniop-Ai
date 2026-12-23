@@ -328,3 +328,13 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - Every page shows one notice while the service does not answer: what is paused, and that it checks again by itself. A signed-in person whose session cannot be checked sees "This page did not load" with a retry, never the sign-in page.
 - The deploy script asks the live site before saying it is live.
 **Consequences:** A deploy made while the database is away now succeeds with the API missing, where it used to be refused; the script reports that and fails. On Cloud Run the CPU is off between requests, so recovery happens on the next visit rather than the moment the database returns.
+
+## ADR-069 · The plan page starts with the answer (2026-12-23)
+**Context:** A finished plan was one page about 6,800 px tall (9,000 on a phone) that opened with the requirements. What it costs, the question people come with, was more than halfway down, there was no way to move around, and four sections each asked separately which option they were about (KI-117).
+**Decision:**
+- Once the requirements are confirmed, the page opens with "Your plan at a glance": the estimated monthly cost of the chosen option, for how many people, the range, the models, what the figure leaves out (parts with no priced option, old prices, unanswered questions), and the two next steps. It only restates figures the plan builder already calculated; it adds none. The requirements follow the plan. While they are a draft, they still come first.
+- One choice of option is shared by the summary, the options, the costs, the watch and the handoff. A choice from an earlier design falls back to the first current option.
+- A menu of the page's sections stays in view: beside the page on wide screens, along the top on narrow ones.
+- "Confirm requirements" stays in view while the project is a draft; confirming and designing take the person, and keyboard focus, to the result.
+**Consequences:** The page is as long as before; only its order and navigation changed. A new section is one entry in the page's list, which also adds it to the menu.
+

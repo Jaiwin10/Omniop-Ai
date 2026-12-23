@@ -11,6 +11,7 @@ import { economicsFor } from '@omniop/economics';
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
+import { type OptionChoice, useOption } from '../../lib/use-option';
 import { EconomicsTable } from './table';
 
 type Field = keyof EconomicsInputs;
@@ -40,12 +41,20 @@ function parse(draft: Record<Field, string>): EconomicsInputs | null {
 }
 
 /** Costs, revenue and margin of a chosen option, recalculated in the browser as figures change. */
-export function UnitEconomics({ projectId, view }: { projectId: string; view: BlueprintView }) {
+export function UnitEconomics({
+  projectId,
+  view,
+  choice,
+}: {
+  projectId: string;
+  view: BlueprintView;
+  choice?: OptionChoice;
+}) {
   const t = en.economics;
   const [loaded, setLoaded] = useState<EconomicsView | null>(null);
   const [draft, setDraft] = useState<Record<Field, string> | null>(null);
   const [valid, setValid] = useState<EconomicsInputs | null>(null);
-  const [optionId, setOptionId] = useState(view.options[0]?.id ?? '');
+  const { option, choose } = useOption(view, choice);
   const [scenario, setScenario] = useState<Scenario>(BASE_SCENARIO);
   const [status, setStatus] = useState('');
 
@@ -63,7 +72,6 @@ export function UnitEconomics({ projectId, view }: { projectId: string; view: Bl
     });
   }, [projectId]);
 
-  const option = view.options.find((o) => o.id === optionId) ?? view.options[0];
   const parsed = draft ? parse(draft) : null;
   const figures = parsed ?? valid;
   const result = useMemo(
@@ -111,7 +119,7 @@ export function UnitEconomics({ projectId, view }: { projectId: string; view: Bl
         <select
           id="economics-option"
           value={option.id}
-          onChange={(event) => setOptionId(event.target.value)}
+          onChange={(event) => choose(event.target.value)}
           className={input}
         >
           {view.options.map((o) => (

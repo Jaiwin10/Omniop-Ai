@@ -2,6 +2,13 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## The plan page starts with the answer (2026-12-23, branch `feat/plan-at-a-glance`, ADR-069, KI-117)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 591 passed, 4 skipped; typecheck clean. New (4): the summary's figures and what they leave out; requirements first in a draft; the answer first in a plan, with one choice moving every section; focus goes to the answer after the first design |
+| Browser tests | `pnpm build && playwright test` (omniop_test, raised daily AI limits) | 76/76. The project test now also checks the summary has focus after designing, the section menu, and accessibility of both |
+| By eye | Local app with the real catalogue, 1280 and 390 px, dark | Reads well; no sideways scrolling |
+| Not run | Live site | It is down (see the pull request for ADR-068) |
 ## The site stays up without its database (2026-12-23, branch `fix/stay-online`, ADR-068, KI-115, KI-116)
 | Check | How | Result |
 |---|---|---|
