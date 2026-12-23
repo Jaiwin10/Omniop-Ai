@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createDatabase } from './client';
 import { checkDatabase, checkVectorExtension } from './health';
 import { defaultMigrationsFolder, runMigrations } from './migrate';
+import { databaseProblem } from './probe';
 import { resetTestDatabase } from './testing';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -16,6 +17,10 @@ describe.skipIf(!databaseUrl)(
 
     afterAll(async () => {
       await database.close();
+    });
+
+    it('finds no problem with a database that answers', async () => {
+      expect(await databaseProblem(url)).toBeNull();
     });
 
     it('migrations are idempotent', async () => {
