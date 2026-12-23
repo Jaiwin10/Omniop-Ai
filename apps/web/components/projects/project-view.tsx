@@ -8,6 +8,7 @@ import { BlueprintSection } from '../blueprint/options';
 import { UnitEconomics } from '../economics/simulator';
 import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
+import { MoneyProvider } from '../money-provider';
 import { ProofLab } from '../prooflab/section';
 import { StackWatch } from '../watch/watch';
 import { BriefView } from './brief-view';
@@ -179,8 +180,9 @@ export function ProjectPage({ id }: { id: string }) {
   // Until they are confirmed, the requirements are the work; afterwards the plan comes first.
   const page = confirmed ? [...sections, ...requirements] : [...requirements, ...sections];
 
+  const budget = view.brief.budget?.value.currency;
   return (
-    <div>
+    <MoneyProvider budget={budget}>
       <header className="mb-6 max-w-3xl lg:ml-56">
         <a
           href="/projects"
@@ -247,7 +249,7 @@ export function ProjectPage({ id }: { id: string }) {
           )}
         </div>
       </div>
-    </div>
+    </MoneyProvider>
   );
 }
 

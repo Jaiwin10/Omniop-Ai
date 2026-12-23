@@ -2,8 +2,8 @@
 
 import type { BlueprintView, Component } from '@omniop/contracts';
 import { en } from '../../lib/i18n/en';
-import { formatUsd } from '../../lib/money';
 import { type OptionChoice, useOption } from '../../lib/use-option';
+import { CurrencyPicker, rateNote, useMoney } from '../money-provider';
 
 const count = new Intl.NumberFormat('en');
 type Option = BlueprintView['options'][number];
@@ -28,6 +28,7 @@ export function PlanSummary({
   choice?: OptionChoice;
 }) {
   const t = en.planSummary;
+  const { show, currency, rates } = useMoney();
   const { option, choose } = useOption(view, choice);
   if (!option) return null;
 
@@ -36,6 +37,7 @@ export function PlanSummary({
   const needAi = components.filter((c) => c.verdict !== 'no_ai').length;
   const gaps = option.choices.filter((c) => c.kind === 'gap').map((c) => c.componentName);
   const models = modelsOf(option);
+  const note = rateNote(currency, rates);
   const checks = [
     ...(view.briefChanged ? [en.blueprint.briefChanged] : []),
     ...(gaps.length > 0 ? [t.gaps(gaps)] : []),
@@ -48,15 +50,19 @@ export function PlanSummary({
         <p className="text-muted text-sm">{t.costLabel}</p>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
           <span className="font-medium text-4xl leading-tight tracking-[-0.03em] sm:text-5xl">
-            {formatUsd(option.monthlyUsd)}
+            {show(option.monthlyUsd)}
           </span>
           <span className="text-muted">
             {users > 0 ? t.forPeople(count.format(users), people?.origin === 'assumed') : t.aMonth}
           </span>
         </p>
         <p className="mt-2 text-muted text-sm">
-          {t.range(formatUsd(option.rangeUsd.low), formatUsd(option.rangeUsd.high))}
+          {t.range(show(option.rangeUsd.low), show(option.rangeUsd.high))}
         </p>
+        {note ? <p className="mt-1 text-muted text-sm">{note}</p> : null}
+        <div className="mt-3">
+          <CurrencyPicker id="plan-currency" />
+        </div>
       </div>
 
       {view.options.length > 1 ? (
@@ -78,7 +84,7 @@ export function PlanSummary({
                 />
                 <span className="min-w-0">
                   <span className="block font-medium text-sm">{o.title}</span>
-                  <span className="block text-sm">{t.perMonth(formatUsd(o.monthlyUsd))}</span>
+                  <span className="block text-sm">{t.perMonth(show(o.monthlyUsd))}</span>
                   <span className="block text-muted text-sm">{modelsOf(o).join(', ')}</span>
                 </span>
               </label>
@@ -102,7 +108,7 @@ export function PlanSummary({
             {option.budgetFit
               ? en.blueprint.budgetFit[option.budgetFit]
               : users > 0
-                ? t.perMonth(formatUsd(String(Number(option.monthlyUsd) / users)))
+                ? t.perMonth(show(String(Number(option.monthlyUsd) / users)))
                 : '—'}
           </dd>
         </div>

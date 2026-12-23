@@ -8,6 +8,7 @@ import { latestGeneration } from '../blueprint/store';
 import { getEconomics } from '../economics/store';
 import type { getProject } from '../projects/store';
 import { viewRun } from '../prooflab/runner';
+import { currentRates } from '../rates/routes';
 
 type Project = NonNullable<Awaited<ReturnType<typeof getProject>>>;
 
@@ -119,6 +120,7 @@ export async function assembleSnapshot(
           inputs: figures,
           usesPerPerson: project.brief.requestsPerUserPerMonth?.value ?? ASSUMED_USES,
           saved: true,
+          rates: (figures.currency ?? 'USD') === 'USD' ? null : await currentRates(db),
         }
       : null,
     proof: run ? { finishedAt: run.finishedAt, cases: run.cases, summary: run.summary } : null,

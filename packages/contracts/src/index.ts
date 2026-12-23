@@ -45,6 +45,8 @@ export {
   DEFAULT_ECONOMICS,
   EconomicsInputs,
   EconomicsView,
+  ExchangeRates,
+  ExchangeRatesView,
   Scenario,
 } from './economics';
 export { EmailSchema, normalizeEmail } from './email';

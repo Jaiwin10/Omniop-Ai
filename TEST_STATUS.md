@@ -2,6 +2,15 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Costs in the person's currency (2026-12-23, branch `feat/your-currency`, ADR-070, KI-51)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 601 passed, 4 skipped; typecheck clean. New (10): AI cost converted exactly while typed figures are not (USD 3.20 × 92.5 = INR 296); no table without a rate; six-decimal rates through the euro; dollars whenever a rate is missing; the region guess; the build package in rupees |
+| Integration | `pnpm test:integration` | 222/222, including the public rates endpoint (nothing before the first fetch, then the newest day) and figures saved in INR, refused in JPY |
+| Browser tests | `pnpm build && playwright test` | 76/76 |
+| By eye | Local app, real catalogue, the ECB rates of 22 Dec 2026, an en-IN browser at 1280 and 390 px | USD 7.84 shows as INR 727.51 with the rate beside it; break-even checked by hand |
+| Not run | Live site | It is down (see ADR-068's pull request) |
+
 ## The plan page starts with the answer (2026-12-23, branch `feat/plan-at-a-glance`, ADR-069, KI-117)
 | Check | How | Result |
 |---|---|---|

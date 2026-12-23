@@ -338,3 +338,12 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - "Confirm requirements" stays in view while the project is a draft; confirming and designing take the person, and keyboard focus, to the result.
 **Consequences:** The page is as long as before; only its order and navigation changed. A new section is one entry in the page's list, which also adds it to the menu.
 
+## ADR-070 · Plans are shown and priced in the person's currency (2026-12-23)
+**Context:** Prices and unit economics were in US dollars only (KI-51), while the home page promised "in rupees or your currency". Omniop already kept official, dated European Central Bank rates for USD, INR, EUR and GBP to compare budgets (KI-92).
+**Decision:**
+- A plan's costs can be shown in any of those four currencies. The first choice is the one picked on this browser, then the budget's currency, then the browser's region; otherwise dollars. The rate, its source and its date are always beside a converted figure, with the reminder that AI providers bill in dollars. Without a stored rate, everything stays in dollars.
+- The person's own business figures (price, fees, hosting) are never converted. They are saved with the currency they were typed in (`currency` in the existing JSON; older figures without one are dollars), and the AI cost is converted into that currency instead, in the same exact arithmetic. Without a rate the table is not shown.
+- `GET /v1/exchange-rates` serves the newest stored rates without an account: they are public facts.
+- The build package states the figures in their own currency and records the rate it used.
+**Consequences:** A converted cost moves a little each day with the rate; the dollar price underneath does not. Model prices per million tokens, ProofLab's measured spend and the admin pages stay in dollars, because that is what is billed. No database migration.
+

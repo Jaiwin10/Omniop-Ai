@@ -1,10 +1,12 @@
 import type { HandoffSnapshot } from '@omniop/contracts';
 
 /** "USD 1,234.56" from a nine-decimal amount; tiny amounts keep two significant digits. */
-export function usd(amount: string): string {
+export const usd = (amount: string): string => money(amount, 'USD');
+
+export function money(amount: string, currency: string): string {
   const value = Number(amount);
-  if (value > 0 && value < 0.01) return `USD ${Number(value.toPrecision(2))}`;
-  return `USD ${value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (value > 0 && value < 0.01) return `${currency} ${Number(value.toPrecision(2))}`;
+  return `${currency} ${value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export const day = (iso: string) => iso.slice(0, 10);

@@ -4,8 +4,8 @@ import { type BlueprintView, WatchView } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
-import { formatUsd } from '../../lib/money';
 import { type OptionChoice, useOption } from '../../lib/use-option';
+import { useMoney } from '../money-provider';
 
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 const button = 'inline-flex min-h-11 items-center rounded-full px-5 text-sm';
@@ -21,6 +21,7 @@ export function StackWatch({
   choice?: OptionChoice;
 }) {
   const t = en.watch;
+  const { show } = useMoney();
   const path = `/v1/projects/${projectId}/watch`;
   const [watch, setWatch] = useState<WatchView | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -97,8 +98,8 @@ export function StackWatch({
       </p>
       <p className="text-sm">
         {afterUsd === null
-          ? t.costUnknown(formatUsd(beforeUsd))
-          : t.cost(formatUsd(beforeUsd), formatUsd(afterUsd))}
+          ? t.costUnknown(show(beforeUsd))
+          : t.cost(show(beforeUsd), show(afterUsd))}
       </p>
       {open.length === 0 ? (
         <p className="font-medium">{t.noChanges}</p>
@@ -116,7 +117,7 @@ export function StackWatch({
                     ? t.todaySame
                     : t.todayPick(
                         a.todayPick.displayName,
-                        a.todayPick.monthlyUsd ? formatUsd(a.todayPick.monthlyUsd) : '—',
+                        a.todayPick.monthlyUsd ? show(a.todayPick.monthlyUsd) : '—',
                       )}
               </p>
               <p className="text-muted">
