@@ -98,6 +98,7 @@ Settings are kept. Only the code changes.
 - Settings live as the Cloud Run service's environment variables, which only people on the Google Cloud project can see. `KEY_ENCRYPTION_KEY` is generated once. Copy it from **Cloud Run → omniop → Edit & deploy new revision → Variables & Secrets** into a password manager, then click **Cancel**. Losing it means people must re-add their own ProofLab keys.
 
 ## If something goes wrong
+- **The site is down, or signing in and planning stopped working:** in Cloud Shell run `cd ~/Omniop-Ai && bash deploy/cloud-run.sh check`. It says what is wrong and what to do. GitHub also emails when its `uptime` check, four times a day, finds the site down.
 - **The build failed:** scroll up in Cloud Shell to the first red error, take a screenshot and send it.
 - **"Sign-in isn't available":** the GitHub keys aren't set yet (step 6).
 - **GitHub says "redirect_uri is not associated":** the callback URL must match your address exactly.

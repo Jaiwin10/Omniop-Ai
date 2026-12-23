@@ -6,6 +6,7 @@
 #   bash deploy/cloud-run.sh            first time: asks for the settings, builds and goes live
 #                                       afterwards: builds the latest code and goes live
 #   bash deploy/cloud-run.sh settings   change settings (sign-in apps, keys); blank keeps the old one
+#   bash deploy/cloud-run.sh check      is the live site working? If not, says what to do next
 #
 # Secrets are typed in (hidden), never put in this file, the repository or the chat.
 set -euo pipefail
@@ -31,6 +32,61 @@ NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
 URL="https://${SERVICE}-${NUMBER}.${REGION}.run.app"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/${REPOSITORY}/omniop:$(date +%Y%m%d-%H%M%S)"
 exists() { gcloud run services describe "$SERVICE" --region "$REGION" --format='value(metadata.name)' >/dev/null 2>&1; }
+
+# Asks the live site itself, so "live" is never printed for a site that is down (KI-115). The first
+# visit starts a sleeping copy, which can take about a minute, so it waits before giving up.
+answers() { curl -s -o /dev/null -m 60 -w '%{http_code}' "$URL$1" || true; }
+check_site() {
+  local home api ready
+  for _ in 1 2 3 4 5 6; do
+    home="$(answers /)"
+    [ "$home" = 200 ] && break
+    sleep 10
+  done
+  if [ "$home" != 200 ]; then
+    say "The site is DOWN: $URL answered $home."
+    echo "What Google Cloud says about it:"
+    gcloud run services describe "$SERVICE" --region "$REGION" \
+      --format='value(status.conditions[].message)' 2>/dev/null || true
+    recent_problems
+    echo "If the lines above do not explain it, check that billing is on for this project:"
+    echo "https://console.cloud.google.com/billing/linkedaccount?project=${PROJECT}"
+    return 1
+  fi
+  for _ in 1 2 3 4 5 6; do
+    ready="$(answers /api/v1/health/ready)"
+    [ "$ready" = 200 ] && break
+    sleep 10
+  done
+  if [ "$ready" != 200 ]; then
+    api="$(answers /api/v1/health)"
+    say "The website is up, but signing in, planning and chat are NOT working."
+    if [ "$api" = 200 ]; then
+      echo "The database stopped answering. Check the project at https://console.neon.tech"
+    else
+      echo "Most likely the database cannot be reached: look for that line below, then check the"
+      echo "project at https://console.neon.tech (paused, out of its free compute hours, or a new password)."
+      echo "A new connection string goes in with: bash deploy/cloud-run.sh settings"
+    fi
+    recent_problems
+    return 1
+  fi
+  say "Omniop is live and its database answers: $URL"
+}
+recent_problems() {
+  echo
+  echo "Recent messages from Omniop (newest first):"
+  gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=${SERVICE} AND textPayload!=\"\"" \
+    --freshness 1d --limit 200 --format='value(textPayload)' 2>/dev/null |
+    grep -iE 'database|migration|stopped|invalid|required|must |memory|error' | awk '!seen[$0]++' | head -12 || true
+  echo
+}
+
+if [ "$MODE" = "check" ]; then
+  exists || { echo "Omniop is not deployed in this project: $PROJECT ($REGION)." >&2; exit 1; }
+  check_site
+  exit
+fi
 
 # Writes KEY: 'value' lines to a private temporary file, so secrets never appear on a command line.
 ENV_FILE="$(mktemp)"
@@ -78,8 +134,9 @@ for name, value in settings.items():
     print("%s: '%s'" % (name, value.replace("'", "''")))
 PY
   gcloud run services update "$SERVICE" --region "$REGION" --env-vars-file "$MERGED" --quiet
-  say "Settings saved. Omniop restarts with them in about a minute: $URL"
-  exit 0
+  say "Settings saved. Checking the site with them…"
+  check_site
+  exit
 fi
 
 say "1/5 Turning on the Google Cloud services Omniop uses (free tiers)"
@@ -169,5 +226,6 @@ else
   echo "Already set up."
 fi
 
-say "Omniop is live: $URL"
+say "Checking the live site…"
+check_site
 echo "Open it, sign in, then open Admin > System to check the database and the model catalogue."
