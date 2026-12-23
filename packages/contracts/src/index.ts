@@ -130,6 +130,7 @@ export {
   ResolveDisputeRequest,
   ResolvedField,
 } from './registry';
+export { TYPICAL_TOKENS } from './tokens';
 export {
   Change,
   ChangeKind,

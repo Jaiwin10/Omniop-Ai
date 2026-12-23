@@ -18,14 +18,14 @@ const splitId = (id: string) => {
   return { provider: provider ?? '', model: rest.join('/') };
 };
 
-/** The model explorer: facts from the registry only, each with its status, sources and dates. */
+/**
+ * The model explorer: facts from the registry only, each with its status, sources and dates.
+ * Public (ADR-071): nothing here is about a person. The per-address rate limit applies.
+ */
 export function registerExplorerRoutes(app: App, deps: { db: Database; now: () => Date }): void {
-  const { requireViewer } = app.guards;
-
   app.get(
     '/v1/models',
     {
-      preHandler: requireViewer,
       schema: { querystring: ExploreQuery, response: { 200: ModelList } },
     },
     async (request) => exploreModels(deps.db, request.query, deps.now()),
@@ -34,7 +34,6 @@ export function registerExplorerRoutes(app: App, deps: { db: Database; now: () =
   app.get(
     '/v1/models/compare',
     {
-      preHandler: requireViewer,
       schema: {
         querystring: CompareQuery,
         response: { 200: ModelComparison, 400: ApiErrorBody, 404: ApiErrorBody },
@@ -63,7 +62,6 @@ export function registerExplorerRoutes(app: App, deps: { db: Database; now: () =
   app.get(
     '/v1/models/:provider/*',
     {
-      preHandler: requireViewer,
       schema: {
         params: z.object({ provider: z.string().max(100), '*': z.string().min(1).max(300) }),
         response: { 200: ModelDetail, 404: ApiErrorBody },

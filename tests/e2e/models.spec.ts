@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { signInAsAdmin } from './helpers';
 
 // The registry is seeded from the committed fixtures (real excerpts) by the global setup.
 
 test('a person explores, filters and picks models to compare', async ({ page }) => {
-  await signInAsAdmin(page, '100.72.0');
+  // No account: the catalogue is public.
   await page.goto('/models');
   await expect(page.getByRole('heading', { level: 1, name: 'Models' })).toBeVisible();
   await expect(page.getByText(/of \d+ models/)).toBeVisible();
@@ -27,10 +26,8 @@ test('a person explores, filters and picks models to compare', async ({ page }) 
   await expect(page.getByText(/models? hidden: input price disputed or not listed/)).toBeVisible();
   await expect(page.getByText(/^1 models/)).toHaveCount(0);
 
-  // The values carry their sources and dates.
-  await page.getByText('Sources').first().click();
-  await expect(page.getByText('models.dev').first()).toBeVisible();
-  await expect(page.getByText(/Confirmed \d+ \w+ \d{4}/).first()).toBeVisible();
+  // Every row carries its sources and the date they were confirmed.
+  await expect(page.getByText(/models\.dev.* · confirmed \d+ \w+ \d{4}/).first()).toBeVisible();
 
   // Back to an empty filter and pick two models to compare.
   await page.getByLabel('Highest input price (USD per million tokens)').fill('');
@@ -45,11 +42,19 @@ test('a person explores, filters and picks models to compare', async ({ page }) 
 test('a model page shows every fact with its sources, and two models compare side by side', async ({
   page,
 }) => {
-  await signInAsAdmin(page, '100.72.1');
   await page.goto('/models/google/gemini-2.5-pro');
   await expect(page.getByRole('heading', { level: 1, name: 'Gemini 2.5 Pro' })).toBeVisible();
   await expect(page.getByText(/Sources disagree on: .*Input price/)).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Capabilities' })).toBeVisible();
+  // Sources disagree on its price, so the cost is the range between them.
+  const calculator = page.getByRole('region', { name: 'What would this cost you?' });
+  await expect(calculator.getByText(/Sources disagree on this model's price/)).toBeVisible();
+
+  await page.goto('/models/google/gemini-2.5-flash');
+  await expect(calculator.getByText('a month, estimated')).toBeVisible();
+  const before = await calculator.getByText(/^USD [\d,.]+$/).innerText();
+  await calculator.getByLabel('People a month').fill('100000');
+  await expect(calculator.getByText(/^USD [\d,.]+$/)).not.toHaveText(before);
 
   await page.goto('/models/compare?m=google%2Fgemini-2.5-flash&m=google%2Fgemini-2.5-pro');
   await expect(page.getByRole('heading', { level: 1, name: 'Compare models' })).toBeVisible();
