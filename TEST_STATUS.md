@@ -2,6 +2,18 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ArchCompiler: real code held against the plan (2026-12-23, branch `feat/archcompiler`, ADR-073, KI-122)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 695 passed, 4 skipped; typecheck clean. New: the rules on Python, JavaScript and TypeScript, certain changes, hidden keys, the command line, GitHub notes, the download and the page |
+| Integration | `pnpm test:integration` | 225/225, including the open model look-up: names as code writes them, unknown names, at most 50 |
+| Browser tests | `pnpm build && playwright test` (Chromium) | 81/81. First full run: 4 failed and were fixed: a table that could not be scrolled with the keyboard, a menu 5 px too wide on tablets, and limits saved a moment earlier that were not used (two of the four were the same table) |
+| The code stays here | `tests/e2e/check.spec.ts` | Every request the page makes is searched for the pasted code: only the model's name is sent |
+| The download | `tests/e2e/check.spec.ts` | Fetched from Omniop and run in an empty folder: finds, compares with `omniop-decision.json`, changes the file with `--fix`, exit code 1 |
+| Real projects | Three public repositories, 1,139 files | 8 seconds. The findings looked at by hand were right after false alarms were fixed; this is not a measured error rate |
+| By eye | Local app with the real catalogue, plan page at 1280 px and `/check` at 390 px | Clear, no sideways scrolling |
+| Not run | The GitHub workflow in a real pull request; dropping a real folder from a desktop | The notes' format is tested; folders are read by the same code as files |
+
 ## ChronoTwin: a plan's AI bill under stress (2026-12-23, branch `feat/chronotwin`, ADR-072, KI-121)
 | Check | How | Result |
 |---|---|---|
