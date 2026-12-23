@@ -38,7 +38,8 @@ _Last updated: 2026-12-23_
 - **On `main` since 2026-12-23:** #28 the plan page starts with the answer (ADR-069), #29 costs in the person's currency (ADR-070) and #30 the open model catalogue with a cost calculator (ADR-071). ProofLab's #25 and #26 are the co-founder's and still open.
 - **ChronoTwin (branch `feat/chronotwin`, 2026-12-23, ADR-072):** a plan's AI bill played through 10,000 possible months, the limits that keep it in check, growth, busiest minute and outages; on the plan page, on model pages, in the build package and for coding tools. Waiting for review (#31).
 - **ArchCompiler (branch `feat/archcompiler`, on `feat/chronotwin`, 2026-12-23, ADR-073):** checks Python, JavaScript and TypeScript against the plan on the person's own computer: on the plan page, on the open page `/check`, and as one downloadable file for terminals, coding tools and GitHub. Merge after #31. Publishing it to npm or the GitHub marketplace would need the founders' approval.
-- **Next after those:** show ProofLab's "at scale" costs in the chosen currency too (it is in dollars in #26); changes across all watched projects in one place (KI-58); try the opening animation on a real iPhone (KI-119).
+- **ProofLab finished (branch `feat/prooflab-complete`, 2026-12-24, on top of #26, no pull request yet):** AI-suggested marks for open-ended answers, measured against the person's own (ADR-074, KI-52); every earlier test can be reopened; monthly costs in the chosen currency. No database migration. Not tried with a real model as judge.
+- **Next after those:** changes across all watched projects in one place (KI-58); try the opening animation on a real iPhone (KI-119).
 - **Admin work waiting:** prices are done except Gemini 2.5 Pro, left disputed on purpose (KI-71); 6 token limits were settled from official pages; 134 have no official figure and stay disputed (KI-73).
 
 ## Slice status

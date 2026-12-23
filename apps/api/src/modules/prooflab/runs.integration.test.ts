@@ -660,4 +660,106 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
     expect(nothing.json().error.code).toBe('nothing_wrong');
     await h.app.close();
   });
+
+  it('suggests marks for open-ended answers only after the person marked some, and measures agreement', async () => {
+    const asked: string[] = [];
+    let reply: ((n: number) => string) | null = null;
+    const byok = (_providerId: ByokProvider) =>
+      createFakeProvider({
+        script: (request) => {
+          const text = request.turns.at(-1)?.text ?? '';
+          if (request.responseFormat !== 'json') return { deltas: [`Sorry about ${text}`] };
+          asked.push(text);
+          const n = text.match(/^Answer \d+$/gm)?.length ?? 0;
+          return { deltas: [reply ? reply(n) : verdicts(n)] };
+        },
+      });
+    const verdicts = (n: number) =>
+      JSON.stringify({
+        verdicts: Array.from({ length: n }, (_, i) => ({ n: i + 1, pass: true, why: 'Polite.' })),
+      });
+    const { h, cookie, base, start, finished, lines } = await setup(byok, {
+      instructions: 'Reply to the customer.',
+      maxOutputTokens: 64,
+      cases: ['late', 'broken', 'lost'].map((id) => ({
+        id,
+        input: `parcel ${id}`,
+        expected: { kind: 'review' },
+      })),
+    });
+    const run = await finished((await start({ models: both(), spendLimitUsd: '1' })).json().id);
+    const url = `${base}/${run.id}/judge`;
+    const body = { ...picked[0], criteria: 'Says sorry' };
+    const mark = async (i: number, json: object) =>
+      (
+        await h.send('PATCH', `${base}/${run.id}/results/${run.results[i].id}`, json, cookie)
+      ).json();
+
+    await mark(0, { humanPass: true });
+    await mark(1, { humanPass: true });
+    // Accepting a suggestion is not the person's own judgement: it does not count as the third.
+    const accepted = await mark(2, { humanPass: true, suggested: true });
+    expect(accepted.results[2]).toMatchObject({
+      humanPass: true,
+      reason: 'AI suggestion you accepted',
+    });
+    expect((await h.send('POST', url, body, cookie)).json().error.code).toBe('mark_first');
+    expect(asked).toHaveLength(0);
+
+    // Marked again by hand, it is their own; and they disagree with the model on it.
+    const own = await mark(2, { humanPass: false });
+    expect(own.results[2].reason).toBe('Needs your review');
+    const ok = await h.send('POST', url, body, cookie);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ compared: 3, agreed: 2 });
+    expect(ok.json().suggestions.map((s: { resultId: string }) => s.resultId)).toEqual(
+      [3, 4, 5].map((i) => run.results[i].id),
+    );
+    expect(Number(ok.json().costUsd)).toBeGreaterThan(0);
+    // The judge sees neither the person's marks nor which model wrote an answer.
+    for (const m of picked) expect(asked[0]).not.toContain(m.modelKey);
+    expect(asked[0]).not.toMatch(/marked|humanPass/i);
+    expect(asked[0]).toContain('Says sorry');
+    // Suggesting changes nothing by itself.
+    const after = (await h.get(`${base}/${run.id}`, cookie)).json();
+    expect(after.results.filter((r: { humanPass: unknown }) => r.humanPass === null)).toHaveLength(
+      3,
+    );
+    const logged = lines.join('\n');
+    expect(logged).not.toContain('Sorry about');
+    expect(logged).not.toContain(SECRET);
+
+    reply = () => 'They all look fine to me.';
+    const unusable = await h.send('POST', url, body, cookie);
+    expect(unusable.statusCode).toBe(502);
+    expect(unusable.json().error.code).toBe('judge_unusable');
+    for (const i of [3, 4, 5]) await mark(i, { humanPass: true, suggested: true });
+    expect((await h.send('POST', url, body, cookie)).json().error.code).toBe('nothing_to_mark');
+    await h.app.close();
+  });
+
+  it('lists earlier tests with what each model got right, a person’s mark first', async () => {
+    const { h, cookie, base, start, finished } = await setup(
+      scripted(
+        ab(
+          (input) => ({ deltas: [capital(input)] }),
+          () => ({ deltas: ['Paris'] }),
+        ),
+      ),
+    );
+    expect((await h.get(base, cookie)).json()).toEqual({ runs: [] });
+    const first = await finished((await start({ models: both(), spendLimitUsd: '1' })).json().id);
+    const second = await finished(
+      (await start({ models: both(), caseIds: ['italy'], spendLimitUsd: '1' })).json().id,
+    );
+    const wrong = first.results.find((r: { autoPass: boolean }) => r.autoPass === false);
+    await h.send('PATCH', `${base}/${first.id}/results/${wrong.id}`, { humanPass: true }, cookie);
+    const { runs } = (await h.get(base, cookie)).json();
+    expect(runs.map((r: { id: string }) => r.id)).toEqual([second.id, first.id]);
+    expect(runs.map((r: { cases: number }) => r.cases)).toEqual([1, 2]);
+    const passed = (i: number) => runs[i].models.map((m: { passed: number }) => m.passed);
+    expect(passed(0)).toEqual([1, 0]);
+    expect(passed(1)).toEqual([2, 2]);
+    await h.app.close();
+  });
 });

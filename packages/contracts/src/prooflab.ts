@@ -163,3 +163,51 @@ export const AdviceView = ProofAdvice.extend({
   shown: z.number().int().positive(),
 });
 export type AdviceView = z.infer<typeof AdviceView>;
+
+/** Kept as an answer's reason when the person accepted an AI suggestion instead of judging it. */
+export const ACCEPTED_SUGGESTION = 'AI suggestion you accepted';
+/** Open-ended answers a person marks themselves before an AI may suggest marks for the rest. */
+export const JUDGE_MIN_MARKED = 3;
+
+/** Ask a model from a finished run to suggest marks for open-ended answers. */
+export const JudgeBody = z.object({
+  providerId: z.string().min(1).max(100),
+  modelKey: z.string().min(1).max(300),
+  /** What makes an answer good, in the person's words. */
+  criteria: z.string().trim().min(1).max(1000),
+});
+
+export const JudgeView = z.object({
+  displayName: z.string(),
+  costUsd: Usd,
+  /** Answers the person had marked themselves that the model also judged, without being told. */
+  compared: z.number().int().positive(),
+  agreed: z.number().int().nonnegative(),
+  suggestions: z.array(z.object({ resultId: z.uuid(), pass: z.boolean(), why: z.string() })),
+});
+export type JudgeView = z.infer<typeof JudgeView>;
+
+/** Mark one answer; `suggested` when the person accepted an AI's suggestion. */
+export const ReviewBody = z.object({
+  humanPass: z.boolean().nullable(),
+  suggested: z.boolean().default(false),
+});
+
+/** One earlier test, for the list of tests so far. */
+export const ProofRunBrief = z.object({
+  id: z.uuid(),
+  status: RunStatus,
+  spentUsd: z.string(),
+  createdAt: z.iso.datetime(),
+  cases: z.number().int(),
+  models: z.array(
+    z.object({
+      providerId: z.string(),
+      modelKey: z.string(),
+      displayName: z.string(),
+      passed: z.number().int(),
+      needsReview: z.number().int(),
+    }),
+  ),
+});
+export type ProofRunBrief = z.infer<typeof ProofRunBrief>;

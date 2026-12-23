@@ -110,9 +110,13 @@ export {
   Verdict,
 } from './project';
 export {
+  ACCEPTED_SUGGESTION,
   AdviceBody,
   AdviceView,
   Expectation,
+  JUDGE_MIN_MARKED,
+  JudgeBody,
+  JudgeView,
   PreferredModel,
   ProofAdvice,
   ProofCase,
@@ -120,6 +124,8 @@ export {
   ProofModelSummary,
   ProofResult,
   ProofRun,
+  ProofRunBrief,
+  ReviewBody,
   RunStatus,
   StartRun,
   TaskSet,

@@ -1,6 +1,11 @@
 'use client';
 
-import type { Expectation, ProofResult, ProofRun } from '@omniop/contracts';
+import {
+  ACCEPTED_SUGGESTION,
+  type Expectation,
+  type ProofResult,
+  type ProofRun,
+} from '@omniop/contracts';
 import { useState } from 'react';
 import { en } from '../../lib/i18n/en';
 import { type AnswerFilter, casesFor, outcomeOf } from './compare';
@@ -157,7 +162,11 @@ function Answer({
           {t.verdicts[outcome === 'pass' || outcome === 'fail' ? outcome : 'review']}
         </span>{' '}
         <span className="text-muted">
-          {r.humanPass !== null ? t.markedByYou : outcome === 'review' ? '' : r.reason}
+          {r.humanPass !== null && r.reason !== ACCEPTED_SUGGESTION
+            ? t.markedByYou
+            : outcome === 'review'
+              ? ''
+              : r.reason}
         </span>
       </p>
       {/* A reply is untrusted data: shown as text, never as markup or a link. */}

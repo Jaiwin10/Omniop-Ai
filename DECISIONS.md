@@ -390,3 +390,14 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - `sdks.ts` names providers' libraries to recognise them in other people's code. It contacts none of them, so provider adapters stay in `packages/providers`.
 - `/check` works without an account, linked in the header, menu and footer.
 **Consequences:** A new library, or a new way to call one, needs a line in `sdks.ts`. The limits of reading code are listed in KI-122.
+
+## ADR-074 · ProofLab suggests marks for open-ended answers, measured against the person's own (2026-12-24, requested by the founder)
+**Context:** Slice 9 planned "calibrated LLM judging only where labelled" and shipped without it (KI-52). A test of open-ended answers gave no verdict until a person had marked every one, up to 80. Earlier tests were stored but only the latest could be seen.
+**Decision:**
+- **The person first:** an AI may suggest marks only after the person has marked at least three open-ended answers in that run. Those are judged again together with the unmarked ones; the judge is told neither which are marked nor which model wrote an answer. The page says how often it agreed ("4 of the 5 answers you marked").
+- **Nothing counts by itself:** a suggestion becomes a mark only when accepted, and then reads "AI suggestion you accepted". Accepted suggestions never count as the person's own marks when agreement is measured. Below 80% agreement there is no "Accept all".
+- **Who judges:** a model from that run, on the person's own key, for the reasons in ADR-067. It may favour its own answers; the page says so and lets the person choose which model judges. Refused above USD 0.25 worst case; at most 20 answers a call; answers over 6,000 characters are left to the person rather than cut.
+- **Earlier tests:** the list shows each test with what every model got right, and any can be reopened. It claims no improvement by itself, because the examples may have changed between tests.
+- **Currency:** monthly forecasts follow the plan's currency (ADR-070), rounded like other forecasts. What a run measured stays in dollars.
+**Alternatives:** judging automatically during the run (marks nobody checked would decide the verdict); Omniop's own AI as judge (examples would go to a model the person did not choose).
+**Consequences:** With few marks, agreement is a rough sign, not a measured accuracy. No database migration.

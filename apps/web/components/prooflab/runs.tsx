@@ -4,16 +4,20 @@ import {
   type Assumption,
   type BlueprintView,
   type ProofRun,
+  ProofRunBrief,
   ProofRun as ProofRunSchema,
   type TaskSet,
 } from '@omniop/contracts';
 import { useCallback, useEffect, useState } from 'react';
+import { z } from 'zod';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
 import { FixWrongAnswers } from './advice';
+import { AiMarks } from './ai-marks';
 import { Answers } from './answers';
 import { AtYourScale } from './at-scale';
+import { TestHistory } from './history';
 import { Scoreboard } from './scoreboard';
 import { UseInPlan } from './use-in-plan';
 import { verdictOf } from './verdict';
@@ -24,6 +28,8 @@ type Rerun = { caseIds?: string[]; models?: { providerId: string; modelKey: stri
 
 const RUNNABLE = new Set(['google', 'anthropic', 'openai']);
 const count = new Intl.NumberFormat('en');
+const RunList = z.object({ runs: z.array(ProofRunBrief) });
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const button =
   'inline-flex min-h-11 items-center rounded-full px-5 font-medium disabled:opacity-60';
 const id = (c: { providerId: string; modelKey: string }) => `${c.providerId}/${c.modelKey}`;
@@ -68,6 +74,7 @@ export function RunPanel({
   const [plan, setPlan] = useState<Plan | null>(null);
   const [run, setRun] = useState<ProofRun | null>(null);
   const [status, setStatus] = useState('');
+  const [history, setHistory] = useState<ProofRunBrief[]>([]);
   const [runnable, setRunnable] = useState<Candidate[]>([]);
   const [added, setAdded] = useState<Candidate[]>([]);
   const shown = [...candidates, ...added.filter((a) => !candidates.some((c) => id(c) === id(a)))];
@@ -164,14 +171,26 @@ export function RunPanel({
     );
   }
 
-  async function review(resultId: string, humanPass: boolean) {
-    if (!run) return;
+  async function review(resultId: string, humanPass: boolean, suggested = false) {
+    if (!run) return false;
     const result = await apiRequest(
       `${base}/${run.id}/results/${resultId}`,
-      { method: 'PATCH', json: { humanPass } },
+      { method: 'PATCH', json: { humanPass, ...(suggested ? { suggested } : {}) } },
       ProofRunSchema,
     );
     if (result.ok) setRun(result.data);
+    return result.ok;
+  }
+
+  /** Accept AI suggestions one by one; the first that fails stops, and the rest stay suggested. */
+  async function acceptMarks(marks: { resultId: string; pass: boolean }[]) {
+    setStatus('');
+    for (const mark of marks) {
+      if (!(await review(mark.resultId, mark.pass, true))) {
+        setStatus(t.errors.generic ?? '');
+        return;
+      }
+    }
   }
 
   async function cancel() {
@@ -183,6 +202,25 @@ export function RunPanel({
     );
     if (result.ok) setRun(result.data);
   }
+
+  // The list of tests follows each run as it starts, ends and is marked.
+  const runId = run?.id;
+  const scores = run?.finishedAt
+    ? run.summary.map((s) => `${s.passed}/${s.needsReview}`).join(' ')
+    : '';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scores is why the list is read again
+  useEffect(() => {
+    if (!runId) return;
+    let current = true;
+    void apiRequest(base, {}, RunList).then((result) => {
+      if (current && result.ok) setHistory(result.data.runs);
+    });
+    return () => {
+      current = false;
+    };
+  }, [base, runId, scores]);
+  const latest = history[0];
+  const older = run && latest && latest.id !== run.id && history.some((r) => r.id === run.id);
 
   const running = run !== null && run.finishedAt === null;
   const done = run ? run.results.filter((r) => r.status !== 'pending').length : 0;
@@ -350,11 +388,32 @@ export function RunPanel({
               {t.cancel}
             </button>
           ) : null}
+          {run && !running ? (
+            <TestHistory
+              runs={history}
+              shownId={run.id}
+              onShow={(shownRun) => void load(shownRun)}
+            />
+          ) : null}
+          {older ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <p>{t.history.older(day.format(new Date(run.createdAt)))}</p>
+              <button
+                type="button"
+                onClick={() => void load(latest.id)}
+                className={`${button} border border-line-strong`}
+              >
+                {t.history.back}
+              </button>
+            </div>
+          ) : null}
           {run ? <Scoreboard run={run} usd={usd} /> : null}
           {run ? (
             <Results
+              key={run.id}
               run={run}
-              onReview={review}
+              onReview={(resultId, pass) => void review(resultId, pass)}
+              onAccept={acceptMarks}
               projectId={projectId}
               assumptions={assumptions}
               savedSet={savedSet}
@@ -372,6 +431,7 @@ export function RunPanel({
 function Results({
   run,
   onReview,
+  onAccept,
   projectId,
   onPlanChange,
   assumptions,
@@ -384,6 +444,7 @@ function Results({
   onSetChange?: (set: TaskSet) => void;
   run: ProofRun;
   onReview: (resultId: string, pass: boolean) => void;
+  onAccept: (marks: { resultId: string; pass: boolean }[]) => Promise<void>;
   projectId: string;
   assumptions: Assumption[];
   onPlanChange?: (view: BlueprintView) => void;
@@ -458,6 +519,7 @@ function Results({
           ) : null}
         </section>
       ) : null}
+      <AiMarks projectId={projectId} run={run} onAccept={onAccept} />
       {adviser.modelKey ? (
         <FixWrongAnswers
           projectId={projectId}

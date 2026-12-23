@@ -242,7 +242,51 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   await expect(lab.getByLabel('Instructions for every example (optional)')).toHaveValue(
     'Answer in one short sentence and name the country.',
   );
-  await steps.getByRole('button', { name: /^Results/ }).click();
+  // Open-ended answers: the person marks three, then an AI they ran suggests the fourth (the
+  // stand-in marks everything correct) and says how often it agreed with them.
+  for (const [n, text] of [
+    [2, 'My parcel is late'],
+    [3, 'My lamp arrived broken'],
+  ] as const) {
+    await lab.getByRole('button', { name: 'Add an example' }).click();
+    await lab.getByLabel(`Example ${n}`, { exact: true }).fill(text);
+    await lab.getByLabel(`How to check the answer ${n}`).selectOption('review');
+  }
+  await lab.getByRole('button', { name: 'Save examples' }).click();
+  await expect(steps.getByRole('button', { name: /^Examples.*3 examples/ })).toBeVisible();
+  await steps.getByRole('button', { name: /^Models/ }).click();
+  await lab.getByRole('button', { name: 'Run test' }).click();
+  await expect(lab.getByText('Finished.')).toBeVisible();
+  const marks = lab.getByRole('region', { name: 'Let AI suggest the remaining marks' });
+  await expect(
+    marks.getByText(/^Mark 3 answers yourself below first \(0 of 3 done\)/),
+  ).toBeVisible();
+  const open = answers.getByRole('button', { name: /^Mark correct: .+, example [23]$/ });
+  for (let n = 0; n < 3; n++) {
+    await open.nth(n).click();
+    await expect(open.nth(n)).toHaveAttribute('aria-pressed', 'true');
+  }
+  await marks.getByLabel('What makes an answer good?').fill('Repeats what the customer said');
+  await marks.getByRole('button', { name: 'Suggest marks' }).click();
+  await expect(
+    marks.getByText(/ agreed with you on 3 of the 3 answers you marked\.$/),
+  ).toBeVisible();
+  await lab.screenshot({ path: 'test-results/prooflab-ai-marks.png' });
+  await marks.getByRole('button', { name: /^Accept the suggestion for/ }).click();
+  await expect(marks).toHaveCount(0);
+  await expect(answers.getByText('AI suggestion you accepted')).toBeVisible();
+  await expect(summary.getByText('3 of 3')).toHaveCount(2);
+  // Every test so far stays readable, and an earlier one can be opened again.
+  await lab.getByText('Your tests so far (3)').click();
+  await lab.screenshot({ path: 'test-results/prooflab-history.png' });
+  await lab
+    .getByRole('button', { name: /^Open the test of/ })
+    .last()
+    .click();
+  await expect(lab.getByText(/^You are looking at an earlier test, from/)).toBeVisible();
+  await expect(summary.getByText('0 of 1')).toBeVisible();
+  await lab.getByRole('button', { name: 'Back to the latest' }).click();
+  await expect(summary.getByText('3 of 3')).toHaveCount(2);
   const labAxe = await new AxeBuilder({ page })
     .include('#project-prooflab ~ *')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])

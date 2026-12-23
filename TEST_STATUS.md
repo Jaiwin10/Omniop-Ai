@@ -2,6 +2,15 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab: AI-suggested marks, earlier tests, costs in your currency (2026-12-24, branch `feat/prooflab-complete`, ADR-074, KI-52)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 727 passed, 4 skipped; typecheck clean. New: what a judge is sent, verdicts that cannot be trusted are left out, three own marks first, agreement shown, no "Accept all" below 80%, the list of tests, monthly costs in rupees |
+| Integration | `pnpm test:integration` | 229/229, including: accepted suggestions never count as own marks, the judge sees neither marks nor model names, suggesting changes nothing, no answers or keys in the logs, a person's mark wins in the list of tests |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 81/81. The project walk marks three answers, takes the AI's suggestion for the fourth, and opens an earlier test |
+| By eye | Screenshots from that walk | Clear. The list of tests had no sign that it opens; an arrow was added |
+| Not run | A real model as judge; WebKit and Firefox | How well real models agree with people is not known: each test shows it for its own answers. No key was used. The other browsers run in CI once there is a pull request |
+
 ## ArchCompiler: real code held against the plan (2026-12-23, branch `feat/archcompiler`, ADR-073, KI-122)
 | Check | How | Result |
 |---|---|---|

@@ -1,9 +1,15 @@
-import { type ProofModel, StartRun } from '@omniop/contracts';
+import {
+  ACCEPTED_SUGGESTION,
+  type ProofModel,
+  type ProofRunBrief,
+  ReviewBody,
+  StartRun,
+} from '@omniop/contracts';
 import { type Database, proofResults, proofRuns, providerKeys } from '@omniop/db';
-import { planRun } from '@omniop/prooflab';
+import { evaluate, planRun } from '@omniop/prooflab';
 import { isByokProvider } from '@omniop/providers';
 import { candidateModels } from '@omniop/registry';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { App } from '../../app';
 import { errorBody } from '../../plugins/errors';
@@ -194,12 +200,56 @@ export function registerRunRoutes(
           status: proofRuns.status,
           spentUsd: proofRuns.spentUsd,
           createdAt: proofRuns.createdAt,
+          cases: sql<number>`jsonb_array_length(${proofRuns.cases})`.mapWith(Number),
+          models: proofRuns.models,
         })
         .from(proofRuns)
         .where(and(eq(proofRuns.workspaceId, workspaceId), eq(proofRuns.projectId, project.id)))
         .orderBy(desc(proofRuns.createdAt))
         .limit(20);
-      return { runs: runs.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) };
+      // What each model got right in each run; a person's mark wins, as in the results.
+      const verdict = sql`coalesce(${proofResults.humanPass}, ${proofResults.autoPass})`;
+      const tallies =
+        runs.length === 0
+          ? []
+          : await deps.db
+              .select({
+                runId: proofResults.runId,
+                providerId: proofResults.providerId,
+                modelKey: proofResults.modelKey,
+                passed: sql`count(*) filter (where ${verdict})`.mapWith(Number),
+                needsReview: sql`count(*) filter (where ${verdict} is null)`.mapWith(Number),
+              })
+              .from(proofResults)
+              .where(
+                and(
+                  eq(proofResults.workspaceId, workspaceId),
+                  eq(proofResults.status, 'done'),
+                  inArray(
+                    proofResults.runId,
+                    runs.map((r) => r.id),
+                  ),
+                ),
+              )
+              .groupBy(proofResults.runId, proofResults.providerId, proofResults.modelKey);
+      const view: ProofRunBrief[] = runs.map((r) => ({
+        ...r,
+        status: r.status as ProofRunBrief['status'],
+        createdAt: r.createdAt.toISOString(),
+        models: (r.models as ProofModel[]).map(({ providerId, modelKey, displayName }) => {
+          const tally = tallies.find(
+            (x) => x.runId === r.id && x.providerId === providerId && x.modelKey === modelKey,
+          );
+          return {
+            providerId,
+            modelKey,
+            displayName,
+            passed: tally?.passed ?? 0,
+            needsReview: tally?.needsReview ?? 0,
+          };
+        }),
+      }));
+      return { runs: view };
     },
   );
 
@@ -246,16 +296,26 @@ export function registerRunRoutes(
       preHandler: [requireSameOrigin, requireViewer],
       schema: {
         params: RunId.extend({ resultId: z.uuid() }),
-        body: z.object({ humanPass: z.boolean().nullable() }),
+        body: ReviewBody,
       },
     },
     async (request, reply) => {
       const { workspaceId } = viewerOf(request);
       const run = await viewRun(deps.db, workspaceId, request.params.id, request.params.runId);
       if (!run) return reply.code(404).send(notFound(request.id));
+      const { humanPass, suggested } = request.body;
+      const result = run.results.find((r) => r.id === request.params.resultId);
+      const expected = run.cases.find((c) => c.id === result?.caseId)?.expected;
+      // An open-ended answer says whose judgement its mark is: accepted from an AI, or their own.
+      const reason =
+        expected?.kind === 'review' && result?.status === 'done'
+          ? suggested && humanPass !== null
+            ? ACCEPTED_SUGGESTION
+            : evaluate(expected, '').reason
+          : undefined;
       await deps.db
         .update(proofResults)
-        .set({ humanPass: request.body.humanPass })
+        .set({ humanPass, ...(reason === undefined ? {} : { reason }) })
         .where(
           and(
             eq(proofResults.id, request.params.resultId),

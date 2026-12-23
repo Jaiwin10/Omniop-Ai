@@ -3,7 +3,7 @@
 import type { Assumption, ProofRun } from '@omniop/contracts';
 import { useId, useState } from 'react';
 import { en } from '../../lib/i18n/en';
-import { formatUsd } from '../../lib/money';
+import { rateNote, useMoney } from '../money-provider';
 import { atScale, timesMore, volumeOf } from './scale';
 
 type Summary = ProofRun['summary'][number];
@@ -25,6 +25,9 @@ export function AtYourScale({
   best: Summary;
 }) {
   const fieldId = useId();
+  // A forecast, so rounded, in the currency the rest of the plan is shown in.
+  const { about, currency, rates } = useMoney();
+  const rate = rateNote(currency, rates);
   const volume = volumeOf(assumptions);
   const planned = volume?.calls ?? FALLBACK;
   const [calls, setCalls] = useState(planned);
@@ -69,11 +72,11 @@ export function AtYourScale({
       </div>
       {topRow ? (
         <p>
-          {t.bestCosts(best.displayName, formatUsd(topRow.monthlyUsd), count.format(calls))}{' '}
+          {t.bestCosts(best.displayName, about(topRow.monthlyUsd), count.format(calls))}{' '}
           {cheapest && times
             ? t.cheaperCosts(
                 cheapest.summary.displayName,
-                formatUsd(cheapest.monthlyUsd),
+                about(cheapest.monthlyUsd),
                 times,
                 count.format(Math.max(0, cheapest.wrongPerMonth - topRow.wrongPerMonth)),
               )
@@ -104,7 +107,7 @@ export function AtYourScale({
                 <th scope="row" className="py-2 pr-2 text-left font-normal">
                   {r.summary.displayName}
                 </th>
-                <td className="whitespace-nowrap px-2 py-2">{formatUsd(r.monthlyUsd)}</td>
+                <td className="whitespace-nowrap px-2 py-2">{about(r.monthlyUsd)}</td>
                 <td className="whitespace-nowrap px-2 py-2">
                   {t.wrongOf(count.format(r.wrongPerMonth), count.format(calls))}
                 </td>
@@ -113,7 +116,9 @@ export function AtYourScale({
           </tbody>
         </table>
       </div>
-      <p className="text-muted text-sm">{t.how}</p>
+      <p className="text-muted text-sm">
+        {t.how} {rate}
+      </p>
     </section>
   );
 }

@@ -1234,8 +1234,67 @@ export const en = {
           generic: "That didn't work. Please try again.",
         } as Record<string, string>,
         partial: (n: number, total: number) =>
-          `This run re-tested ${n} of your ${total} examples, so it is not a full comparison. Run all of them before you choose a model.`,
+          `This run tested ${n} of your ${total} examples, so it is not a full comparison. Run all of them before you choose a model.`,
         runAll: 'Run all examples',
+      },
+      judge: {
+        title: 'Let AI suggest the remaining marks',
+        markFirst: (own: number, need: number) =>
+          `Mark ${need} answers yourself below first (${own} of ${need} done). Omniop then checks how often an AI agrees with you before it suggests the rest.`,
+        ready: (n: number) =>
+          `${n === 1 ? '1 answer still needs' : `${n} answers still need`} a mark. An AI can suggest ${n === 1 ? 'it' : 'them'}, and also marks the ones you did, without seeing your marks, to show how often it agrees with you.`,
+        criteria: 'What makes an answer good?',
+        placeholder: 'For example: polite, says sorry, and gives the refund date',
+        model: 'AI that suggests the marks',
+        ask: 'Suggest marks',
+        asking: 'Reading the answers…',
+        how: (model: string, provider: string) =>
+          `${model} reads these examples and answers with your ${provider} key, up to 20 answers at a time. It usually costs a few cents or less. It can be wrong, and may favour its own answers, so nothing counts until you accept it.`,
+        agreed: (model: string, agreed: number, compared: number) =>
+          `${model} agreed with you on ${agreed} of the ${compared} answers you marked.`,
+        trusted: 'Read its suggestions, then accept the ones you agree with.',
+        distrusted:
+          'That is too often different from you to accept them all at once. Say more clearly what a good answer is, or check each one.',
+        of: (model: string, n: number) => `${model}, example ${n}`,
+        pass: 'Suggests correct.',
+        fail: 'Suggests wrong.',
+        accept: 'Accept',
+        acceptFor: (model: string, n: number) => `Accept the suggestion for ${model}, example ${n}`,
+        acceptAll: (n: number) => `Accept all ${n}`,
+        accepting: 'Saving the marks…',
+        discard: 'Discard suggestions',
+        cost: (usd: string) => `These suggestions cost USD ${Number(usd)} on your key.`,
+        errors: {
+          missing_key: 'Add your key for this provider again, then try once more.',
+          keys_unavailable: 'Adding keys is not set up on this server yet.',
+          provider_failed: 'The provider returned an error. Try again in a moment.',
+          judge_unusable:
+            'The model did not give usable marks. Try again, choose another model, or mark them yourself.',
+          too_long: 'These answers are too long for an AI to mark fairly. Mark them yourself.',
+          too_costly: 'This model costs too much to mark answers. Choose another one.',
+          mark_first: 'Mark 3 answers yourself first.',
+          nothing_to_mark: 'Every answer is already marked.',
+          generic: "That didn't work. Please try again.",
+        } as Record<string, string>,
+      },
+      history: {
+        title: (n: number) => `Your tests so far (${n})`,
+        fair: 'See whether a change helped. Scores compare fairly only when the examples are the same.',
+        examples: (n: number) => (n === 1 ? '1 example' : `${n} examples`),
+        latest: 'latest',
+        ended: {
+          running: 'running',
+          cancelled: 'cancelled',
+          stopped: 'stopped early',
+          interrupted: 'interrupted',
+        } as Record<string, string>,
+        score: (model: string, passed: number, total: number, review: number) =>
+          `${model}: ${passed} of ${total} correct${review > 0 ? `, ${review} not marked yet` : ''}`,
+        open: 'Open',
+        openFor: (date: string) => `Open the test of ${date}`,
+        shown: 'Shown below',
+        older: (date: string) => `You are looking at an earlier test, from ${date}.`,
+        back: 'Back to the latest',
       },
       board: {
         label: 'Scoreboard',

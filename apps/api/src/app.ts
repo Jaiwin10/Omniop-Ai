@@ -38,6 +38,7 @@ import { createQuotas } from './modules/plans/quotas';
 import { registerProjectRoutes } from './modules/projects/routes';
 import { registerAdviceRoutes } from './modules/prooflab/advice';
 import { registerChoiceRoutes } from './modules/prooflab/choice';
+import { registerJudgeRoutes } from './modules/prooflab/judge';
 import { type ByokFactory, registerKeyRoutes, vaultFrom } from './modules/prooflab/keys';
 import { createRunner } from './modules/prooflab/runner';
 import { registerRunRoutes } from './modules/prooflab/runs';
@@ -207,6 +208,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   });
   registerRunRoutes(app, { db: deps.db, runner, now, quotas });
   registerAdviceRoutes(app, { db: deps.db, vault, byok, now });
+  registerJudgeRoutes(app, { db: deps.db, vault, byok, now });
   registerChoiceRoutes(app, { db: deps.db, now, quotas });
   registerWatchRoutes(app, { db: deps.db, now });
   registerHandoffRoutes(app, { db: deps.db, now, quotas });

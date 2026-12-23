@@ -37,7 +37,7 @@ describe('KeysPanel', () => {
   });
 
   it('keeps the next key typed while the last one is still being checked', async () => {
-    let finish = () => undefined as void;
+    let finish: () => void = () => {};
     const checked = new Promise<void>((resolve) => {
       finish = resolve;
     });

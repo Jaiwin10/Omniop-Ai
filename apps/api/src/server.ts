@@ -80,13 +80,10 @@ const app = await buildApp({
           createFakeProvider({
             delayMs: 50,
             script: (request) => ({
-              // Asked for JSON (a suggested instruction), the fake answers in that shape.
+              // Asked for JSON (a suggested instruction, or marks), the fake answers in that shape.
               deltas: [
                 request.responseFormat === 'json'
-                  ? JSON.stringify({
-                      instructions: 'Answer in one short sentence and name the country.',
-                      why: 'The stand-in AI always suggests this instruction.',
-                    })
+                  ? fakeProofJson(request.turns.at(-1)?.text ?? '')
                   : `Fake reply to: ${request.turns.at(-1)?.text ?? ''}`,
               ],
             }),
@@ -94,6 +91,24 @@ const app = await buildApp({
       }
     : {}),
 });
+
+/** The stand-in for ProofLab's two JSON questions: marking answers, or a clearer instruction. */
+function fakeProofJson(text: string): string {
+  if (!text.startsWith('<criteria>')) {
+    return JSON.stringify({
+      instructions: 'Answer in one short sentence and name the country.',
+      why: 'The stand-in AI always suggests this instruction.',
+    });
+  }
+  const answers = text.match(/^Answer \d+$/gm)?.length ?? 0;
+  return JSON.stringify({
+    verdicts: Array.from({ length: answers }, (_, i) => ({
+      n: i + 1,
+      pass: true,
+      why: 'The stand-in AI marks every answer correct.',
+    })),
+  });
+}
 
 let shuttingDown = false;
 async function shutdown(signal: string): Promise<void> {

@@ -73,9 +73,7 @@ describe('AtYourScale', () => {
     );
     // Another scale recalculates everything.
     await userEvent.selectOptions(screen.getByLabelText(t.uses), '1000000');
-    expect(within(table).getByRole('row', { name: /Gemini Pro/ }).textContent).toContain(
-      'USD 500.00',
-    );
+    expect(within(table).getByRole('row', { name: /Gemini Pro/ }).textContent).toContain('USD 500');
     expect(screen.getByRole('option', { name: t.fromPlan('20,000') })).toBeTruthy();
   });
 

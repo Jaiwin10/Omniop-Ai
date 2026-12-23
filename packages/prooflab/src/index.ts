@@ -6,5 +6,12 @@ export {
   parseAdvice,
 } from './advice';
 export { evaluate } from './evaluate';
+export {
+  buildJudgeRequest,
+  JUDGE_MAX_ANSWERS,
+  JUDGE_MAX_CHARS,
+  JUDGE_MAX_COMPARED,
+  parseVerdicts,
+} from './judge';
 export { LIMITS, type PlanProblem, planRun, type RunPlan } from './plan';
 export { summarize } from './summary';
