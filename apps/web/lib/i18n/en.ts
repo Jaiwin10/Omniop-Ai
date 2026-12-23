@@ -1216,7 +1216,7 @@ export const en = {
         from: (model: string) => `${model} suggests:`,
         field: 'New instruction (edit it as you like)',
         cost: (usd: string, shown: number) =>
-          `This suggestion cost USD ${Number(usd)} on your key and was based on ${shown === 1 ? '1 wrong answer' : `${shown} wrong answers`}.`,
+          `This suggestion cost USD ${Number(Number(usd).toPrecision(2))} on your key and was based on ${shown === 1 ? '1 wrong answer' : `${shown} wrong answers`}.`,
         save: (n: number) =>
           n === 1
             ? 'Save it and re-run the wrong example'
@@ -1263,7 +1263,8 @@ export const en = {
         acceptAll: (n: number) => `Accept all ${n}`,
         accepting: 'Saving the marks…',
         discard: 'Discard suggestions',
-        cost: (usd: string) => `These suggestions cost USD ${Number(usd)} on your key.`,
+        cost: (usd: string) =>
+          `These suggestions cost USD ${Number(Number(usd).toPrecision(2))} on your key.`,
         errors: {
           missing_key: 'Add your key for this provider again, then try once more.',
           keys_unavailable: 'Adding keys is not set up on this server yet.',
