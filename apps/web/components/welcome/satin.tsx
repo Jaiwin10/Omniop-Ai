@@ -144,12 +144,12 @@ function start2d(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D): () => vo
     for (let y = 0; y < gh; y++) {
       for (let x = 0; x < gw; x++) {
         const i = y * gw + x;
-        const xl = x > 0 ? field[i - 1] : field[i];
-        const xr = x < gw - 1 ? field[i + 1] : field[i];
-        const yu = y > 0 ? field[i - gw] : field[i];
-        const yd = y < gh - 1 ? field[i + gw] : field[i];
-        const nx = ((xl ?? 0) - (xr ?? 0)) * k;
-        const ny = ((yu ?? 0) - (yd ?? 0)) * k;
+        // On the outermost cells the slope of the neighbouring cell carries on. Comparing a cell
+        // with itself there halved the slope and drew a bright seam along the page's edges.
+        const cx = i - x + Math.min(gw - 2, Math.max(1, x));
+        const cy = Math.min(gh - 2, Math.max(1, y)) * gw + x;
+        const nx = ((field[cx - 1] ?? 0) - (field[cx + 1] ?? 0)) * k;
+        const ny = ((field[cy - gw] ?? 0) - (field[cy + gw] ?? 0)) * k;
         const diffuse = (-nx * 0.55 - ny * 0.75) * 0.6;
         const band = Math.max(0, 1 - Math.abs(nx * 0.85 - ny * 0.45 - sheen) * 1.6);
         const sh = band ** 6 * sheenStrength + band ** 24 * sheenStrength * 0.6;

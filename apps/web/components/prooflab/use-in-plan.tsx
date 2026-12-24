@@ -69,8 +69,6 @@ export function UseInPlan({
     current?.providerId === model.providerId &&
     current.modelKey === model.modelKey &&
     current.runId === runId;
-  const button =
-    'inline-flex min-h-11 items-center rounded-full px-5 text-sm disabled:cursor-not-allowed disabled:opacity-60';
   return (
     <div className="space-y-2 pt-2">
       {isThis ? (
@@ -80,7 +78,7 @@ export function UseInPlan({
             type="button"
             disabled={busy}
             onClick={() => void change('DELETE')}
-            className={`${button} border border-line-strong hover:bg-raised`}
+            className="btn btn-plain"
           >
             {t.remove}
           </button>
@@ -96,7 +94,7 @@ export function UseInPlan({
             type="button"
             disabled={busy}
             onClick={() => void change('PUT')}
-            className={`${button} bg-accent font-medium text-on-accent`}
+            className="btn btn-primary"
           >
             {t.button(model.displayName)}
           </button>

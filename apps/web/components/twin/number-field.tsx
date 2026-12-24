@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const control =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg tabular-nums focus-visible:border-focus';
+const control = 'field tabular-nums';
 
 /**
  * A number that is only passed on while it is valid. What is typed stays as typed until the field
@@ -52,7 +51,7 @@ export function NumberField({
 
   return (
     <div>
-      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1 block text-sm'}>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'field-label'}>
         {label}
       </label>
       <input

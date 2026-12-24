@@ -1,15 +1,20 @@
 'use client';
 
 import type { Finding, Level, LimitCheck } from '@omniop/archcompiler';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { en } from '../../lib/i18n/en';
+import { CheckIcon, CrossIcon, DashIcon } from '../icons';
 import { ScrollBox } from '../scroll-box';
 import type { Checked } from './code-check';
 import { download } from './files';
 
 const LEVELS: Level[] = ['fix', 'check', 'tip'];
 const SHOWN = 3;
-const MARK: Record<LimitCheck['state'], string> = { built: '✓', missing: '✕', unseen: '?' };
+const MARK: Record<LimitCheck['state'], () => ReactNode> = {
+  built: CheckIcon,
+  missing: CrossIcon,
+  unseen: DashIcon,
+};
 
 function Places({ findings }: { findings: Finding[] }) {
   return (
@@ -22,7 +27,7 @@ function Places({ findings }: { findings: Finding[] }) {
           <pre
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
             tabIndex={0}
-            className="mt-1 overflow-x-auto rounded-lg border border-line bg-canvas px-3 py-2 font-mono text-sm"
+            className="mt-1 overflow-x-auto rounded-lg bg-raised px-3 py-2 font-mono text-sm"
           >
             {f.code}
           </pre>
@@ -63,7 +68,7 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
   return (
     <section aria-labelledby="check-result" className="space-y-8 border-line border-t pt-6">
       <div className="space-y-2">
-        <h3 id="check-result" tabIndex={-1} className="font-medium text-lg outline-none">
+        <h3 id="check-result" tabIndex={-1} className="part-title outline-none">
           {engine.headline(report)}
         </h3>
         {report.plan ? <p className="text-muted text-sm">{t.against(report.plan)}</p> : null}
@@ -73,18 +78,23 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
         <div className="space-y-2">
           <h4 className="font-medium">{t.limits}</h4>
           <ul className="divide-y divide-line border-line border-y">
-            {report.limits.map((l) => (
-              <li
-                key={l.guard}
-                className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3 text-sm"
-              >
-                <span>{LIMIT_NAMES[l.guard](l.value)}</span>
-                <span className={l.state === 'missing' ? '' : 'text-muted'}>
-                  <span aria-hidden="true">{MARK[l.state]} </span>
-                  {LIMIT_STATES[l.state]}
-                </span>
-              </li>
-            ))}
+            {report.limits.map((l) => {
+              const Mark = MARK[l.state];
+              return (
+                <li
+                  key={l.guard}
+                  className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3 text-sm"
+                >
+                  <span>{LIMIT_NAMES[l.guard](l.value)}</span>
+                  <span
+                    className={`flex items-center gap-1.5 ${l.state === 'missing' ? '' : 'text-muted'}`}
+                  >
+                    <Mark />
+                    {LIMIT_STATES[l.state]}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}
@@ -94,21 +104,21 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
         if (found.length === 0) return null;
         return (
           <div key={level} className="space-y-4">
-            <h4 className="font-medium">{engine.LEVELS[level].title}</h4>
-            <ul className="space-y-4">
+            <h4 className="font-medium text-lg">{engine.LEVELS[level].title}</h4>
+            <ul>
               {found.map(([title, findings]) => {
                 const [first] = findings;
                 if (!first) return null;
                 const message = MESSAGES[first.rule](first.detail);
                 const more = findings.slice(SHOWN);
                 return (
-                  <li key={title} className="space-y-3 rounded-xl border border-line p-4">
+                  <li key={title} className="row space-y-3">
                     <h5 className="font-medium">{title}</h5>
                     <p className="max-w-prose text-muted text-sm">{message.why}</p>
                     <Places findings={findings.slice(0, SHOWN)} />
                     {more.length > 0 ? (
                       <details>
-                        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">
+                        <summary className="link inline-flex min-h-11 cursor-pointer items-center text-sm">
                           {t.more(more.length)}
                         </summary>
                         <Places findings={more} />
@@ -137,7 +147,7 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
                 () => setCopied(false),
               )
             }
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
+            className="btn btn-primary"
           >
             {copied ? en.copy.copied : t.copyBrief}
           </button>
@@ -148,7 +158,7 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
                   <button
                     type="button"
                     onClick={() => download(f.path.split('/').at(-1) ?? f.path, f.text)}
-                    className="inline-flex min-h-11 items-center break-all text-left underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center break-all link text-left"
                   >
                     {t.download(f.path)}
                   </button>
@@ -162,7 +172,7 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
 
       {report.calls.length > 0 ? (
         <details>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center text-sm">
             {t.calls(report.calls.length)}
           </summary>
           <ScrollBox label={t.calls(report.calls.length)}>

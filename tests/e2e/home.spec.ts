@@ -78,6 +78,7 @@ test('the satin stays behind the whole page and headings wipe in', async ({ page
     .locator('canvas.satin')
     .evaluate((c) => getComputedStyle(c.parentElement as Element).position);
   expect(position).toBe('fixed');
-  await page.getByRole('heading', { name: 'The mark' }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole('heading', { name: 'The mark' })).toHaveAttribute('data-in', '');
+  const heading = page.getByRole('heading', { name: 'From an idea to a plan you can trust' });
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toHaveAttribute('data-in', '');
 });

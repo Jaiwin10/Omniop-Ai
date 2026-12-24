@@ -7,29 +7,29 @@ const ORDER = ['ai_needed', 'ai_optional', 'no_ai'] as const;
 export function ComponentsList({ components }: { components: Component[] }) {
   const t = en.projects;
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {ORDER.map((verdict) => {
         const group = components.filter((c) => c.verdict === verdict);
         if (group.length === 0) return null;
         return (
           <section key={verdict} aria-labelledby={`verdict-${verdict}`}>
-            <h3 id={`verdict-${verdict}`} className="mb-2 font-medium">
+            <h3 id={`verdict-${verdict}`} className="mb-3 font-medium text-lg">
               {t.verdicts[verdict]}
             </h3>
-            <ul className="space-y-3">
+            <ul>
               {group.map((c) => (
-                <li key={c.id} className="rounded-xl border border-line bg-surface p-4">
+                <li key={c.id} className="row">
                   <p className="font-medium">{c.name}</p>
                   <p className="text-muted text-sm">{c.purpose}</p>
-                  <p className="mt-2 text-sm">{c.reason}</p>
-                  <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                  <p className="mt-2 max-w-[65ch] text-sm">{c.reason}</p>
+                  <dl className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
                     <div>
-                      <dt className="text-muted text-xs">{t.withoutAi}</dt>
+                      <dt className="text-muted">{t.withoutAi}</dt>
                       <dd>{c.nonAiOption}</dd>
                     </div>
                     {c.aiOption ? (
                       <div>
-                        <dt className="text-muted text-xs">{t.withAi}</dt>
+                        <dt className="text-muted">{t.withAi}</dt>
                         <dd>{c.aiOption}</dd>
                       </div>
                     ) : null}

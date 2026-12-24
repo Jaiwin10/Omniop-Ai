@@ -110,7 +110,7 @@ export function YearChart({ forecast, budgetUsd }: { forecast: Forecast; budgetU
         </span>
       </p>
       <details className="mt-2 text-sm">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4">
+        <summary className="link inline-flex min-h-11 cursor-pointer items-center">
           {t.table}
         </summary>
         <ScrollBox label={t.title}>

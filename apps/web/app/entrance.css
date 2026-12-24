@@ -29,7 +29,7 @@
   }
   [data-entrance="full"] .focus-mark[data-animated] .focus-orb {
     transform-box: view-box;
-    animation: o-glide 1s cubic-bezier(0.34, 1.3, 0.64, 1) var(--d, 0s) both;
+    animation: o-glide 1s var(--o-ease-out) var(--d, 0s) both;
   }
   [data-entrance="full"] .focus-mark[data-animated] .focus-orb[data-orb="1"] {
     --d: 0.12s;
@@ -40,7 +40,7 @@
   [data-entrance="full"] .focus-mark[data-animated] .focus-dot {
     transform-box: fill-box;
     transform-origin: center;
-    animation: o-pop 0.55s var(--o-ease-spring) 0.85s both;
+    animation: o-pop 0.55s var(--o-ease-out) 0.85s both;
   }
   [data-entrance="brief"] :is(.enter, .enter-down, .enter-mask, .enter-fade) {
     animation: o-fade 0.35s ease both;
@@ -158,51 +158,25 @@
 .home-story .story-words i {
   font-style: normal;
 }
-.home-story .story-words .k {
-  color: var(--o-accent-text);
-}
-.home-story .story-steps {
-  position: relative;
-}
-.home-story .story-steps::before,
-.home-story .story-steps::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 1px;
-}
-.home-story .story-steps::before {
-  right: 0;
-  background: var(--o-line, currentColor);
-  opacity: 0.6;
-}
-.home-story .story-steps::after {
-  width: calc(var(--line, 1) * 100%);
-  background: var(--o-accent);
+/* The silk stays behind the whole page (ADR-059); below the first screen a veil of the page colour
+   calms it, so long text needs no box to be read. */
+.home-story {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--o-bg) 88%, transparent) 14rem
+  );
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-story[data-motion="on"] .story-words i {
-    color: color-mix(in srgb, var(--o-text) 22%, transparent);
+  .home-story[data-motion="on"] .story-words i,
+  .home-story[data-motion="on"] .story-steps h3 {
+    color: var(--o-text-faint);
     transition: color 0.5s ease;
   }
-  .home-story[data-motion="on"] .story-words i[data-lit] {
+  .home-story[data-motion="on"] .story-words i[data-lit],
+  .home-story[data-motion="on"] .story-steps [data-lit] h3 {
     color: var(--o-text);
-  }
-  .home-story[data-motion="on"] .story-words i.k[data-lit] {
-    color: var(--o-accent-text);
-  }
-  .home-story[data-motion="on"] .reveal {
-    opacity: 0;
-    transform: translateY(32px);
-    transition:
-      opacity 0.9s var(--o-ease-out) var(--d, 0ms),
-      transform 1s var(--o-ease-out) var(--d, 0ms);
-  }
-  .home-story[data-motion="on"] .reveal[data-in] {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -211,7 +185,7 @@
   display: block;
   width: 1px;
   height: 2rem;
-  background: linear-gradient(var(--o-accent), transparent);
+  background: linear-gradient(var(--o-text-muted), transparent);
 }
 /* A bigger mark gets a slightly bigger greeting. */
 .welcome-mark .lens-say {
@@ -229,7 +203,7 @@
   }
 }
 
-/* --- Full experience (ADR-059): progress line, frosted bar, wipes and rises ----------------- */
+/* --- Full experience (ADR-059): progress line, frosted bar and wipes ----------------- */
 .home-progress {
   position: fixed;
   inset: 0 0 auto;
@@ -251,7 +225,7 @@
   max-width: calc(100% - 2rem);
   padding: 0.3rem 0.3rem 0.3rem 0.6rem;
   border: 1px solid var(--o-line);
-  border-radius: 999px;
+  border-radius: var(--o-radius-md);
   background: color-mix(in srgb, var(--o-bg) 72%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   backdrop-filter: blur(16px) saturate(1.3);
@@ -280,7 +254,7 @@
   min-height: 2.75rem;
   align-items: center;
   padding: 0 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--o-radius-sm);
   color: var(--o-text-muted);
   font-size: 0.875rem;
 }
@@ -300,17 +274,6 @@
   }
   .home-story[data-motion="on"] .wipe[data-in] {
     clip-path: inset(-0.25em -0.1em -0.25em 0);
-  }
-  .home-story[data-motion="on"] .rise {
-    opacity: 0;
-    transform: translateY(70px) scale(0.94);
-    transition:
-      opacity 1s var(--o-ease-out),
-      transform 1.2s var(--o-ease-out);
-  }
-  .home-story[data-motion="on"] .rise[data-in] {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -333,51 +296,23 @@ body:has([data-satin-page]) {
   }
 }
 
-/* --- Chat workspace (ADR-061): ambient glow, neon message box, glowing welcome mark ---------- */
+/* --- Chat workspace (ADR-061, ADR-074) -------------------------------------------------------- */
 .chat-main {
   isolation: isolate;
-}
-.chat-main::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      60% 45% at 50% 0%,
-      color-mix(in srgb, var(--o-accent) 9%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      40% 35% at 100% 60%,
-      color-mix(in srgb, var(--o-accent) 5%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      35% 30% at 0% 85%,
-      color-mix(in srgb, var(--o-accent) 4%, transparent),
-      transparent 70%
-    );
 }
 .chat-sidebar {
   background: color-mix(in srgb, var(--o-surface) 55%, transparent);
 }
 
-/* The message box glows mint like a soft neon tube; brighter while you type. */
+/* The message box has a mint edge, and lights up like a neon tube while you type in it. */
 .chat-composer {
   border-color: color-mix(in srgb, var(--o-accent) 55%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--o-accent) 18%, transparent),
-    0 0 18px color-mix(in srgb, var(--o-accent) 22%, transparent),
-    0 0 48px color-mix(in srgb, var(--o-accent) 10%, transparent);
 }
 .chat-composer:focus-within {
   border-color: var(--o-accent);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--o-accent) 45%, transparent),
-    0 0 22px color-mix(in srgb, var(--o-accent) 38%, transparent),
-    0 0 64px color-mix(in srgb, var(--o-accent) 16%, transparent);
+    0 0 22px color-mix(in srgb, var(--o-accent) 30%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
   .chat-composer {
@@ -385,19 +320,4 @@ body:has([data-satin-page]) {
       box-shadow 0.35s var(--o-ease-out),
       border-color 0.35s var(--o-ease-out);
   }
-}
-
-/* A soft mint halo behind the big mark on the welcome screen. */
-.chat-hero-glow::before {
-  content: "";
-  position: absolute;
-  inset: -45%;
-  z-index: -1;
-  border-radius: 999px;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--o-accent) 22%, transparent),
-    transparent 65%
-  );
-  filter: blur(6px);
 }

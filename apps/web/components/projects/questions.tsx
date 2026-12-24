@@ -6,8 +6,7 @@ import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { Checkbox } from '../models/checkbox';
 
-const input =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 text-fg focus-visible:border-focus';
+const input = 'field';
 
 /** At most five questions; each can be skipped, and says what Omniop assumes if it is. */
 export function Questions(props: {
@@ -195,11 +194,7 @@ export function Questions(props: {
           {t.answersFailed}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={busy}
-        className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-      >
+      <button type="submit" disabled={busy} className="btn btn-plain">
         {t.saveAnswers}
       </button>
     </form>

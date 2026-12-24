@@ -25,7 +25,7 @@ export function Everywhere({ withPlan }: { withPlan: boolean }) {
   const url = `${origin}/api/v1/omniop-check.mjs`;
   return (
     <details className="border-line border-t pt-2">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">
+      <summary className="link inline-flex min-h-11 cursor-pointer items-center font-medium">
         {t.title}
       </summary>
       <div className="space-y-5 pt-3">

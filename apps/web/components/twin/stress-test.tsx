@@ -4,6 +4,7 @@ import { forecast, type Setup, stressTest, type TwinPart } from '@omniop/chronot
 import type { TwinInputs } from '@omniop/contracts';
 import { type ReactNode, useDeferredValue, useId, useMemo } from 'react';
 import { en } from '../../lib/i18n/en';
+import { PlusIcon } from '../icons';
 import { rateNote, useMoney } from '../money-provider';
 import { ScrollBox } from '../scroll-box';
 import { BehaviourFields } from './behaviour';
@@ -76,7 +77,7 @@ export function StressTest({
         <p className="max-w-[60ch]">
           {t.verdict(about(result.planUsd), about(result.badUsd), times)}
         </p>
-        <dl className="grid gap-4 sm:grid-cols-3">
+        <dl className="border-line border-b">
           {(
             [
               ['normal', result.normalUsd],
@@ -84,10 +85,17 @@ export function StressTest({
               ['veryBad', result.veryBadUsd],
             ] as const
           ).map(([key, usd]) => (
-            <div key={key} className="rounded-xl border border-line p-4">
-              <dt className="text-sm">{t.figures[key].label}</dt>
-              <dd className="mt-1 font-medium text-2xl tracking-[-0.02em]">{about(usd)}</dd>
-              <dd className="mt-1 text-muted text-sm">{t.figures[key].help}</dd>
+            <div
+              key={key}
+              className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-line border-t py-3 sm:grid-cols-[9rem_9rem_1fr]"
+            >
+              <dt>{t.figures[key].label}</dt>
+              <dd className="text-right font-medium text-xl tabular-nums tracking-[-0.02em] sm:text-left">
+                {about(usd)}
+              </dd>
+              <dd className="col-span-full text-muted text-sm sm:col-auto">
+                {t.figures[key].help}
+              </dd>
             </div>
           ))}
         </dl>
@@ -112,7 +120,7 @@ export function StressTest({
                 </div>
                 <div
                   aria-hidden="true"
-                  className="mt-1 h-2 rounded-r-sm bg-accent"
+                  className="mt-1.5 h-1.5 bg-line-strong"
                   style={{ width: `${Math.max(1, (Number(d.extraUsd) / largest) * 100)}%` }}
                 />
               </li>
@@ -235,7 +243,7 @@ function Fold({ title, lede, children }: { title: string; lede?: string; childre
           aria-hidden="true"
           className="text-muted transition-transform duration-150 group-open:rotate-45 motion-reduce:transition-none"
         >
-          +
+          <PlusIcon />
         </span>
       </summary>
       <div className="space-y-4 pb-6">

@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 export default function ModelsPage() {
   const t = en.models;
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:py-14">
-      <h1 className="font-medium text-3xl tracking-[-0.03em]">{t.title}</h1>
-      <p className="mt-2 max-w-prose text-muted">{t.lede}</p>
-      <p className="mt-1 text-muted text-sm">{t.dataNote}</p>
-      <div className="mt-8">
+    <div className="page-wide">
+      <h1 className="page-title">{t.title}</h1>
+      <p className="page-lede">{t.lede}</p>
+      <p className="mt-1.5 max-w-[65ch] text-muted text-sm">{t.dataNote}</p>
+      <div className="mt-10">
         <Explorer />
       </div>
     </div>

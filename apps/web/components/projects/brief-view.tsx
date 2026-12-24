@@ -8,8 +8,7 @@ import { en } from '../../lib/i18n/en';
 import { Checkbox } from '../models/checkbox';
 
 type Fact = { value: unknown; origin: string; quote?: string };
-const input =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 text-fg focus-visible:border-focus';
+const input = 'field';
 const number = new Intl.NumberFormat('en');
 
 function show(key: string, fact: Fact | undefined): string {
@@ -29,13 +28,11 @@ function show(key: string, fact: Fact | undefined): string {
 
 function Origin({ fact }: { fact: Fact }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-2 text-xs">
-      <span
-        className={`rounded-full border px-2 py-0.5 ${fact.origin === 'assumed' ? 'border-dashed border-line-strong text-muted' : 'border-line-strong text-fg'}`}
-      >
+    <span className="block text-muted text-sm">
+      <span className={fact.origin === 'assumed' ? 'text-fg' : undefined}>
         {en.projects.origins[fact.origin] ?? fact.origin}
       </span>
-      {fact.quote ? <span className="text-muted">“{fact.quote}”</span> : null}
+      {fact.quote ? <>: “{fact.quote}”</> : null}
     </span>
   );
 }
@@ -92,7 +89,7 @@ export function BriefView(props: { view: ProjectView; onSaved: (view: ProjectVie
 
   const field = (key: string, label: string, control: ReactNode) => (
     <div key={key} className="space-y-1">
-      <label htmlFor={`${id}-${key}`} className="block font-medium text-sm">
+      <label htmlFor={`${id}-${key}`} className="field-label">
         {label}
       </label>
       {control}
@@ -284,11 +281,7 @@ export function BriefView(props: { view: ProjectView; onSaved: (view: ProjectVie
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-          >
+          <button type="submit" disabled={busy} className="btn btn-plain">
             {t.save}
           </button>
           <button
@@ -297,7 +290,7 @@ export function BriefView(props: { view: ProjectView; onSaved: (view: ProjectVie
               setDraft(brief);
               setEditing(false);
             }}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5"
+            className="btn btn-plain"
           >
             {t.cancel}
           </button>
@@ -327,7 +320,7 @@ export function BriefView(props: { view: ProjectView; onSaved: (view: ProjectVie
           setDraft(brief);
           setEditing(true);
         }}
-        className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised"
+        className="btn btn-plain"
       >
         {t.edit}
       </button>

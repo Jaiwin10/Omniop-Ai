@@ -145,7 +145,7 @@ export function CurrencySelect({
       id={id}
       value={value}
       onChange={(event) => isCurrency(event.target.value) && onChange(event.target.value)}
-      className="block min-h-11 max-w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg text-sm focus-visible:border-focus"
+      className="field max-w-full w-auto"
     >
       {(Object.keys(CURRENCY_NAMES) as Currency[])
         .filter((c) => rates.perUsd[c] || c === value)

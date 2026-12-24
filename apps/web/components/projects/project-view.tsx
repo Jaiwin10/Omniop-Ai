@@ -9,6 +9,7 @@ import { CheckSection } from '../check/section';
 import { UnitEconomics } from '../economics/simulator';
 import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
+import { ArrowLeftIcon } from '../icons';
 import { MoneyProvider } from '../money-provider';
 import { ProofLab } from '../prooflab/section';
 import { TwinSection } from '../twin/section';
@@ -206,16 +207,12 @@ export function ProjectPage({ id }: { id: string }) {
   const budget = view.brief.budget?.value.currency;
   return (
     <MoneyProvider budget={budget}>
-      <header className="mb-6 max-w-3xl lg:ml-56">
-        <a
-          href="/projects"
-          className="inline-flex min-h-11 items-center text-muted text-sm hover:underline"
-        >
-          ← {t.title}
+      <header className="mb-8 max-w-3xl lg:ml-56">
+        <a href="/projects" className="btn btn-quiet -ml-3">
+          <ArrowLeftIcon />
+          {t.title}
         </a>
-        <h1 className="font-medium text-3xl leading-tight tracking-[-0.03em]">
-          {view.project.title}
-        </h1>
+        <h1 className="page-title">{view.project.title}</h1>
         <div className="mt-1 flex flex-wrap items-center gap-x-4">
           <p className="text-muted text-sm">
             {t.statuses[view.project.status]} · v{view.project.version}
@@ -223,7 +220,7 @@ export function ProjectPage({ id }: { id: string }) {
           {view.project.conversationId ? (
             <a
               href={`/chat/${view.project.conversationId}`}
-              className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+              className="link inline-flex min-h-11 items-center text-sm"
             >
               {t.discuss}
             </a>
@@ -234,37 +231,33 @@ export function ProjectPage({ id }: { id: string }) {
         className={`lg:grid lg:grid-cols-[12rem_minmax(0,48rem)] lg:gap-8 ${confirmed && !ready ? 'invisible' : ''}`}
       >
         <PlanNav sections={page} />
-        <div className="mt-6 min-w-0 space-y-6 lg:mt-0">
+        <div className="min-w-0">
           {page.map((s) => (
             <section
               key={s.id}
               id={s.id}
               aria-labelledby={`${s.id}-title`}
-              className="scroll-mt-20 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:scroll-mt-8"
+              className="part scroll-mt-16 first:border-t-0 lg:scroll-mt-0 lg:first:pt-0"
             >
-              <h2
-                id={`${s.id}-title`}
-                tabIndex={-1}
-                className="font-medium text-lg focus:outline-none"
-              >
+              <h2 id={`${s.id}-title`} tabIndex={-1} className="part-title focus:outline-none">
                 {s.title}
               </h2>
-              {s.lede ? <p className="mb-4 text-muted text-sm">{s.lede}</p> : null}
-              <div className={s.lede ? '' : 'mt-4'}>{s.body}</div>
+              {s.lede ? <p className="part-lede">{s.lede}</p> : null}
+              <div className="mt-6">{s.body}</div>
             </section>
           ))}
           {confirmed ? (
-            <p role="status" className="text-muted text-sm">
+            <p role="status" className="part text-muted text-sm">
               {t.confirmed}
             </p>
           ) : (
-            <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-line-strong bg-raised px-5 py-4 shadow-[var(--o-shadow-pop)]">
+            <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-line-strong bg-raised px-5 py-4 shadow-[var(--o-shadow-pop)]">
               <p className="min-w-0 flex-1 basis-64 text-sm">{t.confirmHint}</p>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void confirm()}
-                className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {t.confirm}
               </button>
@@ -313,17 +306,16 @@ export function ProjectsHome() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-14">
       {projects && projects.length === 0 ? <GettingStarted /> : null}
       <form
-        className="space-y-3 rounded-2xl border border-line bg-surface p-5 sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
           void analyse();
         }}
       >
-        <h2 className="font-medium text-lg">{t.newTitle}</h2>
-        <label htmlFor="project-description" className="block font-medium text-sm">
+        <h2 className="part-title mb-5">{t.newTitle}</h2>
+        <label htmlFor="project-description" className="field-label">
           {t.descriptionLabel}
         </label>
         <textarea
@@ -333,17 +325,13 @@ export function ProjectsHome() {
           value={description}
           aria-describedby="project-description-help"
           onChange={(event) => setDescription(event.target.value)}
-          className="block w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-fg focus-visible:border-focus"
+          className="field"
         />
-        <p id="project-description-help" className="text-muted text-sm">
+        <p id="project-description-help" className="mt-2 max-w-[65ch] text-muted text-sm">
           {t.descriptionHelp}
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={busy || !description.trim()}
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
-          >
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={busy || !description.trim()} className="btn btn-primary">
             {t.analyse}
           </button>
           <p role="status" className="text-muted text-sm">
@@ -352,18 +340,20 @@ export function ProjectsHome() {
         </div>
       </form>
       <section aria-labelledby="projects-list">
-        <h2 id="projects-list" className="mb-3 font-medium text-lg">
-          {t.title}
+        <h2 id="projects-list" className="part-title mb-4">
+          {t.listTitle}
         </h2>
         {projects && projects.length === 0 ? <p className="text-muted">{t.none}</p> : null}
-        <ul className="space-y-2">
+        <ul className="border-line border-b">
           {(projects ?? []).map((p) => (
             <li key={p.id}>
               <a
                 href={`/projects/${p.id}`}
-                className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line px-4 py-2 hover:bg-raised"
+                className="group/p flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-0.5 border-line border-t py-3"
               >
-                <span className="font-medium">{p.title}</span>
+                <span className="min-w-0 font-medium underline-offset-4 group-hover/p:underline">
+                  {p.title}
+                </span>
                 <span className="text-muted text-sm">{t.statuses[p.status]}</span>
               </a>
             </li>
