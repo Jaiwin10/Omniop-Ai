@@ -62,7 +62,7 @@ export function PlanNav({ sections }: { sections: PlanSection[] }) {
             <a
               href={`#${s.id}`}
               aria-current={s.id === current ? 'location' : undefined}
-              className="flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-muted text-sm transition-colors duration-150 hover:text-fg aria-[current]:bg-raised aria-[current]:text-fg lg:min-h-10"
+              className="flex min-h-11 items-center whitespace-nowrap px-3 text-muted text-sm transition-colors duration-150 hover:text-fg aria-[current]:font-medium aria-[current]:text-fg lg:min-h-9 lg:px-0"
             >
               {s.label}
             </a>

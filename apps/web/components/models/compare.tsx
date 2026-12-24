@@ -16,13 +16,13 @@ export function Compare({ details }: { details: ModelDetail[] }) {
       <table className="w-full min-w-[40rem] text-sm">
         <thead>
           <tr>
-            <th className="px-3 pb-2 text-left font-medium text-muted">
+            <th className="pr-6 pb-2 text-left font-medium text-muted">
               <span className="sr-only">Field</span>
             </th>
             {details.map((d) => (
               <th
                 key={`${d.model.providerId}/${d.model.modelKey}`}
-                className="px-3 pb-2 text-left align-bottom"
+                className="pr-6 pb-2 text-left align-bottom"
               >
                 <a
                   href={modelHref(d.model.providerId, d.model.modelKey)}
@@ -40,7 +40,7 @@ export function Compare({ details }: { details: ModelDetail[] }) {
             <tr>
               <th
                 colSpan={details.length + 1}
-                className="px-3 pt-6 pb-2 text-left font-medium text-base"
+                className="pt-10 pb-3 text-left font-medium text-xl tracking-[-0.02em]"
               >
                 {t.groups[group.id]}
               </th>
@@ -48,22 +48,20 @@ export function Compare({ details }: { details: ModelDetail[] }) {
             {group.fields.map((field) => {
               const differs = new Set(details.map((d) => shown(d, field))).size > 1;
               return (
-                <tr key={field} className={differs ? 'bg-raised' : undefined}>
+                <tr key={field}>
                   <th
                     scope="row"
-                    className="border-line border-t px-3 py-3 text-left align-top font-normal text-muted"
+                    className="border-line border-t py-3 pr-6 text-left align-top font-normal text-muted"
                   >
-                    {t.fields[field]}
-                    {differs ? (
-                      <span className="mt-1 block w-fit rounded-full border border-line-strong px-2 py-0.5 text-fg text-xs">
-                        {t.differs}
-                      </span>
-                    ) : null}
+                    <span className={differs ? 'font-medium text-fg' : undefined}>
+                      {t.fields[field]}
+                    </span>
+                    {differs ? <span className="block text-sm">{t.differs}</span> : null}
                   </th>
                   {details.map((d) => (
                     <td
                       key={`${d.model.providerId}/${d.model.modelKey}`}
-                      className="border-line border-t px-3 py-3 align-top"
+                      className="border-line border-t py-3 pr-6 align-top"
                     >
                       <ValueCell field={field} resolved={d.model.fields[field]} />
                     </td>

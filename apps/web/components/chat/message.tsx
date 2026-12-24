@@ -4,12 +4,12 @@ import type { ChatMessage } from '@omniop/contracts';
 import { splitFollowUps } from '@omniop/contracts';
 import { useId, useState } from 'react';
 import { en } from '../../lib/i18n/en';
-import { CheckIcon, CopyIcon, EditIcon, ReplyMark, RetryIcon, Thumb } from './icons';
+import { CheckIcon, CopyIcon, EditIcon, ReplyMark, RetryIcon, Thumb } from '../icons';
 import { Markdown } from './markdown';
 
 /** Icon buttons: 44px targets, a label on hover and focus (data-tip), the name for screen readers. */
 const action =
-  'chat-tip inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-muted text-sm transition-colors duration-150 hover:bg-raised hover:text-fg aria-pressed:text-accent-fg';
+  'chat-tip inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-muted text-sm transition-colors duration-150 hover:bg-raised hover:text-fg aria-pressed:text-accent-fg';
 
 type Props = {
   message: ChatMessage;
@@ -17,7 +17,6 @@ type Props = {
   isLast: boolean;
   /** A reply is streaming somewhere in this conversation. */
   streaming: boolean;
-  /** This streaming reply is looking facts up in the model catalogue. */
   /** A lookup is running: the model catalogue, or saving to the project being planned. */
   lookingUp?: boolean | 'project';
   onCopy: (text: string) => Promise<void>;
@@ -67,20 +66,13 @@ function UserMessage({ message, isLast, streaming, onEdit }: Props) {
           rows={3}
           // biome-ignore lint/a11y/noAutofocus: the person just asked to edit this message.
           autoFocus
-          className="block w-full resize-y rounded-2xl border border-focus bg-surface px-4 py-3 text-fg outline-none"
+          className="field resize-y border-focus"
         />
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center rounded-full px-4 text-muted text-sm hover:bg-raised hover:text-fg"
-            onClick={() => setEditing(false)}
-          >
+          <button type="button" className="btn btn-quiet" onClick={() => setEditing(false)}>
             {t.cancelEdit}
           </button>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 font-medium text-on-accent text-sm transition-transform duration-150 active:scale-[0.97]"
-          >
+          <button type="submit" className="btn btn-primary">
             {t.saveEdit}
           </button>
         </div>
@@ -90,7 +82,7 @@ function UserMessage({ message, isLast, streaming, onEdit }: Props) {
   return (
     <div className="chat-rise group ml-auto flex max-w-[85%] flex-col items-end">
       <h3 className="sr-only">{t.you}</h3>
-      <div className="whitespace-pre-wrap break-words rounded-3xl rounded-br-lg border border-line bg-raised px-4 py-2.5 text-fg leading-relaxed">
+      <div className="whitespace-pre-wrap break-words rounded-xl bg-raised px-4 py-2.5 text-fg leading-relaxed">
         {message.content}
       </div>
       {isLast && !streaming ? (
@@ -136,11 +128,7 @@ function AssistantMessage({
       <div className="min-w-0 flex-1">
         <h3 className="sr-only">{t.omniop}</h3>
         {live && lookingUp ? (
-          <p
-            role="status"
-            className="mb-2 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-muted text-sm"
-          >
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+          <p role="status" className="mb-2 pt-1 text-muted">
             {lookingUp === 'project' ? t.updatingProject : t.lookingUp}
           </p>
         ) : waiting ? (
@@ -157,11 +145,7 @@ function AssistantMessage({
             />
           ) : null}
         </div>
-        {note ? (
-          <p className="mt-3 inline-flex rounded-xl border border-line px-3 py-2 text-muted text-sm">
-            {note}
-          </p>
-        ) : null}
+        {note ? <p className="mt-3 text-muted text-sm">{note}</p> : null}
         {!live && !streaming ? (
           <div
             className={`mt-1 -ml-2.5 flex flex-wrap items-center gap-0.5 ${isLast ? '' : 'chat-reveal'}`}
@@ -229,9 +213,7 @@ function AssistantMessage({
             ) : null}
             {/* Which AI model answered stays private (ADR-062); only the test stand-in says what it is. */}
             {message.model?.startsWith('fake/') ? (
-              <span className="ml-auto rounded-full border border-line px-2.5 py-1 font-mono text-[0.6875rem] text-muted">
-                {t.standIn}
-              </span>
+              <span className="ml-2.5 text-muted text-sm">{t.standIn}</span>
             ) : null}
           </div>
         ) : null}

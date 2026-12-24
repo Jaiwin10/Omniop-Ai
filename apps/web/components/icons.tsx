@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Small line icons for the chat, drawn on a 24-unit grid in the current text colour. */
+/** Small line icons, drawn on a 24-unit grid in the current text colour. */
 function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
   return (
     <svg
@@ -80,6 +80,24 @@ export const StopIcon = () => (
 export const ArrowRightIcon = () => (
   <Icon size={16}>
     <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
+
+export const ArrowLeftIcon = () => (
+  <Icon size={16}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </Icon>
+);
+
+export const CrossIcon = () => (
+  <Icon>
+    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+  </Icon>
+);
+
+export const DashIcon = () => (
+  <Icon>
+    <path d="M6 12h12" />
   </Icon>
 );
 

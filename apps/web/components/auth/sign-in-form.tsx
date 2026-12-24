@@ -13,12 +13,9 @@ import { en } from '../../lib/i18n/en';
 
 type Props = { next: string; initialEmail: string; initialError: string | null };
 
-const field =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 text-fg placeholder:text-faint focus-visible:border-focus';
-const primary =
-  'flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60';
-const quiet =
-  'inline-flex min-h-11 items-center rounded-full px-3 text-muted text-sm hover:text-fg';
+const field = 'field';
+const primary = 'btn btn-primary w-full';
+const quiet = 'btn btn-quiet';
 
 export function SignInForm({ next, initialEmail, initialError }: Props) {
   const t = en.auth;
@@ -77,7 +74,7 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
             {signInErrorMessage(errorCode)}
           </p>
           {errorCode === 'invite_required' ? (
-            <a href="/waitlist" className="text-accent-fg text-sm underline underline-offset-4">
+            <a href="/waitlist" className="link text-sm">
               {t.joinWaitlist}
             </a>
           ) : null}
@@ -86,7 +83,7 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
 
       {!emailEnabled ? null : step === 'email' ? (
         <form onSubmit={sendCode} className="space-y-3">
-          <label htmlFor={`${id}-email`} className="block font-medium text-sm">
+          <label htmlFor={`${id}-email`} className="field-label">
             {t.emailLabel}
           </label>
           <input
@@ -110,12 +107,12 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
           {methods?.signup === 'open' ? null : (
             <p className="text-muted text-sm">
               {t.noInvite}{' '}
-              <a href="/waitlist" className="text-accent-fg underline underline-offset-4">
+              <a href="/waitlist" className="link text-fg">
                 {t.joinWaitlist}
               </a>
             </p>
           )}
-          <label htmlFor={`${id}-code`} className="block font-medium text-sm">
+          <label htmlFor={`${id}-code`} className="field-label">
             {t.codeLabel}
           </label>
           <input
@@ -158,7 +155,7 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
 
       {methods && (methods.google || methods.github) ? (
         <div className="space-y-3">
-          {emailEnabled ? <p className="text-center text-faint text-sm">{t.or}</p> : null}
+          {emailEnabled ? <p className="text-muted text-sm">{t.or}</p> : null}
           {(['google', 'github'] as const)
             .filter((provider) => methods[provider])
             .map((provider) => (
@@ -166,7 +163,7 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
                 key={provider}
                 type="button"
                 onClick={() => void startSocialSignIn(provider, next)}
-                className="flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong px-5 font-medium text-fg hover:bg-raised"
+                className="btn btn-plain w-full"
               >
                 {t.continueWith[provider]}
               </button>
@@ -176,11 +173,11 @@ export function SignInForm({ next, initialEmail, initialError }: Props) {
 
       <p className="text-muted text-xs">
         {t.agree}{' '}
-        <a href="/terms" className="underline underline-offset-4 hover:text-fg">
+        <a href="/terms" className="link hover:text-fg">
           {t.termsLink}
         </a>{' '}
         {t.and}{' '}
-        <a href="/privacy" className="underline underline-offset-4 hover:text-fg">
+        <a href="/privacy" className="link hover:text-fg">
           {t.privacyLink}
         </a>
         .

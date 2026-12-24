@@ -11,13 +11,10 @@ export default async function AdminPage() {
   if (!viewer) redirect('/sign-in?next=/admin');
   if (!viewer.isAdmin) notFound();
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-12 sm:py-16">
+    <div className="page-wide max-w-6xl">
       <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-medium text-3xl tracking-[-0.03em]">{en.admin.title}</h1>
-        <a
-          href="/admin/registry"
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm hover:bg-raised"
-        >
+        <h1 className="page-title">{en.admin.title}</h1>
+        <a href="/admin/registry" className="btn btn-plain">
           {en.registry.adminLink}
         </a>
       </div>

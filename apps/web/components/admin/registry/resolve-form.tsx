@@ -12,8 +12,7 @@ const isHttps = (text: string) => {
   }
 };
 
-const input =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 text-fg focus-visible:border-focus';
+const input = 'field';
 
 /** Settles a disagreement with a value an admin checked on the provider's official page. */
 const keypad = (field: string) =>
@@ -57,7 +56,7 @@ export function ResolveForm(props: { disputeId: string; field: string; onResolve
     <form onSubmit={onSubmit} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label htmlFor={`${id}-value`} className="block font-medium text-sm">
+          <label htmlFor={`${id}-value`} className="field-label">
             {t.value}
           </label>
           <input
@@ -71,7 +70,7 @@ export function ResolveForm(props: { disputeId: string; field: string; onResolve
           />
         </div>
         <div className="space-y-1">
-          <label htmlFor={`${id}-evidence`} className="block font-medium text-sm">
+          <label htmlFor={`${id}-evidence`} className="field-label">
             {t.evidence}
           </label>
           <input
@@ -93,7 +92,7 @@ export function ResolveForm(props: { disputeId: string; field: string; onResolve
         </div>
       </div>
       <div className="space-y-1">
-        <label htmlFor={`${id}-note`} className="block font-medium text-sm">
+        <label htmlFor={`${id}-note`} className="field-label">
           {t.note}
         </label>
         <input
@@ -105,11 +104,7 @@ export function ResolveForm(props: { disputeId: string; field: string; onResolve
           className={input}
         />
       </div>
-      <button
-        type="submit"
-        disabled={!ready}
-        className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
-      >
+      <button type="submit" disabled={!ready} className="btn btn-primary">
         {busy ? t.saving : t.submit}
       </button>
       {error ? (

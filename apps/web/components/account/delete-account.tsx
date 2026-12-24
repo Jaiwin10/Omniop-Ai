@@ -33,7 +33,7 @@ export function DeleteAccount({ email }: { email: string }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <label htmlFor={`${id}-email`} className="block font-medium text-sm">
+      <label htmlFor={`${id}-email`} className="field-label">
         {t.typeEmail}
       </label>
       <input
@@ -42,13 +42,9 @@ export function DeleteAccount({ email }: { email: string }) {
         autoComplete="off"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
-        className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 text-fg focus-visible:border-focus"
+        className="field"
       />
-      <button
-        type="submit"
-        disabled={!matches || busy}
-        className="inline-flex min-h-11 items-center rounded-full border border-danger-fg px-5 font-medium text-danger-fg disabled:opacity-50"
-      >
+      <button type="submit" disabled={!matches || busy} className="btn btn-danger">
         {busy ? t.deleting : t.confirm}
       </button>
       {problem === 'not_fresh' ? (
@@ -56,7 +52,7 @@ export function DeleteAccount({ email }: { email: string }) {
           <p>{t.notFresh}</p>
           <a
             href="/sign-in?next=/account&reauth=1"
-            className="text-accent-fg underline underline-offset-4"
+            className="link inline-flex min-h-11 items-center"
           >
             {t.signInAgain}
           </a>

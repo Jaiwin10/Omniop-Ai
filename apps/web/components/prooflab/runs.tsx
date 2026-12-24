@@ -14,8 +14,6 @@ type Plan = { calls: number; worstCaseUsd: string; problems: string[] };
 
 const RUNNABLE = new Set(['google', 'anthropic', 'openai']);
 const count = new Intl.NumberFormat('en');
-const button =
-  'inline-flex min-h-11 items-center rounded-full px-5 font-medium disabled:opacity-60';
 const id = (c: { providerId: string; modelKey: string }) => `${c.providerId}/${c.modelKey}`;
 /** Tiny measured costs keep their significant digits ("USD 0.000048"). */
 const usd = (amount: string) => {
@@ -197,7 +195,7 @@ export function RunPanel({
             })}
           </fieldset>
           <div className="max-w-md">
-            <label htmlFor="prooflab-add-model" className="block text-sm">
+            <label htmlFor="prooflab-add-model" className="field-label">
               {t.addModel}
             </label>
             <select
@@ -213,7 +211,7 @@ export function RunPanel({
                     : [...current, id(pick)],
                 );
               }}
-              className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+              className="field"
             >
               <option value="">{t.addModelPlaceholder}</option>
               {keyProviders.map((provider) => {
@@ -235,7 +233,7 @@ export function RunPanel({
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label htmlFor="prooflab-limit" className="block text-sm">
+              <label htmlFor="prooflab-limit" className="field-label">
                 {t.spendLimit}
               </label>
               <input
@@ -243,14 +241,14 @@ export function RunPanel({
                 inputMode="decimal"
                 value={limit}
                 onChange={(e) => setLimit(e.target.value)}
-                className="block min-h-11 w-32 rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+                className="field w-32"
               />
             </div>
             <button
               type="button"
               disabled={running || selected.length === 0}
               onClick={() => void start(false)}
-              className={`${button} bg-accent text-on-accent`}
+              className="btn btn-primary"
             >
               {t.start}
             </button>
@@ -259,34 +257,22 @@ export function RunPanel({
                 type="button"
                 disabled={run?.status === 'cancelled'}
                 onClick={() => void cancel()}
-                className={`${button} border border-line-strong`}
+                className="btn btn-plain"
               >
                 {t.cancel}
               </button>
             ) : null}
           </div>
           {plan ? (
-            <div
-              role="alertdialog"
-              aria-labelledby="prooflab-confirm"
-              className="space-y-3 rounded-xl border border-line-strong p-4"
-            >
+            <div role="alertdialog" aria-labelledby="prooflab-confirm" className="notice space-y-3">
               <p id="prooflab-confirm">
                 {t.confirmText(count.format(plan.calls), formatUsd(plan.worstCaseUsd))}
               </p>
               <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => void start(true)}
-                  className={`${button} bg-accent text-on-accent`}
-                >
+                <button type="button" onClick={() => void start(true)} className="btn btn-primary">
                   {t.confirm}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setPlan(null)}
-                  className={`${button} border border-line-strong`}
-                >
+                <button type="button" onClick={() => setPlan(null)} className="btn btn-plain">
                   {t.notNow}
                 </button>
               </div>
@@ -311,7 +297,7 @@ export function RunPanel({
               type="button"
               disabled={run?.status === 'cancelled'}
               onClick={() => void cancel()}
-              className={`${button} border border-line-strong`}
+              className="btn btn-plain"
             >
               {t.cancel}
             </button>
@@ -346,11 +332,8 @@ function Results({
   return (
     <div className="space-y-4">
       {verdict ? (
-        <section
-          aria-labelledby="prooflab-verdict"
-          className="space-y-1 rounded-xl border border-line-strong p-4"
-        >
-          <h4 id="prooflab-verdict" className="font-medium">
+        <section aria-labelledby="prooflab-verdict" className="space-y-1">
+          <h4 id="prooflab-verdict" className="font-medium text-lg">
             {t.verdict.title}
           </h4>
           {verdict.kind === 'review' ? <p>{t.verdict.review(verdict.count)}</p> : null}
@@ -393,19 +376,19 @@ function Results({
               <th scope="col" className="py-2 pr-2 font-medium">
                 {t.columns.model}
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-medium">
                 {t.columns.passed}
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-medium">
                 {t.columns.latency}
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-medium">
                 {t.columns.tokens}
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-medium">
                 {t.columns.cost}
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-medium">
                 {t.columns.perSuccess}
               </th>
             </tr>
@@ -416,15 +399,19 @@ function Results({
                 <th scope="row" className="py-2 pr-2 text-left font-normal">
                   {s.displayName}
                 </th>
-                <td className="whitespace-nowrap px-2 py-2">{t.passedOf(s.passed, s.cases)}</td>
-                <td className="whitespace-nowrap px-2 py-2">
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                  {t.passedOf(s.passed, s.cases)}
+                </td>
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
                   {s.medianLatencyMs === null ? '—' : `${(s.medianLatencyMs / 1000).toFixed(1)} s`}
                 </td>
-                <td className="whitespace-nowrap px-2 py-2">
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
                   {count.format(s.inputTokens)} / {count.format(s.outputTokens)}
                 </td>
-                <td className="whitespace-nowrap px-2 py-2">{usd(s.costUsd)}</td>
-                <td className="whitespace-nowrap px-2 py-2 font-medium">
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                  {usd(s.costUsd)}
+                </td>
+                <td className="whitespace-nowrap px-2 py-2 text-right font-medium tabular-nums">
                   {s.costPerSuccessUsd ? usd(s.costPerSuccessUsd) : t.nonePassed}
                 </td>
               </tr>

@@ -35,7 +35,7 @@ export function FeedbackForm({ page, onDone }: { page: string; onDone: () => voi
         if (message.trim()) void send();
       }}
     >
-      <label htmlFor="feedback-message" className="block font-medium text-sm">
+      <label htmlFor="feedback-message" className="field-label">
         {t.label}
       </label>
       <textarea
@@ -45,24 +45,16 @@ export function FeedbackForm({ page, onDone }: { page: string; onDone: () => voi
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         aria-describedby="feedback-help"
-        className="block w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+        className="field"
       />
       <p id="feedback-help" className="text-muted text-sm">
         {t.help}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={busy || !message.trim()}
-          className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy || !message.trim()} className="btn btn-primary">
           {t.send}
         </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5"
-        >
+        <button type="button" onClick={onDone} className="btn btn-plain">
           {t.cancel}
         </button>
       </div>
@@ -87,14 +79,14 @@ export function FeedbackButton() {
           setPage(window.location.pathname);
           dialog.current?.showModal();
         }}
-        className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm hover:bg-raised"
+        className="btn btn-quiet"
       >
         {en.feedback.open}
       </button>
       <dialog
         ref={dialog}
         aria-labelledby="feedback-title"
-        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-fg backdrop:bg-black/50"
+        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-6 text-fg backdrop:bg-black/50"
       >
         <h2 id="feedback-title" className="mb-3 font-medium text-lg">
           {en.feedback.title}

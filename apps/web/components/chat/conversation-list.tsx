@@ -7,7 +7,7 @@ import {
 import { useEffect, useId, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
-import { PlusIcon, SearchIcon } from './icons';
+import { PlusIcon, SearchIcon } from '../icons';
 
 type Group = keyof typeof en.chat.groups;
 
@@ -59,13 +59,8 @@ export function ConversationList(props: { activeId: string | null; refreshKey: n
       <h2 id={`${id}-title`} className="sr-only">
         {t.conversations}
       </h2>
-      <a
-        href="/chat"
-        className="group/new inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 font-medium text-sm transition-colors duration-150 hover:border-focus hover:bg-raised"
-      >
-        <span className="text-accent-fg transition-transform duration-200 group-hover/new:rotate-90">
-          <PlusIcon />
-        </span>
+      <a href="/chat" className="btn btn-plain justify-start">
+        <PlusIcon />
         {t.newChat}
       </a>
       <label htmlFor={`${id}-search`} className="sr-only">
@@ -81,7 +76,7 @@ export function ConversationList(props: { activeId: string | null; refreshKey: n
           value={query}
           placeholder={t.search}
           onChange={(event) => setQuery(event.target.value)}
-          className="block min-h-11 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-fg text-sm placeholder:text-faint focus-visible:border-focus"
+          className="field pl-10"
         />
       </div>
       {items === null ? null : items.length === 0 ? (
@@ -90,16 +85,14 @@ export function ConversationList(props: { activeId: string | null; refreshKey: n
         <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-2">
           {groups.map((group) => (
             <section key={group.key} aria-label={t.groups[group.key]}>
-              <h3 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-faint uppercase tracking-[var(--o-tracking-label)]">
-                {t.groups[group.key]}
-              </h3>
+              <h3 className="px-3 pb-1 text-faint text-sm">{t.groups[group.key]}</h3>
               <ul className="space-y-0.5">
                 {group.items.map((item) => (
                   <li key={item.id}>
                     <a
                       href={`/chat/${item.id}`}
                       aria-current={item.id === props.activeId ? 'page' : undefined}
-                      className="relative flex min-h-11 items-center rounded-xl px-3 text-muted text-sm transition-colors duration-150 hover:bg-raised hover:text-fg aria-[current=page]:bg-selected aria-[current=page]:text-fg aria-[current=page]:before:absolute aria-[current=page]:before:top-1/2 aria-[current=page]:before:left-0 aria-[current=page]:before:h-4 aria-[current=page]:before:w-[3px] aria-[current=page]:before:-translate-y-1/2 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-accent"
+                      className="flex min-h-11 items-center rounded-lg px-3 text-muted text-sm transition-colors duration-150 hover:bg-raised hover:text-fg aria-[current=page]:bg-selected aria-[current=page]:text-fg"
                     >
                       <span className="truncate">{item.title}</span>
                     </a>

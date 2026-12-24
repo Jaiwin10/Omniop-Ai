@@ -4,26 +4,18 @@ import { en } from '../../lib/i18n/en';
 export function GettingStarted() {
   const t = en.onboarding;
   return (
-    <section
-      aria-labelledby="getting-started"
-      className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
-    >
-      <h2 id="getting-started" className="mb-3 font-medium text-lg">
+    <section aria-labelledby="getting-started">
+      <h2 id="getting-started" className="part-title mb-4">
         {t.title}
       </h2>
-      <ol className="space-y-3">
-        {t.steps.map((step, i) => (
-          <li key={step.title} className="flex gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line-strong font-mono text-sm"
-            >
-              {i + 1}
-            </span>
-            <span>
-              <span className="block font-medium">{step.title}</span>
-              <span className="block text-muted text-sm">{step.body}</span>
-            </span>
+      <ol>
+        {t.steps.map((step) => (
+          <li
+            key={step.title}
+            className="row grid gap-x-8 gap-y-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+          >
+            <span className="font-medium">{step.title}</span>
+            <span className="text-muted">{step.body}</span>
           </li>
         ))}
       </ol>

@@ -4,7 +4,7 @@ import { en } from '../lib/i18n/en';
 /** A short, honest notice where people type to the AI, shown only on the free AI plan. */
 export function AiDataNoticeView({
   tier,
-  className = 'mx-auto w-full max-w-3xl px-5 pt-4 text-muted',
+  className = 'mb-6 max-w-[52ch] text-muted',
 }: {
   tier: AiProviderTier;
   className?: string;
@@ -13,7 +13,7 @@ export function AiDataNoticeView({
   return (
     <p role="note" className={`${className} text-xs`}>
       {en.aiNotice.free}{' '}
-      <a href="/privacy" className="underline underline-offset-4 hover:text-fg">
+      <a href="/privacy" className="link hover:text-fg">
         {en.aiNotice.more}
       </a>
     </p>

@@ -16,13 +16,10 @@ export function SiteHeader() {
         >
           <LensLockup />
         </a>
+        <p className="-ml-4 hidden text-muted text-sm sm:block">{en.site.stage}</p>
         <HeaderNav />
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
-        <p className="hidden items-center gap-2 rounded-full sm:inline-flex border border-line px-3 py-1.5 font-mono text-[length:var(--o-text-label)] text-muted uppercase leading-none tracking-[var(--o-tracking-label)]">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-          {en.site.stage}
-        </p>
         <FeedbackButton />
         <ThemeToggle />
         <AccountMenu />

@@ -7,8 +7,8 @@ import { type AnswerFilter, casesFor, outcomeOf } from './compare';
 
 const t = en.prooflab.runs;
 const FILTERS: AnswerFilter[] = ['all', 'differ', 'review'];
-const pill =
-  'inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 aria-pressed:border-accent aria-pressed:font-medium';
+/** A choice that stays on: neutral until pressed (ADR-074). */
+const choice = 'btn btn-plain aria-pressed:border-accent aria-pressed:bg-raised';
 const id = (c: { providerId: string; modelKey: string }) => `${c.providerId}/${c.modelKey}`;
 
 function expectedText(expected: Expectation): string {
@@ -66,7 +66,7 @@ export function Answers({
                 onClick={() =>
                   setFilter(ids.length > 0 ? { name: f, runId: run.id, ids } : undefined)
                 }
-                className={pill}
+                className={choice}
               >
                 {t.filter[f](ids.length)}
               </button>
@@ -74,13 +74,13 @@ export function Answers({
           })}
         </fieldset>
       ) : null}
-      <ol className="space-y-4">
+      <ol>
         {shown.map((c) => {
           const n = run.cases.indexOf(c) + 1;
           const results = run.results.filter((r) => r.caseId === c.id);
           const correct = results.filter((r) => outcomeOf(r) === 'pass').length;
           return (
-            <li key={c.id} className="space-y-3 rounded-xl border border-line p-4 text-sm">
+            <li key={c.id} className="row space-y-3 text-sm">
               <div className="space-y-1">
                 <div className="flex flex-wrap justify-between gap-x-4">
                   <h5 className="font-medium">{t.example(n)}</h5>
@@ -93,7 +93,7 @@ export function Answers({
                   {expectedText(c.expected)}
                 </p>
               </div>
-              <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+              <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-x-6">
                 {run.models.map((m) => {
                   const r = results.find((x) => id(x) === id(m));
                   return r ? (
@@ -135,7 +135,7 @@ function Answer({
   const outcome = outcomeOf(r);
   if (r.status !== 'done') {
     return (
-      <li className="space-y-2 rounded-lg border border-line p-3">
+      <li className="row space-y-2">
         <h6 className="break-words font-medium">{model}</h6>
         <p className="text-muted">
           {r.status === 'failed'
@@ -148,12 +148,10 @@ function Answer({
     );
   }
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-line p-3">
+    <li className="row flex flex-col gap-2">
       <h6 className="break-words font-medium">{model}</h6>
       <p>
         <span className="font-medium">
-          {outcome === 'pass' ? <span aria-hidden="true">✓ </span> : null}
-          {outcome === 'fail' ? <span aria-hidden="true">✕ </span> : null}
           {t.verdicts[outcome === 'pass' || outcome === 'fail' ? outcome : 'review']}
         </span>{' '}
         <span className="text-muted">
@@ -176,7 +174,7 @@ function Answer({
           aria-pressed={r.humanPass === true}
           aria-label={t.markFor(t.markCorrect, model, example)}
           onClick={() => onReview(r.id, true)}
-          className={pill}
+          className={choice}
         >
           {t.markCorrect}
         </button>
@@ -185,7 +183,7 @@ function Answer({
           aria-pressed={r.humanPass === false}
           aria-label={t.markFor(t.markWrong, model, example)}
           onClick={() => onReview(r.id, false)}
-          className={pill}
+          className={choice}
         >
           {t.markWrong}
         </button>

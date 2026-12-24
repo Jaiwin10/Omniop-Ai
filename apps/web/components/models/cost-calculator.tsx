@@ -24,8 +24,7 @@ const MAX: Record<Field, number> = {
   tokensIn: 10_000_000,
   tokensOut: 10_000_000,
 };
-const control =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg focus-visible:border-focus';
+const control = 'field';
 const tokensFor = (job: Job) => {
   const tokens = TYPICAL_TOKENS[job] ?? { in: 0, out: 0 };
   return { tokensIn: String(tokens.in), tokensOut: String(tokens.out) };
@@ -59,15 +58,12 @@ export function CostCalculator({ model }: { model: ModelSummary }) {
   const prices = pricesOf(model);
   if (!prices) return null;
   return (
-    <section
-      aria-labelledby="cost-calculator"
-      className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
-    >
-      <h2 id="cost-calculator" className="font-medium text-lg">
+    <section aria-labelledby="cost-calculator" className="part">
+      <h2 id="cost-calculator" className="part-title">
         {t.title}
       </h2>
       {prices === 'unlisted' ? (
-        <p className="mt-1 text-muted text-sm">{t.unlisted}</p>
+        <p className="part-lede">{t.unlisted}</p>
       ) : (
         <MoneyProvider>
           <Calculator prices={prices} model={model} />
@@ -103,10 +99,10 @@ function Calculator({ prices: { low, high }, model }: { prices: Prices; model: M
 
   return (
     <>
-      <div className="mt-4 grid gap-6 md:grid-cols-2">
+      <div className="mt-6 grid gap-x-16 gap-y-8 md:grid-cols-2">
         <div className="space-y-3">
           <div>
-            <label htmlFor={`${id}-job`} className="block text-sm">
+            <label htmlFor={`${id}-job`} className="field-label">
               {t.job}
             </label>
             <select
@@ -129,7 +125,7 @@ function Calculator({ prices: { low, high }, model }: { prices: Prices; model: M
           <div className="grid grid-cols-2 items-end gap-3">
             {FIELDS.map((f) => (
               <div key={f}>
-                <label htmlFor={`${id}-${f}`} className="block text-sm">
+                <label htmlFor={`${id}-${f}`} className="field-label">
                   {t.fields[f]}
                 </label>
                 <input
@@ -230,7 +226,7 @@ function Stress({
       className="mt-6 border-line border-t pt-2"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">
+      <summary className="link inline-flex min-h-11 cursor-pointer items-center font-medium">
         {t.stress}
       </summary>
       {open ? (

@@ -17,7 +17,7 @@ export function ServiceNotice() {
   return (
     <div aria-live="polite" data-service-notice className="relative z-30 print:hidden">
       {away ? (
-        <div className="mx-auto mt-2 flex w-[calc(100%-2.5rem)] max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl border border-line-strong bg-surface px-5 py-3 text-sm">
+        <div className="mx-auto mt-2 flex w-[calc(100%-2.5rem)] max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg bg-raised px-5 py-3 text-sm">
           <p className="min-w-0 flex-1 basis-72">{en.service.away}</p>
           <button
             type="button"
@@ -27,7 +27,7 @@ export function ServiceNotice() {
               await recheck();
               setChecking(false);
             }}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 font-medium hover:bg-raised disabled:opacity-60"
+            className="btn btn-plain"
           >
             {checking ? en.service.checking : en.service.check}
           </button>

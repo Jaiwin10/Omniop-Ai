@@ -39,9 +39,9 @@ export function FeedbackInbox() {
   if (!notes) return null;
   if (notes.length === 0) return <p className="text-muted text-sm">{t.none}</p>;
   return (
-    <ul className="space-y-3">
+    <ul>
       {notes.map((n) => (
-        <li key={n.id} className="space-y-2 rounded-xl border border-line p-4 text-sm">
+        <li key={n.id} className="row space-y-2 text-sm">
           <p className="text-muted">
             {t.from(n.email, n.page ?? '—', when.format(new Date(n.createdAt)))}
           </p>
@@ -49,11 +49,7 @@ export function FeedbackInbox() {
           {n.handledAt ? (
             <p className="text-muted">{t.handled}</p>
           ) : (
-            <button
-              type="button"
-              onClick={() => void handled(n.id)}
-              className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 hover:bg-raised"
-            >
+            <button type="button" onClick={() => void handled(n.id)} className="btn btn-plain">
               {t.markHandled}
             </button>
           )}

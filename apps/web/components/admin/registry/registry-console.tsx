@@ -12,9 +12,6 @@ import { en } from '../../../lib/i18n/en';
 import { DisputesTable } from './disputes-table';
 import { RunsTable } from './runs-table';
 
-const card = 'rounded-2xl border border-line bg-surface p-5 sm:p-6';
-const title = 'mb-2 font-medium text-lg tracking-[-0.02em]';
-
 /** Registry health for admins: the latest run of each source and the disagreement queue. */
 export function RegistryConsole() {
   const t = en.registry;
@@ -38,23 +35,23 @@ export function RegistryConsole() {
   }, [load]);
 
   return (
-    <div className="space-y-6">
+    <div>
       {failed ? (
         <p role="alert" className="text-danger-fg text-sm">
           {t.loadFailed}
         </p>
       ) : null}
-      <section aria-labelledby="registry-runs" className={card}>
-        <h2 id="registry-runs" className={`${title} mb-4`}>
+      <section aria-labelledby="registry-runs" className="part">
+        <h2 id="registry-runs" className="part-title mb-5">
           {t.runs.title}
         </h2>
         <RunsTable runs={runs} />
       </section>
-      <section aria-labelledby="registry-disputes" className={card}>
-        <h2 id="registry-disputes" className={title}>
+      <section aria-labelledby="registry-disputes" className="part">
+        <h2 id="registry-disputes" className="part-title">
           {t.disputes.title}
         </h2>
-        <p className="mb-4 max-w-prose text-muted text-sm">{t.disputes.lede}</p>
+        <p className="part-lede mb-5">{t.disputes.lede}</p>
         <p aria-live="polite" className="mb-2 text-sm empty:hidden">
           {notice}
         </p>

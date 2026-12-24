@@ -52,7 +52,7 @@ export function Results(props: {
   const t = en.models;
   return (
     <div>
-      <div aria-hidden="true" className={`${ROW} hidden px-4 pb-2 text-muted text-sm md:grid`}>
+      <div aria-hidden="true" className={`${ROW} hidden pb-2 text-muted text-sm md:grid`}>
         <span>{t.model}</span>
         {COLUMNS.map((field) => (
           <span key={field}>
@@ -64,11 +64,11 @@ export function Results(props: {
         ))}
         <span />
       </div>
-      <ul className="space-y-3 md:space-y-0">
+      <ul>
         {props.models.map((m) => (
           <li
             key={modelId(m)}
-            className={`${ROW} rounded-2xl border border-line bg-surface p-4 md:items-start md:py-3 md:rounded-none md:border-x-0 md:border-b-0 md:bg-transparent`}
+            className={`${ROW} border-line border-t py-4 md:items-start md:py-3`}
           >
             <div className="flex items-start justify-between gap-3 md:block">
               <div className="min-w-0">

@@ -27,8 +27,7 @@ const FIELDS: Field[] = [
 ];
 const NO_RATES = { date: '', source: '', perUsd: { USD: '1' } };
 const PERCENT = new Set<Field>(['payingPercent', 'paymentFeePercent']);
-const input =
-  'block w-full rounded-xl border border-line-strong bg-surface px-3 py-2 min-h-11 text-fg focus-visible:border-focus';
+const input = 'field';
 /** The amounts; which currency they are in is asked separately. */
 type Figures = Omit<EconomicsInputs, 'currency'>;
 const count = new Intl.NumberFormat('en');
@@ -134,7 +133,7 @@ export function UnitEconomics({
   return (
     <div className="space-y-6">
       <div className="max-w-sm">
-        <label htmlFor="economics-option" className="block font-medium text-sm">
+        <label htmlFor="economics-option" className="field-label">
           {t.option}
         </label>
         <select
@@ -162,7 +161,7 @@ export function UnitEconomics({
         <p className="text-muted text-sm">{t.figuresLede}</p>
         {money.rates || currency !== 'USD' ? (
           <div>
-            <label htmlFor="economics-currency" className="block text-sm">
+            <label htmlFor="economics-currency" className="field-label">
               {t.currency}
             </label>
             <CurrencySelect
@@ -179,7 +178,7 @@ export function UnitEconomics({
         <div className="grid gap-3 sm:grid-cols-2">
           {FIELDS.map((f) => (
             <div key={f}>
-              <label htmlFor={`economics-${f}`} className="block text-sm">
+              <label htmlFor={`economics-${f}`} className="field-label">
                 {t.fields[f](currency)}
               </label>
               <input
@@ -199,11 +198,7 @@ export function UnitEconomics({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={!parsed}
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
-          >
+          <button type="submit" disabled={!parsed} className="btn btn-plain">
             {t.save}
           </button>
           <p role="status" className="text-muted text-sm">
@@ -279,7 +274,7 @@ function ScenarioNumber(props: {
 }) {
   return (
     <div>
-      <label htmlFor={props.id} className="block text-sm">
+      <label htmlFor={props.id} className="field-label">
         {props.label}
       </label>
       <input
