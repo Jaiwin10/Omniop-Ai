@@ -381,3 +381,15 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - `sdks.ts` names providers' libraries to recognise them in other people's code. It contacts none of them, so provider adapters stay in `packages/providers`.
 - `/check` works without an account, linked in the header, menu and footer.
 **Consequences:** A new library, or a new way to call one, needs a line in `sdks.ts`. The limits of reading code are listed in KI-122.
+
+## ADR-074 · Screens are flat pages, not stacks of cards (2026-12-24)
+**Context:** The founder found that the app looked made by AI and asked for a full pass to remove what causes it. A review of every screen found the same habits everywhere: cards inside cards, pills for every status, small labels above headings, numbered steps, coloured key words, several mint buttons competing on one screen, glows, and typed symbols used as icons.
+**Decision:**
+- Long pages are one column of parts separated by a thin line and space. Lists are rows. Boxes are left only where something floats, is typed into, is chosen or is dropped.
+- One mint action per screen, or per part of a long page. Every other button is neutral.
+- Status is said in words. Only what needs action gets a colour.
+- Buttons, fields, tabs, parts and page widths are shared classes in `apps/web/app/globals.css`. `DESIGN.md` states the rules, and `PRODUCT.md` what they serve.
+- Fragment Mono is for code and model ids only. Nothing bounces or lifts on hover.
+- Kept because the founders decided it: the silk background, the living Lens mark and its greeting, hold to enter, the frosted bar (ADR-056, 058, 059), and the chat box's mint glow (ADR-060), now only while the box is in use.
+- Superseded: the starter cards and the "Explore" and "You" labels in the chat (ADR-060, 061), the numbered story steps with coloured key words, and the "The mark" section of the home page (ADR-058).
+**Consequences:** New screens use the shared classes instead of their own. No feature, address or stored data changed.

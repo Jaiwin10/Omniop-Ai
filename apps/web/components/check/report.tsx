@@ -114,7 +114,7 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
                 return (
                   <li key={title} className="row space-y-3">
                     <h5 className="font-medium">{title}</h5>
-                    <p className="max-w-prose text-muted text-sm">{message.why}</p>
+                    <p className="max-w-[52ch] text-muted text-sm">{message.why}</p>
                     <Places findings={findings.slice(0, SHOWN)} />
                     {more.length > 0 ? (
                       <details>
@@ -124,7 +124,7 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
                         <Places findings={more} />
                       </details>
                     ) : null}
-                    <p className="max-w-prose text-sm">
+                    <p className="max-w-[52ch] text-sm">
                       <span className="font-medium">{t.todo}</span> {message.how}
                     </p>
                   </li>
@@ -138,7 +138,7 @@ export function CheckReport({ checked: { engine, files, report } }: { checked: C
       {report.findings.length > 0 ? (
         <div className="space-y-3">
           <h4 className="font-medium">{t.fixing}</h4>
-          <p className="max-w-prose text-muted text-sm">{t.briefHint}</p>
+          <p className="max-w-[52ch] text-muted text-sm">{t.briefHint}</p>
           <button
             type="button"
             onClick={() =>

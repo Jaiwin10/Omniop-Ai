@@ -21,7 +21,7 @@ export function ComponentsList({ components }: { components: Component[] }) {
                 <li key={c.id} className="row">
                   <p className="font-medium">{c.name}</p>
                   <p className="text-muted text-sm">{c.purpose}</p>
-                  <p className="mt-2 max-w-[65ch] text-sm">{c.reason}</p>
+                  <p className="mt-2 max-w-[52ch] text-sm">{c.reason}</p>
                   <dl className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
                     <div>
                       <dt className="text-muted">{t.withoutAi}</dt>

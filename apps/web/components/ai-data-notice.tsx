@@ -4,7 +4,7 @@ import { en } from '../lib/i18n/en';
 /** A short, honest notice where people type to the AI, shown only on the free AI plan. */
 export function AiDataNoticeView({
   tier,
-  className = 'mb-6 max-w-[75ch] text-muted',
+  className = 'mb-6 max-w-[52ch] text-muted',
 }: {
   tier: AiProviderTier;
   className?: string;

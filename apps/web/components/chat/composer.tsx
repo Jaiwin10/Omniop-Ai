@@ -27,7 +27,9 @@ export function ChatComposer(props: {
   }, [text]);
 
   useEffect(() => {
-    if (props.autoFocus) ref.current?.focus({ preventScroll: true });
+    // Not on touch screens: focus there opens the keyboard before anyone asked for it.
+    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    if (props.autoFocus && !touch) ref.current?.focus({ preventScroll: true });
   }, [props.autoFocus]);
 
   function send() {

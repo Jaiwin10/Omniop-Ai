@@ -13,7 +13,7 @@ export default function ModelsPage() {
     <div className="page-wide">
       <h1 className="page-title">{t.title}</h1>
       <p className="page-lede">{t.lede}</p>
-      <p className="mt-1.5 max-w-[65ch] text-muted text-sm">{t.dataNote}</p>
+      <p className="mt-1.5 max-w-[52ch] text-muted text-sm">{t.dataNote}</p>
       <div className="mt-10">
         <Explorer />
       </div>

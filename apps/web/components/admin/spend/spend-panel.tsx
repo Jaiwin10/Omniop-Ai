@@ -55,7 +55,7 @@ export function SpendPanel() {
 
   return (
     <div className="space-y-5">
-      <p className="max-w-[65ch] text-muted text-sm">{t.lede}</p>
+      <p className="max-w-[52ch] text-muted text-sm">{t.lede}</p>
       <div className="space-y-2">
         <p className="font-medium tabular-nums">
           {t.used(formatUsd(String(used)), formatUsd(summary.capUsd))}

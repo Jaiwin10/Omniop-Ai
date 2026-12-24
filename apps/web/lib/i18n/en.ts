@@ -103,7 +103,7 @@ export const en = {
       steps: [
         {
           title: 'Understand',
-          text: 'Your idea in plain words becomes clear requirements, and which parts truly need AI.',
+          text: 'Your description becomes clear requirements, and you see which parts truly need AI.',
         },
         {
           title: 'Design',

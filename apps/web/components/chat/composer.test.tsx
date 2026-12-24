@@ -1,10 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { en } from '../../lib/i18n/en';
 import { ChatComposer } from './composer';
 
 const t = en.chat;
+
+const pointer = (coarse: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: coarse && query === '(pointer: coarse)',
+  }));
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('ChatComposer', () => {
   it('sends with Enter and adds a line with Shift+Enter', async () => {
@@ -31,5 +38,17 @@ describe('ChatComposer', () => {
     expect(screen.queryByRole('button', { name: t.send })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: t.stop }));
     expect(onStop).toHaveBeenCalledOnce();
+  });
+
+  it('is ready to type in with a mouse or trackpad', () => {
+    pointer(false);
+    render(<ChatComposer streaming={false} autoFocus onSend={vi.fn()} onStop={vi.fn()} />);
+    expect(screen.getByLabelText(t.promptLabel)).toHaveFocus();
+  });
+
+  it('leaves the keyboard closed on touch screens until someone taps', () => {
+    pointer(true);
+    render(<ChatComposer streaming={false} autoFocus onSend={vi.fn()} onStop={vi.fn()} />);
+    expect(screen.getByLabelText(t.promptLabel)).not.toHaveFocus();
   });
 });

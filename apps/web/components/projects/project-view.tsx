@@ -327,7 +327,7 @@ export function ProjectsHome() {
           onChange={(event) => setDescription(event.target.value)}
           className="field"
         />
-        <p id="project-description-help" className="mt-2 max-w-[65ch] text-muted text-sm">
+        <p id="project-description-help" className="mt-2 max-w-[52ch] text-muted text-sm">
           {t.descriptionHelp}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">

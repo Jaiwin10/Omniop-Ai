@@ -61,7 +61,6 @@
     var(--font-host-grotesk, "Host Grotesk"), system-ui, -apple-system, "Segoe UI", sans-serif;
   --o-font-mono:
     var(--font-fragment-mono, "Fragment Mono"), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --o-text-label: 0.6875rem;
   --o-text-sm: 0.84375rem;
   --o-text-base: 0.96875rem;
   --o-text-lede: 1.0625rem;

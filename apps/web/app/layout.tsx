@@ -15,6 +15,8 @@ const mono = Fragment_Mono({
   subsets: ['latin'],
   weight: '400',
   variable: '--font-fragment-mono',
+  // Only code and model ids use it, so pages without them do not fetch it.
+  preload: false,
   display: 'swap',
 });
 

@@ -29,11 +29,11 @@ export function Everywhere({ withPlan }: { withPlan: boolean }) {
         {t.title}
       </summary>
       <div className="space-y-5 pt-3">
-        <p className="max-w-prose text-muted text-sm">{t.lede}</p>
+        <p className="max-w-[52ch] text-muted text-sm">{t.lede}</p>
         <CopyBlock label={t.terminal} text={`curl -fsSLO ${url} && node omniop-check.mjs`} />
         <CopyBlock label={t.tool} text={t.toolText} />
         <CopyBlock label={t.github} text={workflow(url)} />
-        <p className="max-w-prose text-muted text-sm">{withPlan ? t.planHere : t.plan}</p>
+        <p className="max-w-[52ch] text-muted text-sm">{withPlan ? t.planHere : t.plan}</p>
       </div>
     </details>
   );

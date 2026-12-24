@@ -15,7 +15,7 @@ export default function CheckPage() {
       <div className="mt-8">
         <CodeCheck />
       </div>
-      <p className="mt-10 max-w-prose text-muted text-sm">
+      <p className="mt-10 max-w-[52ch] text-muted text-sm">
         {t.noPlan}{' '}
         <a href="/" className="link text-fg">
           {t.makePlan}

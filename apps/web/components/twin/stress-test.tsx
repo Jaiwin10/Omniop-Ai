@@ -74,7 +74,7 @@ export function StressTest({
   return (
     <div className="space-y-8">
       <div className="space-y-5">
-        <p className="max-w-[60ch]">
+        <p className="max-w-[52ch]">
           {t.verdict(about(result.planUsd), about(result.badUsd), times)}
         </p>
         <dl className="border-line border-b">
