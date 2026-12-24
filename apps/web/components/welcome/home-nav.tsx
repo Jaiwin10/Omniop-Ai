@@ -58,11 +58,7 @@ export function HomeNav() {
         <a href="#ask" className="home-nav-link">
           {t.ask}
         </a>
-        <button
-          type="button"
-          onClick={focusWelcomePrompt}
-          className="ml-1 inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent text-sm"
-        >
+        <button type="button" onClick={focusWelcomePrompt} className="btn btn-primary ml-1">
           {t.start}
         </button>
       </nav>

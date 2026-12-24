@@ -195,6 +195,38 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
     await h.app.close();
   });
 
+  // The background check takes any running run it can see. One without its questions yet would be
+  // finished at once with every question skipped (KI-126).
+  it('never shows a run without its questions, however slowly they are saved', async () => {
+    const { h, start, finished } = await setup(
+      scripted(ab((input) => ({ deltas: [capital(input)] }), undefined)),
+    );
+    await database.db.execute(`create function slow_results() returns trigger language plpgsql
+      as $$ begin perform pg_sleep(0.3); return null; end $$`);
+    await database.db.execute(`create trigger slow_results before insert on proof_results
+      for each statement execute function slow_results()`);
+    try {
+      let saving = true;
+      const starting = start({ models: both(), spendLimitUsd: '1' }).finally(() => {
+        saving = false;
+      });
+      let incomplete = 0;
+      while (saving) {
+        const { rows } = await database.db.execute(`select 1 from proof_runs r
+          where not exists (select 1 from proof_results x where x.run_id = r.id)`);
+        incomplete += rows.length;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(incomplete).toBe(0);
+      const run = await finished((await starting).json().id);
+      expect(run.results.every((r: { status: string }) => r.status === 'done')).toBe(true);
+    } finally {
+      await database.db.execute('drop trigger slow_results on proof_results');
+      await database.db.execute('drop function slow_results()');
+    }
+    await h.app.close();
+  });
+
   it('lists priced models Omniop can run, beyond those in the options', async () => {
     const { h, cookie } = await setup(scripted({}));
     const { models: runnable } = (await h.get('/v1/prooflab/models', cookie)).json();

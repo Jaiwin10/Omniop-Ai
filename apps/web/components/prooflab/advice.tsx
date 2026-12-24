@@ -8,8 +8,6 @@ import { en } from '../../lib/i18n/en';
 import { outcomeOf } from './compare';
 
 const t = en.prooflab.runs.advice;
-const button =
-  'inline-flex min-h-11 items-center rounded-full px-5 font-medium disabled:opacity-60';
 
 /** The examples where at least one model's answer was wrong. */
 export function wrongCases(run: ProofRun): string[] {
@@ -84,10 +82,7 @@ export function FixWrongAnswers({
   }
 
   return (
-    <section
-      aria-labelledby={`${fieldId}-title`}
-      className="space-y-3 rounded-xl border border-line-strong p-4 text-sm"
-    >
+    <section aria-labelledby={`${fieldId}-title`} className="row space-y-3 text-sm">
       <h4 id={`${fieldId}-title`} className="font-medium text-base">
         {t.title}
       </h4>
@@ -98,7 +93,7 @@ export function FixWrongAnswers({
             <span className="font-medium">{t.from(advice.displayName)}</span> {advice.why}
           </p>
           <div>
-            <label htmlFor={fieldId} className="block">
+            <label htmlFor={fieldId} className="field-label">
               {t.field}
             </label>
             <textarea
@@ -107,7 +102,7 @@ export function FixWrongAnswers({
               maxLength={4000}
               rows={6}
               onChange={(e) => setDraft(e.target.value)}
-              className="block w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+              className="field"
             />
           </div>
           <p className="text-muted">{t.cost(advice.costUsd, advice.shown)}</p>
@@ -116,15 +111,11 @@ export function FixWrongAnswers({
               type="button"
               disabled={busy !== null || draft.trim().length === 0 || !saved}
               onClick={() => void saveAndRerun()}
-              className={`${button} bg-accent text-on-accent`}
+              className="btn btn-primary"
             >
               {busy === 'saving' ? t.saving : t.save(wrong.length)}
             </button>
-            <button
-              type="button"
-              onClick={() => setAdvice(null)}
-              className={`${button} border border-line-strong`}
-            >
+            <button type="button" onClick={() => setAdvice(null)} className="btn btn-plain">
               {t.discard}
             </button>
           </div>
@@ -136,15 +127,11 @@ export function FixWrongAnswers({
               type="button"
               disabled={busy !== null}
               onClick={() => void ask()}
-              className={`${button} bg-accent text-on-accent`}
+              className="btn btn-plain"
             >
               {busy === 'asking' ? t.asking : t.ask}
             </button>
-            <button
-              type="button"
-              onClick={() => onRerun(wrong)}
-              className={`${button} border border-line-strong`}
-            >
+            <button type="button" onClick={() => onRerun(wrong)} className="btn btn-plain">
               {t.rerun(wrong.length)}
             </button>
           </div>

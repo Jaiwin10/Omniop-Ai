@@ -53,12 +53,14 @@ export function AtYourScale({
           : t.noPlan(count.format(FALLBACK))}
       </p>
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label htmlFor={fieldId}>{t.uses}</label>
+        <label htmlFor={fieldId} className="font-medium">
+          {t.uses}
+        </label>
         <select
           id={fieldId}
           value={calls}
           onChange={(e) => setCalls(Number(e.target.value))}
-          className="min-h-11 rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+          className="field w-auto"
         >
           {choices.map((n) => (
             <option key={n} value={n}>
@@ -87,10 +89,10 @@ export function AtYourScale({
               <th scope="col" className="py-2 pr-2 font-medium">
                 {en.prooflab.runs.columns.model}
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-medium">
                 {t.monthly}
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-medium">
                 {t.wrong}
               </th>
             </tr>
@@ -104,8 +106,10 @@ export function AtYourScale({
                 <th scope="row" className="py-2 pr-2 text-left font-normal">
                   {r.summary.displayName}
                 </th>
-                <td className="whitespace-nowrap px-2 py-2">{formatUsd(r.monthlyUsd)}</td>
-                <td className="whitespace-nowrap px-2 py-2">
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                  {formatUsd(r.monthlyUsd)}
+                </td>
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
                   {t.wrongOf(count.format(r.wrongPerMonth), count.format(calls))}
                 </td>
               </tr>

@@ -28,7 +28,7 @@ export type Against = {
 export type Checked = { engine: Engine; files: SourceFile[]; report: Report };
 
 const button =
-  'inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2';
+  'btn btn-plain cursor-pointer focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-2';
 
 /** Only model names are sent. `null` when they could not be looked up. */
 async function lookUp(names: string[]): Promise<Catalogue | null> {
@@ -130,12 +130,12 @@ export function CodeCheck({ against = null }: { against?: Against | null }) {
           );
           void choose(() => dropped);
         }}
-        className={`rounded-xl border border-dashed p-5 text-center sm:p-8 ${
+        className={`rounded-xl border border-dashed p-6 sm:p-8 ${
           over ? 'border-accent bg-raised' : 'border-line-strong'
         }`}
       >
         <p>{t.drop}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
+        <div className="mt-4 flex flex-wrap gap-3">
           <label className={button}>
             <input
               type="file"
@@ -167,7 +167,7 @@ export function CodeCheck({ against = null }: { against?: Against | null }) {
       </div>
 
       <details>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">
+        <summary className="link inline-flex min-h-11 cursor-pointer items-center text-sm">
           {t.paste}
         </summary>
         <form
@@ -183,14 +183,14 @@ export function CodeCheck({ against = null }: { against?: Against | null }) {
           }}
         >
           <div className="max-w-xs">
-            <label htmlFor={`${id}-language`} className="mb-1 block text-sm">
+            <label htmlFor={`${id}-language`} className="field-label">
               {t.language}
             </label>
             <select
               id={`${id}-language`}
               value={language}
               onChange={(event) => setLanguage(event.target.value)}
-              className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2"
+              className="field"
             >
               <option value="ts">TypeScript</option>
               <option value="js">JavaScript</option>
@@ -198,7 +198,7 @@ export function CodeCheck({ against = null }: { against?: Against | null }) {
             </select>
           </div>
           <div>
-            <label htmlFor={`${id}-code`} className="mb-1 block text-sm">
+            <label htmlFor={`${id}-code`} className="field-label">
               {t.code}
             </label>
             <textarea
@@ -209,13 +209,10 @@ export function CodeCheck({ against = null }: { against?: Against | null }) {
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
-              className="block w-full rounded-xl border border-line-strong bg-surface px-3 py-2 font-mono text-sm focus-visible:border-focus"
+              className="field font-mono"
             />
           </div>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-          >
+          <button type="submit" className="btn btn-primary">
             {t.checkPasted}
           </button>
         </form>

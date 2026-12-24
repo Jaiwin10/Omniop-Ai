@@ -11,9 +11,9 @@ import type { AiProviderTier } from '../../lib/ai-tier';
 import { apiRequest } from '../../lib/api';
 import { startStream } from '../../lib/chat-stream';
 import { en } from '../../lib/i18n/en';
+import { ArrowRightIcon, ReplyMark, TrashIcon } from '../icons';
 import { ChatSidebar } from './chat-sidebar';
 import { ChatComposer } from './composer';
-import { ArrowRightIcon, ReplyMark, TrashIcon } from './icons';
 import { MessageView } from './message';
 
 /** Hands a first message from the welcome screen to the chat page (never put in a URL). */
@@ -234,19 +234,15 @@ export function ChatView({
               aria-expanded={listOpen}
               aria-controls="chat-conversations"
               onClick={() => setListOpen((open) => !open)}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-line-strong px-4 text-sm md:hidden"
+              className="btn btn-plain whitespace-nowrap md:hidden"
             >
               {listOpen ? t.hideList : t.showList}
             </button>
-            <h1
-              className={
-                empty
-                  ? 'sr-only'
-                  : 'order-last w-full min-w-0 truncate font-medium text-lg tracking-[-0.02em] md:order-none md:w-auto md:flex-1'
-              }
-            >
-              {conversation?.title ?? t.title}
-            </h1>
+            {empty ? null : (
+              <h1 className="order-last w-full min-w-0 truncate font-medium text-lg tracking-[-0.02em] md:order-none md:w-auto md:flex-1">
+                {conversation?.title ?? t.title}
+              </h1>
+            )}
             {conversation ? (
               <button
                 type="button"
@@ -261,7 +257,7 @@ export function ChatView({
                   if (result.ok) window.location.assign('/chat');
                   else setError(t.errors.generic);
                 }}
-                className="chat-tip chat-tip-below inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-raised hover:text-danger-fg disabled:opacity-50"
+                className="btn-icon chat-tip chat-tip-below chat-tip-end hover:text-danger-fg disabled:opacity-50"
               >
                 <TrashIcon />
               </button>
@@ -269,29 +265,18 @@ export function ChatView({
           </div>
 
           {project ? (
-            <div className="chat-rise mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface px-4 py-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[length:var(--o-text-label)] uppercase leading-none tracking-[var(--o-tracking-label)] ${project.status === 'confirmed' ? 'border-focus text-accent-fg' : 'border-line-strong text-muted'}`}
-                >
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-                  {project.status === 'confirmed' ? t.planningDone : t.planning}
-                </span>
-                <p className="min-w-0 break-words text-sm">
-                  <span className="sr-only">
-                    {project.status === 'confirmed' ? t.planningDone : t.planning}:{' '}
-                  </span>
-                  {project.title}
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-line border-b pt-1 pb-4">
+              <p className="min-w-0 break-words">
+                <span className="text-muted">
+                  {project.status === 'confirmed' ? t.planningDone : t.planning}:
+                </span>{' '}
+                {project.title}
+              </p>
               <a
                 href={`/projects/${project.id}`}
-                className="group/plan inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 font-medium text-on-accent text-sm"
+                className={`btn shrink-0 ${project.status === 'confirmed' ? 'btn-primary' : 'btn-plain'}`}
               >
                 {t.openPlan}
-                <span className="transition-transform duration-200 group-hover/plan:translate-x-0.5">
-                  <ArrowRightIcon />
-                </span>
               </a>
             </div>
           ) : null}
@@ -299,59 +284,31 @@ export function ChatView({
           <div className="flex-1 space-y-8 py-6" aria-live="polite" aria-busy={streaming}>
             {missing ? <p className="text-muted">{t.notFound}</p> : null}
             {empty ? (
-              <div className="flex min-h-[58dvh] flex-col items-center justify-center py-8 text-center">
-                <div className="chat-hero-glow relative">
-                  <ReplyMark live className="chat-hero-mark size-20 sm:size-24" />
-                </div>
-                <p className="chat-rise mt-7 font-mono text-[length:var(--o-text-label)] text-accent-fg uppercase tracking-[var(--o-tracking-label)]">
-                  {t.hello}
-                </p>
-                <p className="chat-rise mt-3 font-medium text-4xl tracking-[-0.04em] sm:text-5xl">
+              <div className="flex min-h-[62dvh] flex-col justify-end pb-2">
+                <ReplyMark live className="size-12" />
+                <h1 className="mt-6 font-medium text-4xl leading-[1.05] tracking-[-0.035em] sm:text-5xl">
                   {t.emptyTitle}
+                </h1>
+                <p className="mt-4 max-w-[56ch] text-lg text-muted leading-relaxed">
+                  {t.emptyLede}
                 </p>
-                <p className="chat-rise mx-auto mt-4 max-w-xl text-lg text-muted">{t.emptyLede}</p>
-                <ul
-                  className="chat-rise mt-6 flex flex-wrap justify-center gap-2"
-                  aria-label={t.canLabel}
-                >
-                  {t.can.map((item) => (
-                    <li
-                      key={item}
-                      className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3.5 py-1.5 text-muted text-sm backdrop-blur"
-                    >
-                      <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-                      {item}
+                <h2 className="mt-12 font-medium text-sm">{t.startersLabel}</h2>
+                <ul className="mt-2">
+                  {t.starters.map((starter) => (
+                    <li key={starter} className="border-line border-t">
+                      <button
+                        type="button"
+                        onClick={() => void send(starter)}
+                        className="group/start flex min-h-12 w-full items-center justify-between gap-6 py-2.5 text-left text-muted leading-relaxed transition-colors duration-150 hover:text-fg"
+                      >
+                        {starter}
+                        <span className="shrink-0 text-faint group-hover/start:text-fg">
+                          <ArrowRightIcon />
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-10 w-full">
-                  <h2 className="sr-only">{t.startersLabel}</h2>
-                  <ul className="grid gap-3 text-left sm:grid-cols-2">
-                    {t.starters.map((starter, index) => (
-                      <li
-                        key={starter.title}
-                        className="chat-rise"
-                        style={{ animationDelay: `${120 + index * 60}ms` }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => void send(starter.prompt)}
-                          className="chat-card group/card flex h-full w-full flex-col gap-2 rounded-2xl border border-line bg-surface/80 p-5 text-left backdrop-blur"
-                        >
-                          <span className="flex items-center justify-between gap-2 font-mono text-[length:var(--o-text-label)] text-accent-fg uppercase tracking-[var(--o-tracking-label)]">
-                            {starter.title}
-                            <span className="opacity-0 transition-all duration-200 group-hover/card:translate-x-0.5 group-hover/card:opacity-100 group-focus-visible/card:opacity-100">
-                              <ArrowRightIcon />
-                            </span>
-                          </span>
-                          <span className="text-base text-fg leading-relaxed">
-                            {starter.prompt}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               </div>
             ) : null}
             {messages.map((message) => (
@@ -402,10 +359,7 @@ export function ChatView({
 
           <div className="chat-dock sticky bottom-0 z-10 space-y-3 pt-6 pb-3">
             {error ? (
-              <p
-                role="alert"
-                className="rounded-xl border border-line px-4 py-2.5 text-danger-fg text-sm"
-              >
+              <p role="alert" className="notice text-danger-fg">
                 {error}
               </p>
             ) : null}

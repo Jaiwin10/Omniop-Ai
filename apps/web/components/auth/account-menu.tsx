@@ -6,7 +6,7 @@ import { en } from '../../lib/i18n/en';
 import { useViewer } from '../viewer-provider';
 
 const item =
-  'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-fg text-sm hover:bg-raised';
+  'flex min-h-11 w-full items-center rounded-lg px-3 text-left text-fg text-sm hover:bg-raised';
 
 /** Sign in, or the signed-in person's menu. Known in the browser, so pages can stay static. */
 export function AccountMenu() {
@@ -36,10 +36,7 @@ export function AccountMenu() {
 
   if (!viewer.viewer) {
     return (
-      <a
-        href="/sign-in"
-        className="inline-flex min-h-11 min-w-18 items-center justify-center rounded-full px-4 text-fg text-sm hover:bg-raised"
-      >
+      <a href="/sign-in" className="btn btn-quiet min-w-18 text-fg">
         {t.signIn}
       </a>
     );
@@ -54,7 +51,7 @@ export function AccountMenu() {
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((value) => !value)}
-        className="grid size-11 place-items-center rounded-full hover:bg-raised"
+        className="btn-icon"
       >
         <span
           aria-hidden="true"
@@ -64,7 +61,7 @@ export function AccountMenu() {
         </span>
       </button>
       {open ? (
-        <div className="absolute top-full right-0 z-40 mt-2 w-60 rounded-2xl border border-line bg-surface p-2 shadow-[var(--o-shadow-pop)]">
+        <div className="absolute top-full right-0 z-40 mt-2 w-60 rounded-xl border border-line bg-surface p-1.5 shadow-[var(--o-shadow-pop)]">
           <p className="truncate px-3 py-2 text-muted text-sm">{me.user.email}</p>
           <a href="/projects" className={item}>
             {en.projects.navLink}

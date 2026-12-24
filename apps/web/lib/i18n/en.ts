@@ -90,25 +90,20 @@ export const en = {
     /** With reduced motion the silk is a still image, so the hint does not promise movement (KI-104). */
     hintStill: 'Scroll or hold to enter',
     nav: { label: 'Home sections', why: 'Why', how: 'How it works', ask: 'Ask', start: 'Start' },
-    mark: {
-      title: 'The mark',
-      text: 'A solid circle with a liquid lens inside: seeing clearly through the noise. On screen the lens is alive. It follows you, stretches as it moves, and asks how it can help.',
-    },
     start: 'Start planning',
     askTitle: 'Ask Omniop',
     greeting: 'How may I help you?',
     story: {
       statementLabel: 'Why Omniop',
-      eyebrow: 'Why Omniop',
       statement:
-        'Most teams pick an AI model on a hunch and learn what it really costs months later. Omniop shows how to *build it, what it will *cost, and whether it *works, before you spend a rupee.',
+        'Most teams pick an AI model on a hunch and learn what it really costs months later. Omniop shows how to build it, what it will cost, and whether it works, before you spend a rupee.',
       stepsTitle: 'From an idea to a plan you can trust',
       stepsLede:
         'Describe what you want to build. Every price has a source and a date, and nothing is guessed.',
       steps: [
         {
           title: 'Understand',
-          text: 'Your idea in plain words becomes clear requirements, and which parts truly need AI.',
+          text: 'Your description becomes clear requirements, and you see which parts truly need AI.',
         },
         {
           title: 'Design',
@@ -201,6 +196,7 @@ export const en = {
       lastActive: 'last active',
       signOut: 'Sign out',
       signOutLabel: (device: string) => `Sign out ${device}`,
+      showAll: (n: number) => `Show all ${n} devices`,
       signOutOthers: 'Sign out of all other devices',
       signingOut: 'Signing out…',
       onlyThis: 'You are only signed in here.',
@@ -411,16 +407,9 @@ export const en = {
     noMatches: 'Nothing matches that search.',
     showList: 'Show conversations',
     hideList: 'Hide conversations',
-    hello: "Hi, I'm Omniop",
-    emptyTitle: 'How may I help you?',
+    emptyTitle: 'What are you building?',
     emptyLede:
-      'Tell me what you want to build. I answer in plain words, look up real model prices with their sources, and never make up prices or benchmarks.',
-    canLabel: 'What Omniop can do',
-    can: [
-      'Live model prices, with sources',
-      'Costs in your currency',
-      'Plans your developers can build from',
-    ],
+      'Ask in plain words. Omniop looks up real model prices with their sources, and never makes up a price or a benchmark.',
     sidebar: {
       explore: 'Explore',
       projects: 'Projects',
@@ -437,22 +426,10 @@ export const en = {
     },
     startersLabel: 'Start with one of these',
     starters: [
-      {
-        title: 'Plan a product',
-        prompt: 'I want to build a support bot that answers from our help docs. Where do I start?',
-      },
-      {
-        title: 'Compare models',
-        prompt: 'Which models can summarise long PDFs, and what does each cost?',
-      },
-      {
-        title: 'Estimate costs',
-        prompt: 'What does it cost to run a chatbot for 1,000 users a month?',
-      },
-      {
-        title: 'Learn the basics',
-        prompt: 'Explain embeddings like I am new to AI.',
-      },
+      'I want to build a support bot that answers from our help docs. Where do I start?',
+      'Which models can summarise long PDFs, and what does each cost?',
+      'What does it cost to run a chatbot for 1,000 users a month?',
+      'Explain embeddings like I am new to AI.',
     ],
     followUps: [
       'How would this scale to 10,000 users?',
@@ -519,7 +496,8 @@ export const en = {
       'Who uses it, what it does for them, roughly how many people, and any budget or privacy needs.',
     analyse: 'Analyse',
     analysing: 'Reading your description…',
-    none: 'No projects yet.',
+    none: 'No projects yet. The first one you describe appears here.',
+    listTitle: 'Your projects',
     statuses: { draft: 'Draft', confirmed: 'Confirmed' } as Record<string, string>,
     understood: "Here's what I understood",
     understoodLede: 'Check these facts. Anything marked Assumed is a guess you can correct.',
@@ -1245,7 +1223,13 @@ export const en = {
         ahead: (model: string, correct: number) => `${model} is ahead with ${correct} correct.`,
         tally: (correct: number, answered: number, total: number) =>
           `${correct} correct of ${answered} answered (${total === 1 ? '1 example' : `${total} examples`})`,
-        legend: '✓ correct · ✕ wrong · ? needs your review · ! error · – not run',
+        legend: {
+          pass: 'correct',
+          fail: 'wrong',
+          review: 'needs your review',
+          error: 'error',
+          skipped: 'not run',
+        },
       },
       scale: {
         title: 'What it would cost you each month',
@@ -1581,7 +1565,15 @@ export const en = {
   },
   status: {
     title: 'System status',
-    label: 'Foundation build: internal status',
-    api: { ready: 'API: ready', degraded: 'API: degraded', unreachable: 'API: unreachable' },
+    api: {
+      ready: 'Omniop is working normally.',
+      degraded: 'Omniop is running, but part of it is having trouble.',
+      unreachable: "Omniop can't be reached right now. Please try again in a few minutes.",
+    },
+    checks: {
+      database: 'Database',
+      vectorExtension: 'Search inside the database',
+    } as Record<string, string>,
+    results: { pass: 'Working', fail: 'Not working' },
   },
 } as const;

@@ -120,19 +120,11 @@ export function Limits({
         })}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => onChange(bestLimits(setup))}
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised"
-        >
+        <button type="button" onClick={() => onChange(bestLimits(setup))} className="btn btn-plain">
           {t.best}
         </button>
         {anyOn ? (
-          <button
-            type="button"
-            onClick={() => onChange({})}
-            className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4"
-          >
+          <button type="button" onClick={() => onChange({})} className="btn btn-quiet">
             {t.none}
           </button>
         ) : null}

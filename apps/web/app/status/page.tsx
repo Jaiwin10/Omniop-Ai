@@ -10,21 +10,26 @@ export const dynamic = 'force-dynamic';
 
 export default async function StatusPage() {
   const status = await getSystemStatus(fetch, apiBaseUrl());
+  const checks = Object.entries(status.checks);
   return (
-    <section className="mx-auto w-full max-w-xl px-5 py-16" aria-labelledby="status-heading">
-      <h1 id="status-heading" className="font-medium text-3xl tracking-[-0.03em]">
+    <section className="page" aria-labelledby="status-heading">
+      <h1 id="status-heading" className="page-title">
         {en.status.title}
       </h1>
-      <p className="mt-2 text-muted">{en.status.label}</p>
-      <p className="mt-6">{en.status.api[status.api]}</p>
-      <ul className="mt-2 text-muted">
-        {Object.entries(status.checks).map(([name, check]) => (
-          <li key={name}>
-            {name}: {check.status}
-            {check.detail ? ` (${check.detail})` : ''}
-          </li>
-        ))}
-      </ul>
+      <p className="page-lede">{en.status.api[status.api]}</p>
+      {checks.length > 0 ? (
+        <dl className="mt-10">
+          {checks.map(([name, check]) => (
+            <div key={name} className="row flex flex-wrap justify-between gap-x-6">
+              <dt>{en.status.checks[name] ?? name}</dt>
+              <dd className={check.status === 'pass' ? 'text-muted' : 'text-danger-fg'}>
+                {en.status.results[check.status]}
+                {check.detail ? ` (${check.detail})` : ''}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </section>
   );
 }

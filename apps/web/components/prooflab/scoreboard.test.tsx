@@ -71,9 +71,9 @@ describe('Scoreboard', () => {
     expect(within(board).getByText(`${t.tally(2, 2, 3)} · USD 0.0002`)).toBeTruthy();
     expect(within(board).getByText(`${t.tally(0, 1, 3)} · USD 0.0001`)).toBeTruthy();
     const marks = [...container.querySelectorAll('ol')].map((row) =>
-      [...row.querySelectorAll('li')].map((li) => li.textContent).join(' '),
+      [...row.querySelectorAll('li')].map((li) => li.dataset.mark).join(' '),
     );
-    expect(marks).toEqual(['✓ ✓ ', '✕  ']);
+    expect(marks).toEqual(['pass pass none', 'fail none none']);
   });
 
   it('stays as an overview once the run ends, with errors and skipped examples marked', () => {

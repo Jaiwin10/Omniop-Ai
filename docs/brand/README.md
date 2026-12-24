@@ -62,7 +62,7 @@ Monochrome plus one accent. **Mint marks meaning:** the decision point, keyboard
 |---|---|---|---|
 | Ink | `#0A0A0B` | `#121214` (text) | Background in dark, text in light |
 | Paper | `#EDEDEB` (text) | `#F7F7F4` | Text in dark, background in light |
-| Surface | `#141416` | `#FFFFFF` | Cards, the prompt |
+| Surface | `#141416` | `#FFFFFF` | Fields, windows, the prompt |
 | Mint (graphics) | `#3DF2A9` | `#00A66B` | The point, icons, the primary button |
 | Mint (text) | `#3DF2A9` | `#00764C` | Mint words and the light theme's focus ring |
 
@@ -115,7 +115,7 @@ Surfaces: background `#F7F7F4`, surface `#FFFFFF`, raised `#EFEFEA`, selected `#
 Two families, both under the SIL Open Font License 1.1 and self-hosted through `next/font`:
 
 - **Host Grotesk** for everything people read: interface, headings, the wordmark.
-- **Fragment Mono** for labels and data: small uppercase tags (tracked 0.16em), numbers, IDs.
+- **Fragment Mono** for code and model ids only (ADR-074).
 
 No third family.
 
@@ -126,10 +126,9 @@ No third family.
 | `--o-text-lg` | 1.25rem | Sub-headings |
 | `--o-text-lede` | 1.0625rem | Intro paragraphs, the prompt |
 | `--o-text-base` | 0.96875rem | Body |
-| `--o-text-sm` | 0.84375rem | Secondary text, chips |
-| `--o-text-label` | 0.6875rem | Mono labels |
+| `--o-text-sm` | 0.84375rem | Secondary text |
 
-Display type is medium weight, tracked −0.045em, line height 1.02. A two-tone headline (second line in muted text) carries the "before / after" of a thought. Headings track −0.03em and body −0.01em.
+Display type is medium weight, tracked −0.04em, line height 1.02. A two-tone headline (second line in muted text) carries the "before / after" of a thought. Headings track −0.03em and body −0.01em.
 
 ## Motion
 
@@ -151,7 +150,7 @@ Display type is medium weight, tracked −0.045em, line height 1.02. A two-tone 
 - **Reduced motion, or no JavaScript:** nothing moves. Colour fades, such as the focus border, are allowed.
 - Everything is visible at rest; elements are hidden only through `animation-fill-mode`, so if animation never runs, nothing is missing.
 - Never loop, never steal focus from someone already interacting, never autofocus on touch screens (that pops the keyboard unasked).
-- Easing: `--o-ease-out` `cubic-bezier(0.16, 1, 0.3, 1)` for entrances, `--o-ease-spring` `cubic-bezier(0.34, 1.56, 0.64, 1)` for the mint point, `--o-ease-standard` for state changes. Durations: 150ms (hover, focus), 240ms, 400ms.
+- Easing: `--o-ease-out` `cubic-bezier(0.16, 1, 0.3, 1)` for entrances (nothing bounces, ADR-074), `--o-ease-standard` for state changes. Durations: 150ms (hover, focus), 240ms, 400ms.
 
 ## Voice
 

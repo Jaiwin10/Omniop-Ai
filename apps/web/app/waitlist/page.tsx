@@ -10,11 +10,11 @@ export default async function WaitlistPage({ searchParams }: { searchParams: Sea
   const { email } = await searchParams;
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-12">
-      <section aria-labelledby="waitlist-title" className="w-full max-w-md">
-        <h1 id="waitlist-title" className="font-medium text-3xl tracking-[-0.03em]">
+      <section aria-labelledby="waitlist-title" className="w-full max-w-sm">
+        <h1 id="waitlist-title" className="page-title">
           {en.waitlist.title}
         </h1>
-        <p className="mt-2 mb-8 text-muted">{en.waitlist.lede}</p>
+        <p className="page-lede mb-8">{en.waitlist.lede}</p>
         <WaitlistForm initialEmail={email ?? ''} />
       </section>
     </div>

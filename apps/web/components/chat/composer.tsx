@@ -3,7 +3,7 @@
 import { MESSAGE_MAX_LENGTH } from '@omniop/contracts';
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { en } from '../../lib/i18n/en';
-import { ArrowUpIcon, StopIcon } from './icons';
+import { ArrowUpIcon, StopIcon } from '../icons';
 
 /** The message box. Enter sends, Shift+Enter adds a line; while a reply streams, Send is Stop. */
 export function ChatComposer(props: {
@@ -27,7 +27,9 @@ export function ChatComposer(props: {
   }, [text]);
 
   useEffect(() => {
-    if (props.autoFocus) ref.current?.focus({ preventScroll: true });
+    // Not on touch screens: focus there opens the keyboard before anyone asked for it.
+    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    if (props.autoFocus && !touch) ref.current?.focus({ preventScroll: true });
   }, [props.autoFocus]);
 
   function send() {
@@ -56,7 +58,7 @@ export function ChatComposer(props: {
     <div>
       <form
         onSubmit={onSubmit}
-        className="chat-composer flex items-end gap-2 rounded-[1.75rem] border bg-surface p-2 pl-3"
+        className="chat-composer flex items-end gap-2 rounded-2xl border bg-surface p-2 pl-3"
       >
         <label htmlFor={`${id}-message`} className="sr-only">
           {t.promptLabel}
@@ -77,7 +79,7 @@ export function ChatComposer(props: {
             type="button"
             aria-label={t.stop}
             onClick={props.onStop}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong text-fg transition-colors duration-150 hover:bg-raised"
+            className="btn-icon border border-line-strong text-fg"
           >
             <StopIcon />
           </button>
@@ -87,7 +89,7 @@ export function ChatComposer(props: {
             aria-label={t.send}
             disabled={!ready}
             data-ready={ready ? '' : undefined}
-            className="chat-send inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:bg-raised disabled:text-faint"
+            className="chat-send inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent disabled:bg-raised disabled:text-faint"
           >
             <ArrowUpIcon />
           </button>

@@ -3,17 +3,9 @@ import { en } from '../../lib/i18n/en';
 import { formatDate, formatField } from './format';
 
 const DAY_MS = 86_400_000;
-const chip: Record<ResolvedField['status'], string> = {
-  verified: 'border-accent text-fg',
-  agreed: 'border-line-strong text-fg',
-  'single-source': 'border-line text-muted',
-  disputed: 'border-danger-fg text-danger-fg',
-  unknown: 'border-line text-muted',
-};
-
 /**
- * One registry fact as people should read it: the value (or why there is none), its status in
- * plain words, staleness, and each source's value with its dates on request.
+ * One registry fact as people should read it: the value (or why there is none), then how sure
+ * Omniop is of it in plain words, which opens into each source's value with its dates.
  */
 export function ValueCell({
   field,
@@ -29,23 +21,19 @@ export function ValueCell({
     return <span className="text-muted">{t.status.unknown}</span>;
   }
   const newest = Math.max(...resolved.sources.map((s) => Date.parse(s.lastConfirmedAt)));
+  const disputed = resolved.status === 'disputed';
   const days = Math.floor((now.getTime() - newest) / DAY_MS);
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {resolved.value !== null ? (
-          <span className="font-medium tabular-nums">{formatField(field, resolved.value)}</span>
-        ) : null}
-        <span
-          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${chip[resolved.status]}`}
+    <div>
+      {resolved.value !== null ? (
+        <p className="font-medium tabular-nums">{formatField(field, resolved.value)}</p>
+      ) : null}
+      {resolved.stale ? <p className="text-muted text-sm">{t.stale(days)}</p> : null}
+      <details className="text-sm" open={disputed}>
+        <summary
+          className={`cursor-pointer py-1 decoration-line-strong underline-offset-4 hover:underline pointer-coarse:min-h-11 pointer-coarse:py-3 ${disputed ? 'font-medium text-danger-fg' : 'text-muted'}`}
         >
           {t.status[resolved.status]}
-        </span>
-      </div>
-      {resolved.stale ? <p className="text-muted text-xs">{t.stale(days)}</p> : null}
-      <details className="text-sm" open={resolved.status === 'disputed'}>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-muted hover:text-fg">
-          {t.sources}
         </summary>
         <ul className="mt-1 space-y-1">
           {resolved.sources.map((source) => (

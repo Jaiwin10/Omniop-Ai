@@ -35,6 +35,8 @@ taken. Never renumber someone else's entry.
   the story or the app pages; they don't put a chat box back on the first screen.
 - **The Lens mark** is the logo everywhere (ADR-056). Monochrome plus mint, at most two typefaces,
   reduced motion always respected (see CLAUDE.md, "Design work").
+- **Screens are flat pages, not stacks of cards** (ADR-074): `DESIGN.md` has the rules and the shared
+  classes to use for anything new.
 - **Honest copy:** while `AI_PROVIDER_TIER=free`, nothing may say "never used for training".
 - Everything in CLAUDE.md's "Non-negotiable rules".
 

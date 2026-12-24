@@ -9,8 +9,7 @@ const date = (iso: string) =>
   new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(iso));
 const cell = 'border-line border-t px-3 py-3 text-left align-top';
 const head = 'px-3 pb-2 text-left font-medium text-muted text-sm';
-const action =
-  'inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-fg text-sm hover:bg-raised';
+const action = 'btn btn-plain';
 
 const fieldLabel = (field: string) =>
   (en.registry.fields as Record<string, string>)[field] ?? field;

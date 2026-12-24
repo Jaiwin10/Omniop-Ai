@@ -113,24 +113,40 @@ export function registerRunRoutes(
       }
       let runId: string;
       try {
-        const [run] = await deps.db
-          .insert(proofRuns)
-          .values({
-            workspaceId: viewer.workspaceId,
-            projectId: project.id,
-            status: 'running',
-            instructions: taskSet.instructions,
-            maxOutputTokens: taskSet.maxOutputTokens,
-            cases: taskSet.cases,
-            models,
-            spendLimitUsd: request.body.spendLimitUsd,
-            worstCaseUsd: plan.worstCaseUsd,
-            createdBy: viewer.userId,
-            createdAt: deps.now(),
-          })
-          .returning({ id: proofRuns.id });
-        if (!run) throw new Error('run not created');
-        runId = run.id;
+        // Saved together: a run seen without its questions would be finished as if it had none (KI-126).
+        runId = await deps.db.transaction(async (tx) => {
+          const [run] = await tx
+            .insert(proofRuns)
+            .values({
+              workspaceId: viewer.workspaceId,
+              projectId: project.id,
+              status: 'running',
+              instructions: taskSet.instructions,
+              maxOutputTokens: taskSet.maxOutputTokens,
+              cases: taskSet.cases,
+              models,
+              spendLimitUsd: request.body.spendLimitUsd,
+              worstCaseUsd: plan.worstCaseUsd,
+              createdBy: viewer.userId,
+              createdAt: deps.now(),
+            })
+            .returning({ id: proofRuns.id });
+          if (!run) throw new Error('run not created');
+          // Case by case, each on every model, so models face the same conditions at the same time.
+          await tx.insert(proofResults).values(
+            taskSet.cases.flatMap((c, i) =>
+              models.map((m, j) => ({
+                runId: run.id,
+                workspaceId: viewer.workspaceId,
+                position: i * models.length + j,
+                caseId: c.id,
+                providerId: m.providerId,
+                modelKey: m.modelKey,
+              })),
+            ),
+          );
+          return run.id;
+        });
       } catch (error) {
         if (
           (error as { cause?: { code?: string }; code?: string })?.cause?.code === '23505' ||
@@ -148,19 +164,6 @@ export function registerRunRoutes(
         }
         throw error;
       }
-      // Case by case, each on every model, so models face the same conditions at the same time.
-      await deps.db.insert(proofResults).values(
-        taskSet.cases.flatMap((c, i) =>
-          models.map((m, j) => ({
-            runId,
-            workspaceId: viewer.workspaceId,
-            position: i * models.length + j,
-            caseId: c.id,
-            providerId: m.providerId,
-            modelKey: m.modelKey,
-          })),
-        ),
-      );
       deps.runner.start(runId, viewer.workspaceId);
       return reply.code(202).send(await viewRun(deps.db, viewer.workspaceId, project.id, runId));
     },

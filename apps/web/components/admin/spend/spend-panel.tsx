@@ -55,18 +55,12 @@ export function SpendPanel() {
 
   return (
     <div className="space-y-5">
-      <p className="max-w-prose text-muted text-sm">{t.lede}</p>
+      <p className="max-w-[52ch] text-muted text-sm">{t.lede}</p>
       <div className="space-y-2">
         <p className="font-medium tabular-nums">
           {t.used(formatUsd(String(used)), formatUsd(summary.capUsd))}
         </p>
-        <meter
-          aria-label={t.meter}
-          min={0}
-          max={cap}
-          value={used}
-          className="block h-2 w-full accent-accent"
-        />
+        <meter aria-label={t.meter} min={0} max={cap} value={used} className="usage w-full" />
         {Number(summary.reservedUsd) > 0 ? (
           <p className="text-muted text-sm">{t.reserved(formatUsd(summary.reservedUsd))}</p>
         ) : null}

@@ -52,6 +52,14 @@ test('a model page shows every fact with its sources, and two models compare sid
 
   await page.goto('/models/google/gemini-2.5-flash');
   await expect(calculator.getByText('a month, estimated')).toBeVisible();
+  // Model ids are the code font's place; the browser fetches it only where it is used.
+  const codeFont = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some(
+      (face) => face.status === 'loaded' && /fragment.?mono/i.test(face.family),
+    );
+  });
+  expect(codeFont).toBe(true);
   const before = await calculator.getByText(/^USD [\d,.]+$/).innerText();
   await calculator.getByLabel('People a month').fill('100000');
   await expect(calculator.getByText(/^USD [\d,.]+$/)).not.toHaveText(before);

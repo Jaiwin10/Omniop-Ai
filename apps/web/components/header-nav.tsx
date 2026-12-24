@@ -29,7 +29,7 @@ export function HeaderNav() {
               aria-current={
                 path === place.href || path.startsWith(`${place.href}/`) ? 'page' : undefined
               }
-              className="inline-flex min-h-11 items-center rounded-full px-4 text-muted text-sm transition-colors duration-150 hover:text-fg aria-[current]:text-fg"
+              className="inline-flex min-h-11 items-center rounded-lg px-4 text-muted text-sm transition-colors duration-150 hover:text-fg aria-[current]:text-fg"
             >
               {place.label}
             </a>

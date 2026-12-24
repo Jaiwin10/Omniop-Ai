@@ -74,7 +74,7 @@ export function PeoplePanel() {
                   <button
                     type="button"
                     onClick={() => void act(p, p.suspended ? 'restore' : 'suspend')}
-                    className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 hover:bg-raised"
+                    className="btn btn-plain"
                   >
                     {p.suspended ? t.restore(p.email) : t.suspend(p.email)}
                   </button>

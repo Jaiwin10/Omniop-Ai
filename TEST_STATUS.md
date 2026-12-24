@@ -2,6 +2,25 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab in the flat design, and runs saved whole (2026-12-24, branch `feat/prooflab-v2` with main up to #33, ADR-074, KI-126)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 718 passed, 4 skipped; typecheck clean |
+| Integration | `pnpm test:integration` | 228/228. New: a run is never visible without its questions; it failed before the fix |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 81/81. The first full run failed once, which is how KI-126 was found |
+| By eye | ProofLab results at desktop and phone width, dark theme | Clear: rows and thin lines instead of boxes, shared buttons and icons |
+
+## Design clean-up of every screen (2026-12-24, branch `design/remove-ai-slop`, ADR-074)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 697 passed, 4 skipped; typecheck clean. New: the chat box does not take focus on touch screens |
+| Integration | `pnpm test:integration` | 225/225 |
+| Browser tests | `pnpm build && playwright test` (Chromium) | 81/81. The full run before it had 79 of 81: two checks expected the code font on the home page, which no longer shows any code. That check moved to a model page |
+| Design detector | The remove-ai-slop plugin on the source and on screens at 1280 px (10 before, 13 after) | Findings on screens: 31 before, 1 after (the chat box's glow, kept on purpose). In the source: 3 before, none of them left; 5 small notes on sizes and colours that `DESIGN.md` does not list |
+| Layout | 19 screens photographed at 1280 px (dark) and 390 px (light), some in the other theme too | No sideways scrolling, no console errors. Fixed on the way: a hidden tooltip made an open chat 22 px too wide on phones, and the silk had a bright seam along the page's edges |
+| Keyboard and motion | Tab through home, models, projects and account; reduced motion on | Focus always visible; nothing moves |
+| Not run | A real phone; Safari | WebKit runs in CI on the pull request |
+
 ## ArchCompiler: real code held against the plan (2026-12-23, branch `feat/archcompiler`, ADR-073, KI-122)
 | Check | How | Result |
 |---|---|---|

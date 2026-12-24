@@ -9,12 +9,12 @@ export function CopyBlock({ label, text }: { label: string; text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-2">
-      <p className="text-sm">{label}</p>
+      <p className="font-medium text-sm">{label}</p>
       <div className="flex flex-wrap items-start gap-3">
         <pre
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
           tabIndex={0}
-          className="min-w-0 max-w-full flex-1 basis-72 overflow-x-auto rounded-xl border border-line bg-canvas p-3 font-mono text-sm"
+          className="min-w-0 max-w-full flex-1 basis-72 overflow-x-auto rounded-lg bg-raised p-3 font-mono text-sm"
         >
           {text}
         </pre>
@@ -27,7 +27,7 @@ export function CopyBlock({ label, text }: { label: string; text: string }) {
               () => setCopied(false),
             )
           }
-          className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong px-4 font-medium text-sm hover:bg-raised"
+          className="btn btn-plain shrink-0"
         >
           {copied ? t.copied : t.copy}
         </button>

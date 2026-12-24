@@ -16,9 +16,6 @@ import { SpendPanel } from './spend/spend-panel';
 import { SystemPanel } from './system';
 import { InvitesTable, WaitlistTable } from './tables';
 
-const card = 'rounded-2xl border border-line bg-surface p-5 sm:p-6';
-const title = 'mb-4 font-medium text-lg tracking-[-0.02em]';
-
 /** Waitlist and invites for admins; lists refresh after every action. */
 export function AdminConsole() {
   const t = en.admin;
@@ -56,51 +53,51 @@ export function AdminConsole() {
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       {failed ? (
         <p role="alert" className="text-danger-fg text-sm">
           {t.loadFailed}
         </p>
       ) : null}
-      <section aria-labelledby="admin-system" className={card}>
-        <h2 id="admin-system" className="mb-4 font-medium text-lg">
+      <section aria-labelledby="admin-system" className="part">
+        <h2 id="admin-system" className="part-title mb-5">
           {en.admin.system.title}
         </h2>
         <SystemPanel />
       </section>
-      <section aria-labelledby="admin-feedback" className={card}>
-        <h2 id="admin-feedback" className="mb-4 font-medium text-lg">
+      <section aria-labelledby="admin-feedback" className="part">
+        <h2 id="admin-feedback" className="part-title mb-5">
           {en.admin.feedback.title}
         </h2>
         <FeedbackInbox />
       </section>
-      <section aria-labelledby="admin-people" className={card}>
-        <h2 id="admin-people" className="font-medium text-lg">
+      <section aria-labelledby="admin-people" className="part">
+        <h2 id="admin-people" className="part-title">
           {en.admin.people.title}
         </h2>
-        <p className="mb-4 text-muted text-sm">{en.admin.people.lede}</p>
+        <p className="part-lede mb-5">{en.admin.people.lede}</p>
         <PeoplePanel />
       </section>
-      <section aria-labelledby="admin-spend" className={card}>
-        <h2 id="admin-spend" className={title}>
+      <section aria-labelledby="admin-spend" className="part">
+        <h2 id="admin-spend" className="part-title mb-5">
           {t.spend.title}
         </h2>
         <SpendPanel />
       </section>
-      <section aria-labelledby="admin-invite" className={card}>
-        <h2 id="admin-invite" className={title}>
+      <section aria-labelledby="admin-invite" className="part">
+        <h2 id="admin-invite" className="part-title mb-5">
           {t.invite.title}
         </h2>
         <InviteForm onInvited={() => void load()} />
       </section>
-      <section aria-labelledby="admin-waitlist" className={card}>
-        <h2 id="admin-waitlist" className={title}>
+      <section aria-labelledby="admin-waitlist" className="part">
+        <h2 id="admin-waitlist" className="part-title mb-5">
           {t.waitlist.title}
         </h2>
         <WaitlistTable entries={entries} busy={busy} onInvite={(email) => void invite(email)} />
       </section>
-      <section aria-labelledby="admin-invites" className={card}>
-        <h2 id="admin-invites" className={title}>
+      <section aria-labelledby="admin-invites" className="part">
+        <h2 id="admin-invites" className="part-title mb-5">
           {t.invites.title}
         </h2>
         <InvitesTable invites={invites} busy={busy} onRevoke={(id) => void revoke(id)} />

@@ -59,10 +59,7 @@ export function PlanSummary({
         <p className="mt-2 text-muted text-sm">
           {t.range(show(option.rangeUsd.low), show(option.rangeUsd.high))}
         </p>
-        <a
-          href="#project-twin"
-          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-        >
+        <a href="#project-twin" className="link inline-flex min-h-11 items-center text-sm">
           {t.stress}
         </a>
         {note ? <p className="mt-1 text-muted text-sm">{note}</p> : null}
@@ -78,7 +75,7 @@ export function PlanSummary({
             {view.options.map((o) => (
               <label
                 key={o.id}
-                className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 hover:bg-raised has-checked:border-line-strong has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2"
+                className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-4 py-3 hover:bg-raised has-checked:border-line-strong has-checked:bg-raised has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-offset-2"
               >
                 <input
                   type="radio"
@@ -129,7 +126,7 @@ export function PlanSummary({
             ))}
             {openQuestions > 0 ? (
               <li>
-                <a href="#project-questions" className="underline underline-offset-4">
+                <a href="#project-questions" className="link">
                   {t.questions(openQuestions)}
                 </a>
               </li>
@@ -139,16 +136,10 @@ export function PlanSummary({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        <a
-          href="#project-prooflab"
-          className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-        >
+        <a href="#project-prooflab" className="btn btn-primary">
           {t.test}
         </a>
-        <a
-          href="#project-handoff"
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 hover:bg-raised"
-        >
+        <a href="#project-handoff" className="btn btn-plain">
           {t.handoff}
         </a>
       </div>

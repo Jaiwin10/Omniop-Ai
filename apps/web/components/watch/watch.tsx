@@ -8,7 +8,6 @@ import { type OptionChoice, useOption } from '../../lib/use-option';
 import { useMoney } from '../money-provider';
 
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
-const button = 'inline-flex min-h-11 items-center rounded-full px-5 text-sm';
 
 /** Watch one option; each change that touches it is explained with its impact and choices. */
 export function StackWatch({
@@ -55,14 +54,14 @@ export function StackWatch({
     return (
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 grow sm:max-w-sm">
-          <label htmlFor="watch-option" className="block text-sm">
+          <label htmlFor="watch-option" className="field-label">
             {t.choose}
           </label>
           <select
             id="watch-option"
             value={choice}
             onChange={(e) => choose(e.target.value)}
-            className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg"
+            className="field"
           >
             {view.options.map((o) => (
               <option key={o.id} value={o.id}>
@@ -74,7 +73,7 @@ export function StackWatch({
         <button
           type="button"
           onClick={() => void act('PUT', '', { architectureId: choice })}
-          className={`${button} bg-accent font-medium text-on-accent`}
+          className="btn btn-plain"
         >
           {t.start}
         </button>
@@ -104,9 +103,9 @@ export function StackWatch({
       {open.length === 0 ? (
         <p className="font-medium">{t.noChanges}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul>
           {open.map((a) => (
-            <li key={a.id} className="space-y-1 rounded-xl border border-line-strong p-4 text-sm">
+            <li key={a.id} className="row space-y-1 text-sm">
               <p className="font-medium">{t.describe(a.change)}</p>
               {a.components.length > 0 ? <p>{t.affects(a.components)}</p> : null}
               <p>{a.stillWorks ? t.stillWorks : t.stopsWorking}</p>
@@ -121,10 +120,7 @@ export function StackWatch({
                       )}
               </p>
               <p className="text-muted">
-                <a
-                  href="#project-prooflab"
-                  className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
-                >
+                <a href="#project-prooflab" className="link inline-flex min-h-11 items-center">
                   {t.tryInProofLab}
                 </a>{' '}
                 · {t.redesign}
@@ -134,27 +130,15 @@ export function StackWatch({
         </ul>
       )}
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => void act('POST', '/check')}
-          className={`${button} border border-line-strong hover:bg-raised`}
-        >
+        <button type="button" onClick={() => void act('POST', '/check')} className="btn btn-plain">
           {t.check}
         </button>
         {open.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => void act('POST', '/keep')}
-            className={`${button} bg-accent font-medium text-on-accent`}
-          >
+          <button type="button" onClick={() => void act('POST', '/keep')} className="btn btn-plain">
             {t.keep}
           </button>
         ) : null}
-        <button
-          type="button"
-          onClick={() => void act('DELETE')}
-          className={`${button} border border-line-strong hover:bg-raised`}
-        >
+        <button type="button" onClick={() => void act('DELETE')} className="btn btn-plain">
           {t.stop}
         </button>
       </div>
@@ -163,7 +147,7 @@ export function StackWatch({
       </p>
       {earlier.length > 0 ? (
         <details>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm">
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center text-sm">
             {t.earlier}
           </summary>
           <ul className="list-disc space-y-1 pl-5 text-muted text-sm">

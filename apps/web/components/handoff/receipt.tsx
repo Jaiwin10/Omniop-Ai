@@ -4,6 +4,7 @@ import { HandoffView } from '@omniop/contracts';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
+import { ArrowLeftIcon } from '../icons';
 import { Markdown } from './markdown';
 
 /** The decision receipt on its own page, laid out for printing or saving as a PDF. */
@@ -26,18 +27,12 @@ export function Receipt({ projectId, handoffId }: { projectId: string; handoffId
   if (!receipt) return null;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3 print:hidden">
-        <a
-          href={`/projects/${projectId}`}
-          className="inline-flex min-h-11 items-center text-muted text-sm hover:underline"
-        >
-          ← {t.back}
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <a href={`/projects/${projectId}`} className="btn btn-quiet -ml-3">
+          <ArrowLeftIcon />
+          {t.back}
         </a>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-        >
+        <button type="button" onClick={() => window.print()} className="btn btn-plain">
           {t.print}
         </button>
       </div>

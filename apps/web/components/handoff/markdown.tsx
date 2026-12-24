@@ -120,7 +120,7 @@ export function Markdown({ text }: { text: string }) {
       );
     } else if (line.startsWith('> ')) {
       blocks.push(
-        <p key={key} className="my-2 border-line-strong border-l-2 pl-3 text-muted text-sm">
+        <p key={key} className="my-3 text-muted text-sm">
           {inline(line.slice(2))}
         </p>,
       );
