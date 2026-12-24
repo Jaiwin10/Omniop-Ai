@@ -20,8 +20,6 @@ const RESULTS: Step = 3;
  * runs on Omniop's AI, so it needs no key of the person's own; only running a test does.
  */
 const NEEDS: Record<Step, Step[]> = { 0: [], 1: [], 2: [EXAMPLES, KEY], 3: [MODELS] };
-const nav =
-  'inline-flex min-h-11 items-center rounded-full px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50';
 
 /**
  * ProofLab as four guided steps: examples, a key, models, results. One step shows at a time,
@@ -135,73 +133,52 @@ export function ProofLab({
   return (
     <div className="space-y-6">
       <nav aria-label={t.label}>
-        <div className="relative">
-          {/* The rail fills as steps are reached: ProofLab's one motion. */}
-          <div
-            aria-hidden="true"
-            className="absolute top-[1.375rem] right-[12.5%] left-[12.5%] h-px bg-line-strong"
-          >
-            <div
-              className="prooflab-rail h-px bg-accent"
-              style={{ width: `${(current / LAST) * 100}%` }}
-            />
-          </div>
-          <ol className="relative grid grid-cols-4 gap-1">
-            {t.names.map((name, i) => {
-              const s = STEPS[i] ?? 0;
-              const isCurrent = step !== null && s === current;
-              const canGo = step !== null && reachable(s);
-              const locked = t.locked(missing(s).map((p) => t.names[p] ?? ''));
-              return (
-                <li key={name} className="flex justify-center">
-                  <button
-                    type="button"
-                    disabled={!canGo}
-                    aria-current={isCurrent ? 'step' : undefined}
-                    title={canGo ? undefined : locked}
-                    onClick={() => go(s)}
-                    className="group flex min-h-11 w-full flex-col items-center gap-1 rounded-xl px-1 py-1 text-center disabled:cursor-not-allowed"
+        <ol className="grid grid-cols-4 gap-2">
+          {t.names.map((name, i) => {
+            const s = STEPS[i] ?? 0;
+            const isCurrent = step !== null && s === current;
+            const canGo = step !== null && reachable(s);
+            const locked = t.locked(missing(s).map((p) => t.names[p] ?? ''));
+            return (
+              <li key={name}>
+                {/* The line above each step says where you are: here, done, or still to come. */}
+                <button
+                  type="button"
+                  disabled={!canGo}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  title={canGo ? undefined : locked}
+                  onClick={() => go(s)}
+                  className={`group flex min-h-11 w-full flex-col items-start border-t-2 pt-2 text-left text-sm disabled:cursor-not-allowed ${
+                    isCurrent ? 'border-fg' : done[s] ? 'border-accent' : 'border-line'
+                  }`}
+                >
+                  <span
+                    className={
+                      isCurrent
+                        ? 'font-medium text-fg'
+                        : canGo
+                          ? 'text-fg group-hover:underline'
+                          : 'text-muted'
+                    }
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`relative flex size-8 items-center justify-center rounded-full border text-sm ${
-                        isCurrent
-                          ? 'border-accent bg-surface font-medium text-fg'
-                          : done[s]
-                            ? 'border-accent bg-accent text-on-accent'
-                            : 'border-line-strong bg-surface text-muted'
-                      }`}
-                    >
-                      {done[s] && !isCurrent ? '✓' : i + 1}
-                    </span>
-                    <span
-                      className={`text-sm ${
-                        isCurrent
-                          ? 'font-medium text-fg'
-                          : canGo
-                            ? 'text-fg group-hover:underline'
-                            : 'text-muted'
-                      }`}
-                    >
-                      {name}
-                    </span>
-                    <span aria-hidden="true" className="hidden text-muted text-xs sm:block">
-                      {statuses[i]}
-                    </span>
-                    <span className="sr-only">
-                      {`, ${statuses[i]}`}
-                      {canGo ? '' : `, ${locked}`}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+                    {name}
+                  </span>
+                  <span aria-hidden="true" className="hidden text-muted sm:block">
+                    {statuses[i]}
+                  </span>
+                  <span className="sr-only">
+                    {`, ${statuses[i]}`}
+                    {canGo ? '' : `, ${locked}`}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </nav>
 
       <div className="space-y-4">
-        <p className="text-muted text-xs uppercase tracking-wide">
+        <p className="text-muted text-sm">
           <span ref={heading} tabIndex={-1} className="outline-none">
             {step === null ? '' : t.of(current + 1, LAST + 1)}
           </span>
@@ -231,16 +208,12 @@ export function ProofLab({
           type="button"
           disabled={step === null || current === 0}
           onClick={() => go((current - 1) as Step)}
-          className={`${nav} border border-line-strong hover:bg-raised`}
+          className="btn btn-plain"
         >
           {t.back}
         </button>
         {current === LAST ? (
-          <button
-            type="button"
-            onClick={() => go(MODELS)}
-            className={`${nav} border border-line-strong hover:bg-raised`}
-          >
+          <button type="button" onClick={() => go(MODELS)} className="btn btn-plain">
             {t.again}
           </button>
         ) : (
@@ -248,11 +221,7 @@ export function ProofLab({
             type="button"
             disabled={step === null || !done[current] || !reachable((current + 1) as Step)}
             onClick={() => go((current + 1) as Step)}
-            className={
-              current === MODELS
-                ? `${nav} border border-line-strong hover:bg-raised`
-                : `${nav} bg-accent font-medium text-on-accent`
-            }
+            className="btn btn-plain"
           >
             {current === MODELS ? t.lastResults : t.next}
           </button>

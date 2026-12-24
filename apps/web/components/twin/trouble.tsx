@@ -11,8 +11,7 @@ const nameOf = (provider: string) => en.prooflab.keys.providers[provider] ?? pro
 const count = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
 const small = new Intl.NumberFormat('en', { maximumSignificantDigits: 2 });
 const perMinute = (n: number) => (n < 10 ? small : count).format(n);
-const select =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg focus-visible:border-focus';
+const select = 'field';
 
 /** Can the providers carry the busiest minute? Limits are the person's own: Omniop has no source. */
 export function Traffic({
@@ -42,7 +41,7 @@ export function Traffic({
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
         <div>
-          <label htmlFor={`${id}-spike`} className="mb-1 block text-sm">
+          <label htmlFor={`${id}-spike`} className="field-label">
             {t.spike}
           </label>
           <select
@@ -68,11 +67,7 @@ export function Traffic({
         />
       </div>
       {traffic({ ...setup, people, spike }).map((p) => (
-        <section
-          key={p.providerId}
-          aria-label={nameOf(p.providerId)}
-          className="space-y-3 rounded-xl border border-line p-4"
-        >
+        <section key={p.providerId} aria-label={nameOf(p.providerId)} className="row space-y-3">
           <h4 className="font-medium text-sm">{nameOf(p.providerId)}</h4>
           <p className="text-sm">
             {t.load(
@@ -124,7 +119,7 @@ export function Outage({
   return (
     <div className="space-y-3">
       <div className="max-w-sm">
-        <label htmlFor={`${id}-hours`} className="mb-1 block text-sm">
+        <label htmlFor={`${id}-hours`} className="field-label">
           {t.hours}
         </label>
         <select
@@ -140,9 +135,9 @@ export function Outage({
           ))}
         </select>
       </div>
-      <ul className="space-y-3">
+      <ul>
         {outage({ ...setup, hours, alternatives }).map((o) => (
-          <li key={o.providerId} className="space-y-1 rounded-xl border border-line p-4 text-sm">
+          <li key={o.providerId} className="row space-y-1 text-sm">
             <p className="font-medium">{t.down(nameOf(o.providerId))}</p>
             <p>{t.stops(o.parts, count.format(o.uses))}</p>
             {o.backups.map((b) => (

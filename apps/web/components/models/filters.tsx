@@ -4,8 +4,7 @@ import { useId } from 'react';
 import { en } from '../../lib/i18n/en';
 import { Checkbox } from './checkbox';
 
-const input =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 text-fg text-sm focus-visible:border-focus';
+const input = 'field';
 const CONTEXTS = ['8000', '32000', '128000', '200000', '1000000'];
 const MODALITIES = ['image', 'audio', 'video', 'pdf'];
 
@@ -18,8 +17,8 @@ export function Filters(props: {
   const id = useId();
   const get = (key: string) => props.params.get(key) ?? '';
   const field = (key: string, label: string, control: React.ReactNode) => (
-    <div className="space-y-1">
-      <label htmlFor={`${id}-${key}`} className="block font-medium text-sm">
+    <div>
+      <label htmlFor={`${id}-${key}`} className="field-label">
         {label}
       </label>
       {control}

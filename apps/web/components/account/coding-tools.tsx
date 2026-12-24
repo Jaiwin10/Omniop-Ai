@@ -87,7 +87,7 @@ export function CodingTools() {
   return (
     <div className="space-y-4">
       {fresh && setup ? (
-        <div className="space-y-4 rounded-xl border border-line-strong bg-raised p-4">
+        <div className="row space-y-5">
           <p role="status" className="font-medium text-sm">
             {t.showOnce}
           </p>
@@ -95,11 +95,7 @@ export function CodingTools() {
           <CopyBlock label={t.cursor} text={setup.cursor} />
           <CopyBlock label={t.other} text={`${setup.url}\n${fresh.key}`} />
           <p className="text-muted text-sm">{t.tryIt}</p>
-          <button
-            type="button"
-            onClick={() => setFresh(null)}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 font-medium text-fg hover:bg-raised"
-          >
+          <button type="button" onClick={() => setFresh(null)} className="btn btn-plain">
             {t.done}
           </button>
         </div>
@@ -123,7 +119,7 @@ export function CodingTools() {
                 aria-label={t.revokeLabel(key.name)}
                 disabled={busy !== null}
                 onClick={() => void revoke(key.id)}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong px-4 font-medium text-fg text-sm hover:bg-raised disabled:opacity-50"
+                className="btn btn-plain shrink-0"
               >
                 {busy === key.id ? t.revoking : t.revoke}
               </button>
@@ -135,21 +131,17 @@ export function CodingTools() {
       )}
 
       <form onSubmit={(event) => void make(event)} className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-          <span className="text-muted">{t.nameLabel}</span>
+        <label className="min-w-0 flex-1">
+          <span className="field-label">{t.nameLabel}</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={60}
             required
-            className="block min-h-11 w-full rounded-xl border border-line-strong bg-canvas px-4 text-fg focus-visible:border-focus"
+            className="field"
           />
         </label>
-        <button
-          type="submit"
-          disabled={busy !== null || !name.trim()}
-          className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy !== null || !name.trim()} className="btn btn-plain">
           {busy === 'make' ? t.making : t.make}
         </button>
       </form>

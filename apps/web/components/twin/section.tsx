@@ -74,11 +74,7 @@ export function TwinSection({
       leftOut={option.choices.filter((c) => c.kind === 'gap').map((c) => c.componentName)}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void save()}
-          className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-        >
+        <button type="button" onClick={() => void save()} className="btn btn-plain">
           {t.save}
         </button>
         <p role="status" className="min-w-0 flex-1 basis-48 text-muted text-sm">

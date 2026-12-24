@@ -111,7 +111,7 @@ export function Explorer() {
           aria-expanded={filtersOpen}
           aria-controls={`${id}-filter-panel`}
           onClick={() => setFiltersOpen((open) => !open)}
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm lg:hidden"
+          className="btn btn-plain lg:hidden"
         >
           {t.showFilters(active)}
         </button>
@@ -119,7 +119,7 @@ export function Explorer() {
           id={`${id}-filter-panel`}
           className={`${filtersOpen ? 'block' : 'hidden'} mt-4 lg:mt-0 lg:block`}
         >
-          <h2 id={`${id}-filters`} className="mb-3 font-medium text-lg">
+          <h2 id={`${id}-filters`} className="part-title mb-4">
             {t.filters.title}
           </h2>
           <Filters params={params} onChange={change} />
@@ -134,14 +134,14 @@ export function Explorer() {
             {data && total > 0 ? t.showing(offset + 1, Math.min(offset + PAGE, total), total) : ''}
           </p>
           <div className="flex flex-wrap gap-3">
-            <label className="space-y-1 text-sm">
-              <span className="block font-medium">{t.filters.sort}</span>
+            <label className="block">
+              <span className="field-label">{t.filters.sort}</span>
               <select
                 value={params.get('sort') ?? 'name'}
                 onChange={(event) =>
                   change('sort', event.target.value === 'name' ? '' : event.target.value)
                 }
-                className="block min-h-11 rounded-xl border border-line-strong bg-surface px-3"
+                className="field w-auto"
               >
                 {Object.entries(t.filters.sorts).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -150,14 +150,14 @@ export function Explorer() {
                 ))}
               </select>
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="block font-medium">{t.filters.dir}</span>
+            <label className="block">
+              <span className="field-label">{t.filters.dir}</span>
               <select
                 value={params.get('dir') ?? 'asc'}
                 onChange={(event) =>
                   change('dir', event.target.value === 'asc' ? '' : event.target.value)
                 }
-                className="block min-h-11 rounded-xl border border-line-strong bg-surface px-3"
+                className="field w-auto"
               >
                 <option value="asc">{t.filters.asc(params.get('sort') ?? 'name')}</option>
                 <option value="desc">{t.filters.desc(params.get('sort') ?? 'name')}</option>
@@ -170,24 +170,20 @@ export function Explorer() {
             {t.loadFailed}
           </p>
         ) : null}
-        {data?.freeHidden ? (
-          <p className="rounded-xl border border-line bg-raised px-4 py-3 text-sm">
-            {t.freeHiddenNote(data.freeHidden)}
-          </p>
-        ) : null}
+        {data?.freeHidden ? <p className="notice">{t.freeHiddenNote(data.freeHidden)}</p> : null}
         {data?.hidden.map((h) => (
-          <p key={h.field} className="rounded-xl border border-line bg-raised px-4 py-3 text-sm">
+          <p key={h.field} className="notice">
             {t.hiddenNote(h.count, t.fields[h.field] ?? h.field)}
           </p>
         ))}
         {data && data.models.length === 0 ? (
-          <div className="rounded-2xl border border-line p-6 text-center">
+          <div className="row">
             <p>{t.empty}</p>
             {params.get('directOnly') === 'true' ? (
               <button
                 type="button"
                 onClick={() => change('directOnly', '')}
-                className="mt-3 mr-3 inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent text-sm"
+                className="btn btn-primary mt-3 mr-3"
               >
                 {t.includeResellers}
               </button>
@@ -195,7 +191,7 @@ export function Explorer() {
             <button
               type="button"
               onClick={() => navigate(new URLSearchParams())}
-              className="mt-3 inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised"
+              className="btn btn-plain mt-3"
             >
               {t.clearFilters}
             </button>
@@ -210,7 +206,7 @@ export function Explorer() {
               type="button"
               disabled={offset === 0}
               onClick={() => page(Math.max(0, offset - PAGE))}
-              className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm disabled:opacity-40"
+              className="btn btn-plain"
             >
               {t.previous}
             </button>
@@ -218,7 +214,7 @@ export function Explorer() {
               type="button"
               disabled={offset + PAGE >= total}
               onClick={() => page(offset + PAGE)}
-              className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm disabled:opacity-40"
+              className="btn btn-plain"
             >
               {t.next}
             </button>
@@ -230,10 +226,7 @@ export function Explorer() {
             {notice || (selected.length < 2 ? t.compareHint : '')}
           </p>
           {selected.length >= 2 ? (
-            <a
-              href={compareHref}
-              className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent text-sm"
-            >
+            <a href={compareHref} className="btn btn-primary">
               {t.compareCount(selected.length)}
             </a>
           ) : null}

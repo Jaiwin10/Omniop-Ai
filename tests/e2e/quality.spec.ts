@@ -50,7 +50,7 @@ test.describe('accessibility', () => {
 });
 
 for (const theme of THEMES) {
-  test(`the welcome page loads cleanly in the ${theme} theme, in the brand fonts`, async ({
+  test(`the welcome page loads cleanly in the ${theme} theme, in the brand font`, async ({
     page,
   }) => {
     const problems: string[] = [];
@@ -74,7 +74,6 @@ for (const theme of THEMES) {
         .map((face) => face.family);
     });
     expect(loaded.some((family) => /host.?grotesk/i.test(family))).toBe(true);
-    expect(loaded.some((family) => /fragment.?mono/i.test(family))).toBe(true);
   });
 }
 

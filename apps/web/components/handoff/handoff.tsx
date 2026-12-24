@@ -10,10 +10,8 @@ import { Markdown } from './markdown';
 
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 const List = z.object({ handoffs: z.array(HandoffSummary) });
-const field =
-  'block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg';
-const link =
-  'inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm hover:bg-raised';
+const field = 'field';
+const link = 'btn btn-plain';
 
 /** Approve an option into a versioned package; read its files and download them. */
 export function BuildHandoff({
@@ -86,7 +84,7 @@ export function BuildHandoff({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 grow sm:max-w-sm">
-          <label htmlFor="handoff-option" className="block text-sm">
+          <label htmlFor="handoff-option" className="field-label">
             {t.choose}
           </label>
           <select
@@ -106,7 +104,7 @@ export function BuildHandoff({
           type="button"
           disabled={busy}
           onClick={() => void approve()}
-          className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
+          className="btn btn-primary"
         >
           {t.approve}
         </button>
@@ -117,7 +115,7 @@ export function BuildHandoff({
 
       {versions.length > 1 ? (
         <div className="max-w-sm">
-          <label htmlFor="handoff-version" className="block text-sm">
+          <label htmlFor="handoff-version" className="field-label">
             {t.versions}
           </label>
           <select
@@ -162,7 +160,7 @@ export function BuildHandoff({
             </a>
           </div>
           <div className="max-w-sm">
-            <label htmlFor="handoff-file" className="block text-sm">
+            <label htmlFor="handoff-file" className="field-label">
               {t.file}
             </label>
             <select
@@ -179,7 +177,7 @@ export function BuildHandoff({
             </select>
           </div>
           {shown ? (
-            <article aria-label={shown.title} className="rounded-xl border border-line p-4 text-sm">
+            <article aria-label={shown.title} className="border-line border-t pt-5 text-sm">
               {shown.path.endsWith('.json') || shown.path.endsWith('.mdc') ? (
                 <pre className="whitespace-pre-wrap break-words font-mono text-xs">
                   {shown.content}

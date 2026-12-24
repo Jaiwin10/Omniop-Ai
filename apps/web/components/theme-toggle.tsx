@@ -17,7 +17,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="grid size-11 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+      className="btn-icon"
       aria-label={next === 'light' ? en.theme.toLight : en.theme.toDark}
       onClick={() => {
         applyTheme(next);

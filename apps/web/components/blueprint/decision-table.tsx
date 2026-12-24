@@ -21,7 +21,7 @@ export function DecisionTable({ option }: { option: BlueprintOption }) {
             {c.model ? (
               <a
                 href={modelHref(c.model.providerId, c.model.modelKey)}
-                className="inline-flex min-h-11 items-center font-medium underline-offset-2 hover:underline"
+                className="inline-flex items-center font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
               >
                 {c.model.displayName}
                 <span className="ml-1 text-muted">· {c.model.providerId}</span>

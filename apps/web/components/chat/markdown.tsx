@@ -51,16 +51,11 @@ const urlTransform = (url: string) =>
 const components: Components = {
   a: ({ href, children }) =>
     href && PLAN_PAGE.test(href) ? (
-      <a href={href} className="underline underline-offset-4">
+      <a href={href} className="link">
         {children}
       </a>
     ) : href ? (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="underline underline-offset-4"
-      >
+      <a href={href} target="_blank" rel="noopener noreferrer" className="link">
         {children}
       </a>
     ) : (
@@ -76,7 +71,7 @@ const components: Components = {
   ),
   td: ({ children }) => <td className="border-line border-b px-3 py-2 align-top">{children}</td>,
   pre: ({ children }) => (
-    <pre className="my-3 overflow-x-auto rounded-xl border border-line bg-raised p-4 font-mono text-sm">
+    <pre className="my-3 overflow-x-auto rounded-lg bg-raised p-4 font-mono text-sm">
       {children}
     </pre>
   ),

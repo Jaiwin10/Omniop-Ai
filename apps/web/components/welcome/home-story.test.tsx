@@ -24,12 +24,11 @@ describe('HomeStory', () => {
     expect(screen.getByLabelText('prompt')).toHaveFocus();
   });
 
-  it('marks the key words of the statement', () => {
+  it('reads the statement as one plain sentence', () => {
     const { container } = render(<HomeStory />);
-    const keys = [...container.querySelectorAll('.story-words .k')].map((el) =>
-      el.textContent?.trim(),
+    expect(container.querySelector('.story-words')?.textContent?.trim()).toBe(
+      en.welcome.story.statement,
     );
-    expect(keys).toEqual(['build', 'cost,', 'works,']);
   });
 });
 

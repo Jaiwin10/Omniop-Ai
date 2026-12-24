@@ -37,7 +37,7 @@ export function InviteForm({ onInvited }: { onInvited: () => void }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <label htmlFor={`${id}-email`} className="block font-medium text-sm">
+      <label htmlFor={`${id}-email`} className="field-label">
         {t.emailLabel}
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -47,13 +47,9 @@ export function InviteForm({ onInvited }: { onInvited: () => void }) {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="block min-h-11 w-full rounded-xl border border-line-strong bg-surface px-4 text-fg focus-visible:border-focus"
+          className="field"
         />
-        <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className="btn btn-primary shrink-0">
           {busy ? t.sending : t.submit}
         </button>
       </div>

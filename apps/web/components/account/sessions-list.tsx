@@ -8,9 +8,13 @@ import { en } from '../../lib/i18n/en';
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
 const when = (iso: string) => dateFormat.format(new Date(iso));
 
+/** A long list of old sign-ins opens on request. */
+const SHOWN = 5;
+
 /** Every place the person is signed in, with a way to sign out one or all of the others. */
 export function SessionsList() {
   const t = en.account.sessions;
+  const [all, setAll] = useState(false);
   const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -66,10 +70,12 @@ export function SessionsList() {
   if (!sessions) return <p className="text-muted text-sm">{t.loading}</p>;
 
   const others = sessions.filter((session) => !session.current);
+  const ordered = [...sessions.filter((session) => session.current), ...others];
+  const listed = all ? ordered : ordered.slice(0, SHOWN);
   return (
     <div className="space-y-4">
       <ul className="divide-y divide-line">
-        {sessions.map((session) => {
+        {listed.map((session) => {
           const device = session.device ?? t.unknownDevice;
           return (
             <li key={session.id} className="flex items-center justify-between gap-4 py-3">
@@ -77,9 +83,7 @@ export function SessionsList() {
                 <p className="font-medium text-fg">
                   {device}
                   {session.current ? (
-                    <span className="ml-2 rounded-full border border-line-strong px-2 py-0.5 text-muted text-xs">
-                      {t.thisDevice}
-                    </span>
+                    <span className="ml-2 font-normal text-muted">{t.thisDevice}</span>
                   ) : null}
                 </p>
                 <p className="text-muted text-sm">
@@ -93,7 +97,7 @@ export function SessionsList() {
                   aria-label={t.signOutLabel(device)}
                   disabled={busy !== null}
                   onClick={() => void signOutOne(session.id)}
-                  className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong px-4 font-medium text-fg text-sm hover:bg-raised disabled:opacity-50"
+                  className="btn btn-plain shrink-0"
                 >
                   {busy === session.id ? t.signingOut : t.signOut}
                 </button>
@@ -102,12 +106,17 @@ export function SessionsList() {
           );
         })}
       </ul>
+      {listed.length < ordered.length ? (
+        <button type="button" onClick={() => setAll(true)} className="btn btn-quiet -ml-3">
+          {t.showAll(ordered.length)}
+        </button>
+      ) : null}
       {others.length > 0 ? (
         <button
           type="button"
           disabled={busy !== null}
           onClick={() => void signOutOthers()}
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 font-medium text-fg hover:bg-raised disabled:opacity-50"
+          className="btn btn-plain"
         >
           {busy === 'others' ? t.signingOut : t.signOutOthers}
         </button>

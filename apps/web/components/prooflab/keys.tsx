@@ -7,8 +7,7 @@ import { en } from '../../lib/i18n/en';
 type Key = { providerId: string; label: string; createdAt: string; lastUsedAt: string | null };
 const PROVIDERS = ['anthropic', 'openai', 'google'];
 const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
-const input =
-  'block w-full min-h-11 rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg focus-visible:border-focus';
+const input = 'field';
 
 /** The workspace's provider keys: added once, checked, then only their labels are ever shown. */
 export function KeysPanel({ onChange }: { onChange: (providers: string[]) => void }) {
@@ -64,12 +63,9 @@ export function KeysPanel({ onChange }: { onChange: (providers: string[]) => voi
       <h3 className="font-medium">{t.title}</h3>
       <p className="text-muted text-sm">{t.lede}</p>
       {keys.length === 0 ? <p className="text-sm">{t.none}</p> : null}
-      <ul className="space-y-2">
+      <ul>
         {keys.map((k) => (
-          <li
-            key={k.providerId}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-2"
-          >
+          <li key={k.providerId} className="row flex flex-wrap items-center justify-between gap-3">
             <span>
               <span className="font-medium">{k.label}</span>
               <span className="block text-muted text-sm">
@@ -80,7 +76,7 @@ export function KeysPanel({ onChange }: { onChange: (providers: string[]) => voi
             <button
               type="button"
               onClick={() => void remove(k.providerId)}
-              className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm hover:bg-raised"
+              className="btn btn-plain"
             >
               {t.remove(k.label)}
             </button>
@@ -96,7 +92,7 @@ export function KeysPanel({ onChange }: { onChange: (providers: string[]) => voi
           }}
         >
           <div>
-            <label htmlFor="prooflab-provider" className="block text-sm">
+            <label htmlFor="prooflab-provider" className="field-label">
               {t.provider}
             </label>
             <select
@@ -113,7 +109,7 @@ export function KeysPanel({ onChange }: { onChange: (providers: string[]) => voi
             </select>
           </div>
           <div>
-            <label htmlFor="prooflab-key" className="block text-sm">
+            <label htmlFor="prooflab-key" className="field-label">
               {t.key}
             </label>
             <input
@@ -126,11 +122,7 @@ export function KeysPanel({ onChange }: { onChange: (providers: string[]) => voi
               className={input}
             />
           </div>
-          <button
-            type="submit"
-            disabled={busy || !secret.trim()}
-            className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
-          >
+          <button type="submit" disabled={busy || !secret.trim()} className="btn btn-plain">
             {t.save}
           </button>
         </form>

@@ -11,7 +11,7 @@ test('status page shows the live API status', async ({ page }) => {
   await page.goto('/status');
 
   await expect(page.getByRole('heading', { level: 1, name: 'System status' })).toBeVisible();
-  await expect(page.getByText('API: ready')).toBeVisible();
+  await expect(page.getByText('Omniop is working normally.')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

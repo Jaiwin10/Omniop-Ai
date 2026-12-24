@@ -29,8 +29,7 @@ function budgetLine(budget: NonNullable<BlueprintView['budget']>): string {
   );
 }
 
-const button =
-  'inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent disabled:opacity-60';
+const button = 'btn btn-primary';
 
 /** The project's architecture options: design them, compare them, see what they assume. */
 export function BlueprintSection({
@@ -159,12 +158,7 @@ function Options({ view, choice }: { view: BlueprintView; choice?: OptionChoice 
 
   return (
     <div>
-      <div
-        role="tablist"
-        aria-label={t.optionsLabel}
-        onKeyDown={onKey}
-        className="flex flex-wrap gap-2"
-      >
+      <div role="tablist" aria-label={t.optionsLabel} onKeyDown={onKey} className="tabs">
         {view.options.map((o, i) => (
           <button
             key={o.id}
@@ -175,7 +169,7 @@ function Options({ view, choice }: { view: BlueprintView; choice?: OptionChoice 
             aria-controls="blueprint-panel"
             tabIndex={i === selected ? 0 : -1}
             onClick={() => setSelected(i)}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm aria-selected:bg-fg aria-selected:text-canvas"
+            className="tab"
           >
             {o.title}
           </button>
@@ -185,7 +179,7 @@ function Options({ view, choice }: { view: BlueprintView; choice?: OptionChoice 
         id="blueprint-panel"
         role="tabpanel"
         aria-labelledby={tabId(selected)}
-        className="mt-4 space-y-5"
+        className="mt-6 space-y-8"
       >
         <dl className="grid gap-4 sm:grid-cols-2">
           <div>

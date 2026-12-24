@@ -1,5 +1,6 @@
 import type { ModelDetail } from '@omniop/contracts';
 import { en } from '../../lib/i18n/en';
+import { ArrowLeftIcon } from '../icons';
 import { CostCalculator } from './cost-calculator';
 import { formatDate, formatField } from './format';
 import { GROUPS } from './groups';
@@ -20,35 +21,31 @@ export function DetailView({ detail }: { detail: ModelDetail }) {
   const day = (iso: string) => formatDate(iso.slice(0, 10));
 
   return (
-    <div className="space-y-8">
+    <div>
       <div>
-        <a
-          href="/models"
-          className="inline-flex min-h-11 items-center text-muted text-sm hover:underline"
-        >
-          ← {t.back}
+        <a href="/models" className="btn btn-quiet -ml-3">
+          <ArrowLeftIcon />
+          {t.back}
         </a>
-        <h1 className="font-medium text-3xl tracking-[-0.03em]">{model.displayName}</h1>
+        <h1 className="page-title">{model.displayName}</h1>
         <p className="mt-1 text-muted">{model.providerName}</p>
         <p className="break-all font-mono text-muted text-sm">{model.modelKey}</p>
       </div>
       {detail.openDisputes.length > 0 ? (
-        <p className="rounded-xl border border-danger-fg/40 bg-raised px-4 py-3 text-sm">
+        <p className="notice mt-6">
           {t.disputedFields(detail.openDisputes.map((f) => t.fields[f] ?? f).join(', '))}
         </p>
       ) : null}
-      <CostCalculator model={model} />
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="mt-10">
+        <CostCalculator model={model} />
+      </div>
+      <div className="grid gap-x-16 md:grid-cols-2">
         {GROUPS.map((group) => (
-          <section
-            key={group.id}
-            aria-labelledby={`group-${group.id}`}
-            className="rounded-2xl border border-line bg-surface p-5"
-          >
-            <h2 id={`group-${group.id}`} className="mb-3 font-medium text-lg">
+          <section key={group.id} aria-labelledby={`group-${group.id}`} className="part">
+            <h2 id={`group-${group.id}`} className="part-title mb-5">
               {t.groups[group.id]}
             </h2>
-            <dl className="space-y-3">
+            <dl className="space-y-4">
               {group.fields.map((field) => (
                 <div
                   key={field}
@@ -69,11 +66,8 @@ export function DetailView({ detail }: { detail: ModelDetail }) {
           </section>
         ))}
       </div>
-      <section
-        aria-labelledby="model-changes"
-        className="rounded-2xl border border-line bg-surface p-5"
-      >
-        <h2 id="model-changes" className="mb-3 font-medium text-lg">
+      <section aria-labelledby="model-changes" className="part">
+        <h2 id="model-changes" className="part-title mb-5">
           {t.changes}
         </h2>
         {changes.length === 0 ? (

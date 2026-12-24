@@ -69,7 +69,7 @@ function NavLink({ href, label, children }: { href: string; label: string; child
     <li>
       <a
         href={href}
-        className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-muted text-sm transition-colors duration-150 hover:bg-raised hover:text-fg"
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-muted text-sm transition-colors duration-150 hover:bg-raised hover:text-fg"
       >
         <span className="text-faint">{children}</span>
         {label}
@@ -95,12 +95,9 @@ export function ChatSidebar({
   const viewer = useViewer();
   const isAdmin = viewer.status === 'ready' && viewer.viewer?.isAdmin === true;
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
+    <div className="flex h-full min-h-0 flex-col gap-4">
       <ConversationList activeId={activeId} refreshKey={refreshKey} />
       <nav aria-label={t.explore} className="border-line border-t pt-4">
-        <h2 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-faint uppercase tracking-[var(--o-tracking-label)]">
-          {t.explore}
-        </h2>
         <ul className="space-y-0.5">
           <NavLink href="/projects" label={t.projects}>
             {ICONS.projects}
@@ -113,10 +110,7 @@ export function ChatSidebar({
           </NavLink>
         </ul>
       </nav>
-      <nav aria-label={t.you} className="border-line border-t pt-4">
-        <h2 className="px-3 pb-1 font-mono text-[length:var(--o-text-label)] text-faint uppercase tracking-[var(--o-tracking-label)]">
-          {t.you}
-        </h2>
+      <nav aria-label={t.you}>
         <ul className="space-y-0.5">
           <NavLink href="/account" label={t.settings}>
             {ICONS.settings}
@@ -133,7 +127,7 @@ export function ChatSidebar({
       </nav>
       <p className="mt-auto px-3 pb-2 text-faint text-xs leading-relaxed">
         {tier === 'free' ? t.dataFree : t.dataPaid}{' '}
-        <a href="/privacy" className="underline underline-offset-4 hover:text-fg">
+        <a href="/privacy" className="link hover:text-fg">
           {t.dataLink}
         </a>
       </p>

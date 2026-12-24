@@ -13,8 +13,7 @@ const list = (text: string) =>
     .split(',')
     .map((part) => part.trim())
     .filter(Boolean);
-const field =
-  'block w-full min-h-11 rounded-xl border border-line-strong bg-surface px-3 py-2 text-fg focus-visible:border-focus';
+const field = 'field';
 
 function toDraft(expected: Expectation, input: string): Draft {
   if (expected.kind === 'exact') return { input, kind: 'exact', value: expected.value, none: '' };
@@ -136,13 +135,13 @@ export function CasesEditor({
       <h3 className="font-medium">{t.title}</h3>
       <p className="text-muted text-sm">{t.lede}</p>
       {empty ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-4">
+        <div className="notice flex flex-wrap items-center gap-3">
           <p className="flex-1 text-sm">{t.draft.lede}</p>
           <button
             type="button"
             disabled={drafting}
             onClick={() => void draftFromProject()}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised disabled:opacity-60"
+            className="btn btn-plain"
           >
             {drafting ? t.draft.working : t.draft.button}
           </button>
@@ -150,7 +149,7 @@ export function CasesEditor({
       ) : null}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
         <div>
-          <label htmlFor="prooflab-instructions" className="block text-sm">
+          <label htmlFor="prooflab-instructions" className="field-label">
             {t.instructions}
           </label>
           <textarea
@@ -163,7 +162,7 @@ export function CasesEditor({
           />
         </div>
         <div>
-          <label htmlFor="prooflab-max-tokens" className="block text-sm">
+          <label htmlFor="prooflab-max-tokens" className="field-label">
             {t.maxTokens}
           </label>
           <input
@@ -175,25 +174,27 @@ export function CasesEditor({
           />
         </div>
       </div>
-      <ol className="space-y-4">
+      <ol>
         {drafts.map((d, i) => {
           const n = i + 1;
           return (
-            <li key={n} className="space-y-2 rounded-xl border border-line p-4">
-              <label htmlFor={`prooflab-input-${n}`} className="block text-sm">
-                {t.input} {n}
-              </label>
-              <textarea
-                id={`prooflab-input-${n}`}
-                rows={2}
-                maxLength={8000}
-                value={d.input}
-                onChange={(e) => update(i, { input: e.target.value })}
-                className={field}
-              />
+            <li key={n} className="row space-y-3">
+              <div>
+                <label htmlFor={`prooflab-input-${n}`} className="field-label">
+                  {t.input} {n}
+                </label>
+                <textarea
+                  id={`prooflab-input-${n}`}
+                  rows={2}
+                  maxLength={8000}
+                  value={d.input}
+                  onChange={(e) => update(i, { input: e.target.value })}
+                  className={field}
+                />
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor={`prooflab-check-${n}`} className="block text-sm">
+                  <label htmlFor={`prooflab-check-${n}`} className="field-label">
                     {t.check}
                     <span className="sr-only"> {n}</span>
                   </label>
@@ -212,7 +213,7 @@ export function CasesEditor({
                 </div>
                 {d.kind === 'review' ? null : (
                   <div>
-                    <label htmlFor={`prooflab-value-${n}`} className="block text-sm">
+                    <label htmlFor={`prooflab-value-${n}`} className="field-label">
                       {d.kind === 'exact'
                         ? t.expected
                         : d.kind === 'contains'
@@ -230,7 +231,7 @@ export function CasesEditor({
                 )}
                 {d.kind === 'contains' ? (
                   <div>
-                    <label htmlFor={`prooflab-none-${n}`} className="block text-sm">
+                    <label htmlFor={`prooflab-none-${n}`} className="field-label">
                       {t.mustNotInclude}
                       <span className="sr-only"> {n}</span>
                     </label>
@@ -247,7 +248,7 @@ export function CasesEditor({
                 <button
                   type="button"
                   onClick={() => setDrafts((current) => current.filter((_, j) => j !== i))}
-                  className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-4 text-sm hover:bg-raised"
+                  className="btn btn-quiet -ml-3"
                 >
                   {t.remove(n)}
                 </button>
@@ -261,14 +262,11 @@ export function CasesEditor({
           type="button"
           disabled={drafts.length >= 20}
           onClick={() => setDrafts((current) => [...current, blank()])}
-          className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-raised disabled:opacity-60"
+          className="btn btn-plain"
         >
           {t.add}
         </button>
-        <button
-          type="submit"
-          className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-medium text-on-accent"
-        >
+        <button type="submit" className="btn btn-plain">
           {t.save}
         </button>
         <p role="status" className="text-muted text-sm">
