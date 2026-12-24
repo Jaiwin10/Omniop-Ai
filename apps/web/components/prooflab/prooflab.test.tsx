@@ -36,6 +36,33 @@ describe('KeysPanel', () => {
     expect(api.calls.find((c) => c.method === 'PUT')?.body).toEqual({ apiKey: SECRET });
   });
 
+  it('keeps the next key typed while the last one is still being checked', async () => {
+    let finish = () => undefined as void;
+    const checked = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== 'PUT') return Response.json({ keys: [], canAdd: true });
+        await checked;
+        return Response.json({ providerId: 'google', label: 'Google Gemini key' });
+      }),
+    );
+    render(<KeysPanel onChange={() => undefined} />);
+    const field = (await screen.findByLabelText(t.keys.key)) as HTMLInputElement;
+    const save = screen.getByRole('button', { name: t.keys.save });
+    await userEvent.type(field, SECRET);
+    await userEvent.click(save);
+    // The key leaves the page as soon as it is sent.
+    expect(field.value).toBe('');
+    await userEvent.type(field, 'sk-test-the-next-key');
+    finish();
+    expect(await screen.findByText('Google Gemini key')).toBeTruthy();
+    expect(field.value).toBe('sk-test-the-next-key');
+    expect(save.hasAttribute('disabled')).toBe(false);
+  });
+
   it('says when keys cannot be added on this server', async () => {
     stubFetch({ 'GET /api/v1/prooflab/keys': { status: 200, body: { keys: [], canAdd: false } } });
     render(<KeysPanel onChange={() => undefined} />);
@@ -304,8 +331,48 @@ describe('RunPanel', () => {
     // Replies are shown as text, never as markup.
     expect(screen.getByText('<b>Paris</b>')).toBeTruthy();
     await userEvent.click(
-      screen.getAllByRole('button', { name: t.runs.markCorrect })[0] as HTMLElement,
+      screen.getByRole('button', {
+        name: t.runs.markFor(t.runs.markCorrect, 'Claude Haiku 4.5', 1),
+      }),
     );
-    expect(api.calls.length).toBeGreaterThan(0);
+    expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ humanPass: true });
+  });
+
+  it('marks a re-run of some examples as partial, and offers a full run instead of the plan', async () => {
+    const base = `/api/v1/projects/${PROJECT}/prooflab/runs`;
+    const api = stubFetch({
+      [`GET ${base}`]: { status: 200, body: { runs: [{ id: RUN }] } },
+      [`GET ${base}/${RUN}`]: { status: 200, body: finishedRun },
+      'GET /api/v1/prooflab/models': { status: 200, body: { models: [] } },
+      [`POST ${base}`]: { status: 202, body: finishedRun },
+    });
+    const savedSet: TaskSet = {
+      instructions: '',
+      maxOutputTokens: 64,
+      cases: [
+        ...finishedRun.cases,
+        { id: 'italy', input: 'Capital of Italy?', expected: { kind: 'exact', value: 'Rome' } },
+      ],
+    };
+    render(
+      <RunPanel
+        projectId={PROJECT}
+        candidates={candidates}
+        keyProviders={['anthropic', 'openai']}
+        part="results"
+        savedSet={savedSet}
+      />,
+    );
+    expect(await screen.findByText(t.runs.advice.partial(1, 2))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /in my plan$/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: t.runs.advice.runAll }));
+    expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({
+      models: [
+        { providerId: 'anthropic', modelKey: 'claude-haiku-4-5' },
+        { providerId: 'openai', modelKey: 'gpt-4.1' },
+      ],
+      spendLimitUsd: '1.00',
+      confirm: false,
+    });
   });
 });

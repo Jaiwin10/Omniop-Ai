@@ -80,7 +80,15 @@ const app = await buildApp({
           createFakeProvider({
             delayMs: 50,
             script: (request) => ({
-              deltas: [`Fake reply to: ${request.turns.at(-1)?.text ?? ''}`],
+              // Asked for JSON (a suggested instruction), the fake answers in that shape.
+              deltas: [
+                request.responseFormat === 'json'
+                  ? JSON.stringify({
+                      instructions: 'Answer in one short sentence and name the country.',
+                      why: 'The stand-in AI always suggests this instruction.',
+                    })
+                  : `Fake reply to: ${request.turns.at(-1)?.text ?? ''}`,
+              ],
             }),
           }),
       }
