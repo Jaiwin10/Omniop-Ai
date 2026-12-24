@@ -1196,7 +1196,28 @@ export const en = {
       catalog: (input: string, output: string) =>
         `Catalog price: USD ${input} in / USD ${output} out per million tokens`,
       spent: (spent: string, limit: string) => `Spent ${spent} of your ${limit} limit.`,
-      answers: 'Answers',
+      answers: 'Answers side by side',
+      example: (n: number) => `Example ${n}`,
+      correctOf: (correct: number, total: number) => `${correct} of ${total} models correct`,
+      expected: {
+        exact: (value: string) => `Expected answer: ${value}`,
+        includes: (phrases: string) => `Must include: ${phrases}.`,
+        excludes: (phrases: string) => `Must not include: ${phrases}.`,
+        json: (fields: string) =>
+          fields ? `Must be JSON with these fields: ${fields}` : 'Must be valid JSON',
+        review: 'You decide whether each answer is good.',
+      },
+      filter: {
+        label: 'Which examples to show',
+        all: (n: number) => `All examples (${n})`,
+        differ: (n: number) => `Where models differ (${n})`,
+        review: (n: number) => `Needs your review (${n})`,
+      },
+      markedByYou: 'Marked by you',
+      markFor: (action: string, model: string, example: number) =>
+        `${action}: ${model}, example ${example}`,
+      emptyAnswer: 'The model returned an empty answer.',
+      waiting: 'Waiting for this answer…',
       verdicts: { pass: 'Correct', fail: 'Wrong', review: 'Needs your review' },
       markCorrect: 'Mark correct',
       markWrong: 'Mark wrong',
