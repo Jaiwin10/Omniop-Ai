@@ -84,13 +84,19 @@ const app = await buildApp({
               deltas: [
                 request.responseFormat === 'json'
                   ? fakeProofJson(request.turns.at(-1)?.text ?? '')
-                  : `Fake reply to: ${request.turns.at(-1)?.text ?? ''}`,
+                  : `Fake reply to: ${request.turns.at(-1)?.text ?? ''}${fakeNote(request.system)}`,
               ],
             }),
           }),
       }
     : {}),
 });
+
+/** At the counter the stand-in repeats the newest note, so tests can see it reached the model. */
+function fakeNote(system = ''): string {
+  const note = system.match(/^- .+$/gm)?.at(-1);
+  return note && system.includes("The owner's notes.") ? ` (Told: ${note.slice(2)})` : '';
+}
 
 /** The stand-in for ProofLab's two JSON questions: marking answers, or a clearer instruction. */
 function fakeProofJson(text: string): string {

@@ -41,6 +41,19 @@ export {
   SendMessageRequest,
 } from './chat';
 export {
+  COUNTER,
+  CounterAnswerRef,
+  CounterAsk,
+  CounterNoteRef,
+  CounterReveal,
+  CounterSession,
+  CounterStart,
+  CounterState,
+  CounterTeach,
+  CounterTry,
+  CounterTurn,
+} from './counter';
+export {
   BASE_SCENARIO,
   DEFAULT_ECONOMICS,
   EconomicsInputs,

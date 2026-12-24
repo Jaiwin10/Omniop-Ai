@@ -409,3 +409,13 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - **Fallback:** without a graphics chip, a still CSS glow of the same shape.
 **Alternatives:** the satin on every page (too busy behind tables and forms); CSS gradients on every page (cannot react smoothly, and layered translucent surfaces are where the dark block showed).
 **Consequences:** New full-width surfaces should not use a solid page-colour background, or they will look like dark patches.
+
+## ADR-076 · ProofLab opens as a counter: the person plays the customer (2026-12-24, design approved by the founder)
+**Context:** The guided ProofLab worked but felt like filling in a form. The founder rejected a taste test and a chat with "AI 1, AI 2, AI 3", and approved three characters behind a counter.
+**Decision:** For products that talk with people, ProofLab opens on the counter. The person asks as a customer; up to three real models answer at once on the person's own keys, behind masks (Pip, Juno, Moss). Tapping a wrong answer teaches a note that everyone reads; those who got it wrong try again. After two or more questions the masks come off: model names, monthly cost, right first time and right at the end. The guided four steps stay as "Detailed test", and open first for other products.
+- **Who applies:** the plan's own models, then recent ones at other price levels and from other makers (cheapest, dearest, nearest halfway). Only models the plan could use. Seats are shuffled, and the page is not told who sits where until the person decides.
+- **Marks:** only the person's. An answer nobody taps counts as right (the page says so); a missing answer never does. The most right at the end wins, then the cheapest.
+- **Money:** each call's worst case is taken from the round's limit before it is made (USD 1, raised only by the person, at most USD 5); measured cost replaces it afterwards.
+- **One engine:** deciding saves the round as an ordinary finished run, so the plan, monthly cost and history need nothing new. Hiring adds the notes to the project's instructions and the questions to its examples, dropping nothing already saved.
+**Alternatives:** one ordinary run per question (one model at a time, and each would use up a daily test); streaming replies (three moving texts at once are hard to read).
+**Consequences:** new table `counter_sessions` (migration 0021), included in data export and deleted with the project. The stage is always dark, in both themes.

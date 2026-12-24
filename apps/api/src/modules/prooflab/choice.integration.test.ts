@@ -72,7 +72,7 @@ describe.skipIf(!databaseUrl)(
       await database.close();
     });
 
-    async function setup(opts: { pending?: boolean } = {}) {
+    async function setup(opts: { pending?: boolean; first?: Candidate } = {}) {
       const h = await createHarness(database);
       opened.push(h);
       const email = uniqueEmail('chooser');
@@ -90,7 +90,8 @@ describe.skipIf(!databaseUrl)(
         .set({ status: 'confirmed' })
         .where(eq(projects.id, project.id));
       // A finished run: the first model gets both examples right, the second none.
-      const [a, b] = picked as [Candidate, Candidate];
+      const [best, b] = picked as [Candidate, Candidate];
+      const a = opts.first ?? best;
       const models = [a, b].map((m) => ({
         providerId: m.providerId,
         modelKey: m.modelKey,
@@ -145,6 +146,21 @@ describe.skipIf(!databaseUrl)(
         );
       return { h, cookie, base, choose, a, b, runId: run.id };
     }
+
+    it('refuses a model the plan cannot use, instead of saying it is in the plan (KI-124)', async () => {
+      const unclear = (await candidateModels(database.db, {}, new Date())).find(
+        (c) => isByokProvider(c.providerId) && c.inputModalities.length === 0,
+      );
+      if (!unclear) throw new Error('fixtures need a model whose abilities are not recorded');
+      const { h, cookie, base, choose, a } = await setup({ first: unclear });
+      const refused = await choose(a);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error.code).toBe('does_not_fit');
+      const choice = await h.get(`${base}/prooflab/choice`, cookie);
+      expect(choice.json().preferredModel).toBeNull();
+      // Nothing was designed or saved along the way.
+      expect((await h.get(`${base}/blueprint`, cookie)).statusCode).toBe(404);
+    });
 
     it('adds a first option that uses the chosen model, with its evidence, and undoes it', async () => {
       const { h, cookie, base, choose, a } = await setup();

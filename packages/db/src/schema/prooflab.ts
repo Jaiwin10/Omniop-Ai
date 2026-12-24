@@ -151,3 +151,44 @@ export const proofResults = pgTable(
     index('proof_results_run_idx').on(table.runId, table.position),
   ],
 );
+
+/**
+ * A session at ProofLab's counter (ADR-076): the questions a person asked, every answer and the
+ * notes they taught. Seats are shuffled when it starts; who sits where stays on the server until
+ * the person decides. Deciding turns it into a normal finished run.
+ */
+export const counterSessions = pgTable(
+  'counter_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    projectId: uuid('project_id').notNull(),
+    status: text('status').notNull().default('open'),
+    models: jsonb('models').notNull(),
+    instructions: text('instructions').notNull(),
+    notes: jsonb('notes').notNull(),
+    turns: jsonb('turns').notNull(),
+    spendLimitUsd: usd('spend_limit_usd').notNull(),
+    spentUsd: usd('spent_usd').notNull().default('0'),
+    runId: uuid('run_id').references(() => proofRuns.id, { onDelete: 'set null' }),
+    /** The questions and notes were added to the project's saved examples. */
+    kept: boolean('kept').notNull().default(false),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'counter_sessions_project_workspace_fk',
+      columns: [table.projectId, table.workspaceId],
+      foreignColumns: [projects.id, projects.workspaceId],
+    }).onDelete('cascade'),
+    check('counter_sessions_status_check', sql`${table.status} in ('open', 'finished')`),
+    uniqueIndex('counter_sessions_one_open_idx')
+      .on(table.projectId)
+      .where(sql`${table.status} = 'open'`),
+    index('counter_sessions_project_idx').on(table.projectId, table.createdAt),
+  ],
+);

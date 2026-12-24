@@ -5,6 +5,14 @@ export {
   type Failure,
   parseAdvice,
 } from './advice';
+export {
+  counterSystem,
+  jobFromBrief,
+  notesIn,
+  pickApplicants,
+  scoreCounter,
+  withNotes,
+} from './counter';
 export { evaluate } from './evaluate';
 export {
   buildJudgeRequest,

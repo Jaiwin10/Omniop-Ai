@@ -2,7 +2,7 @@ import { buildBlueprint, checkGrounding, type Preferred } from '@omniop/blueprin
 import type { BlueprintView } from '@omniop/contracts';
 import type { Database } from '@omniop/db';
 import { decompose } from '@omniop/intelligence';
-import { candidateModels, latestRates, meets, type Rates } from '@omniop/registry';
+import { type Candidate, candidateModels, latestRates, meets, type Rates } from '@omniop/registry';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Quotas } from '../plans/quotas';
 import type { ProjectRecord } from '../projects/store';
@@ -47,14 +47,39 @@ export function preferredOf(project: Pick<ProjectRecord, 'preferredModel'>): Pre
 
 export type DesignResult =
   | { ok: true; view: BlueprintView }
-  | { ok: false; code: 'not_confirmed' | 'quota_reached'; message: string };
+  | { ok: false; code: 'not_confirmed' | 'quota_reached' | 'does_not_fit'; message: string };
+
+/** Which of these models the project's plan could use, by the same rules that design it. */
+export function usableIn<T extends Candidate>(
+  project: Pick<ProjectRecord, 'brief'>,
+  models: T[],
+  now: Date,
+): T[] {
+  const components = decompose(project.brief);
+  return models.filter((m) =>
+    buildBlueprint({
+      brief: project.brief,
+      components,
+      candidates: (needs) => (meets(m, needs) ? [m] : []),
+      now,
+      preferred: { providerId: m.providerId, modelKey: m.modelKey, evidence: '' },
+    }).options.some((o) => o.profiles.includes('tested')),
+  );
+}
 
 /**
  * Designs architecture options for a confirmed project from registry facts (no model call) and
  * saves them as the next generation. The project page and the chat both design through here.
  */
 export async function designOptions(
-  deps: { db: Database; now: () => Date; quotas: Quotas; log?: FastifyBaseLogger },
+  deps: {
+    db: Database;
+    now: () => Date;
+    quotas: Quotas;
+    log?: FastifyBaseLogger;
+    /** Refuse, saving nothing, when no part of the plan can use the chosen model. */
+    mustUsePreferred?: boolean;
+  },
   viewer: { workspaceId: string; userId: string },
   project: ProjectRecord,
 ): Promise<DesignResult> {
@@ -76,6 +101,15 @@ export async function designOptions(
     now,
     preferred: preferredOf(project),
   });
+  // Choosing a model must change the plan, or say why it did not (KI-124).
+  if (deps.mustUsePreferred && !blueprint.options.some((o) => o.profiles.includes('tested'))) {
+    return {
+      ok: false,
+      code: 'does_not_fit',
+      message:
+        'The catalogue does not confirm that this model can do everything your plan needs, so your plan was not changed.',
+    };
+  }
   // Every price in an explanation must be the registry's; an option that fails is not saved.
   const grounded = blueprint.options.filter((option) =>
     option.choices.every(

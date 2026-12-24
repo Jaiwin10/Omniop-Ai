@@ -2,6 +2,16 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab's counter: play the customer (2026-12-24, branch `feat/prooflab-counter`, ADR-076, KI-124, KI-125)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 754 passed, 5 skipped (opt-in live tests). New: who applies, notes, scoring, price ranking, and the page: first ring, key step, teaching, retry, spend limit, reveal, hiring, starting over |
+| Integration | `pnpm test:integration` | 246/246. New: 16 for the counter (masks stay secret, limits hold, lost answers, one question at a time, two tabs, starting over mid-answer, another workspace gets 404, nothing private in the logs) and one for KI-124 |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 85/85. New: a full round with a reload, reveal and hiring; and a phone in the light theme by keyboard. Accessibility scans at five moments |
+| Found and fixed on the way | The runs above, and screenshots | Buttons whose spoken name did not match their words; a hired model missing from the plan (KI-124); a healthcare-only model offered a seat; an unreadable selected button; replies too tall on a phone |
+| Real models | `LIVE_PROVIDER_TESTS=1`, `packages/prooflab/src/counter.live.test.ts`, run twice, about USD 0.001 a run | Gemini 3.5 Flash-Lite invented Monday opening hours, then answered "closed on Mondays" once the note was up. Gemini 3.5 Flash followed it too |
+| Not run | The whole page with real models; OpenAI and Anthropic live; Safari and Firefox | The page was played with the stand-in AI. The live check covers the prompt and the notes only |
+
 ## A living glow behind every page (2026-12-24, branch `feat/glow-everywhere`, ADR-075, KI-123)
 | Check | How | Result |
 |---|---|---|

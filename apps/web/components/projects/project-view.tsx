@@ -10,7 +10,7 @@ import { UnitEconomics } from '../economics/simulator';
 import { GettingStarted } from '../feedback/getting-started';
 import { BuildHandoff } from '../handoff/handoff';
 import { MoneyProvider } from '../money-provider';
-import { ProofLab } from '../prooflab/section';
+import { Lab } from '../prooflab/lab';
 import { TwinSection } from '../twin/section';
 import { StackWatch } from '../watch/watch';
 import { BriefView } from './brief-view';
@@ -132,7 +132,12 @@ export function ProjectPage({ id }: { id: string }) {
             title: en.prooflab.title,
             lede: en.prooflab.lede,
             body: (
-              <ProofLab projectId={view.project.id} view={blueprint} onPlanChange={setRedesigned} />
+              <Lab
+                projectId={view.project.id}
+                view={blueprint}
+                talks={view.brief.capabilities.some((c) => c.id === 'chat_assistant')}
+                onPlanChange={setRedesigned}
+              />
             ),
           },
           {

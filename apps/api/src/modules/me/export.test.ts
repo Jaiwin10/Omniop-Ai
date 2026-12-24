@@ -79,6 +79,7 @@ const records: ExportRecords = {
           economics: null,
           proofSet: null,
           proofRuns: [],
+          counterSessions: [],
           watch: null,
           handoffs: [],
           architectures: [],

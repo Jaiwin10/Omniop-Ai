@@ -33,10 +33,14 @@ export function registerChoiceRoutes(
     next: PreferredModel | null,
   ) {
     await setPreferredModel(deps.db, viewer.workspaceId, project.id, next);
-    const result = await designOptions({ ...deps, log: request.log }, viewer, {
-      ...project,
-      preferredModel: next,
-    });
+    const result = await designOptions(
+      { ...deps, log: request.log, mustUsePreferred: next !== null },
+      viewer,
+      {
+        ...project,
+        preferredModel: next,
+      },
+    );
     if (!result.ok) {
       await setPreferredModel(deps.db, viewer.workspaceId, project.id, project.preferredModel);
       return reply.code(409).send(errorBody(result.code, result.message, request.id));

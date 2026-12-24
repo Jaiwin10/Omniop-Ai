@@ -23,11 +23,17 @@ export function UseInPlan({
   runId,
   model,
   onPlanChange,
+  label,
+  before,
 }: {
   projectId: string;
   runId: string;
   model: { providerId: string; modelKey: string; displayName: string };
   onPlanChange?: (view: BlueprintView) => void;
+  /** The button's words, when they are not "Use … in my plan". */
+  label?: string;
+  /** Something that must be saved first; an explanation when it could not be, which stops here. */
+  before?: () => Promise<string | null>;
 }) {
   const t = en.prooflab.runs.use;
   const url = `/v1/projects/${projectId}/prooflab/choice`;
@@ -44,6 +50,12 @@ export function UseInPlan({
   async function change(method: 'PUT' | 'DELETE') {
     setBusy(true);
     setStatus(method === 'PUT' ? t.working : t.removing);
+    const refused = method === 'PUT' && before ? await before() : null;
+    if (refused) {
+      setBusy(false);
+      setStatus(refused);
+      return;
+    }
     const result = await apiRequest(
       url,
       method === 'PUT'
@@ -98,7 +110,7 @@ export function UseInPlan({
             onClick={() => void change('PUT')}
             className={`${button} bg-accent font-medium text-on-accent`}
           >
-            {t.button(model.displayName)}
+            {label ?? t.button(model.displayName)}
           </button>
         </>
       )}

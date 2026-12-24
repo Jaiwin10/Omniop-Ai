@@ -107,6 +107,7 @@ describe.skipIf(!databaseUrl)('export and deletion (requires a *_test DATABASE_U
       economics: null,
       proofSet: null,
       proofRuns: [],
+      counterSessions: [],
       watch: null,
       handoffs: [],
       architectures: [],

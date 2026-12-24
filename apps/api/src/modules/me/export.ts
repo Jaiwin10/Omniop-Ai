@@ -6,6 +6,7 @@ import {
   architectures,
   consentEvents,
   conversations,
+  counterSessions,
   type Database,
   drafts,
   feedbackNotes,
@@ -72,6 +73,7 @@ export type ExportRecords = {
       economics: unknown;
       proofSet: unknown;
       proofRuns: unknown[];
+      counterSessions: unknown[];
       watch: unknown;
       handoffs: unknown[];
       architectures: {
@@ -263,6 +265,20 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
         .where(inArray(proofRuns.workspaceId, workspaceIds))
         .orderBy(asc(proofRuns.createdAt))
     : [];
+  const counterRows = projectRows.length
+    ? await db
+        .select({
+          projectId: counterSessions.projectId,
+          status: counterSessions.status,
+          notes: counterSessions.notes,
+          turns: counterSessions.turns,
+          spentUsd: counterSessions.spentUsd,
+          createdAt: counterSessions.createdAt,
+        })
+        .from(counterSessions)
+        .where(inArray(counterSessions.workspaceId, workspaceIds))
+        .orderBy(asc(counterSessions.createdAt))
+    : [];
   const resultRows = runRows.length
     ? await db
         .select({
@@ -439,6 +455,12 @@ export async function loadExportRecords(db: Database, userId: string): Promise<E
               ...run,
               createdAt: createdAt.toISOString(),
               results: resultRows.filter((r) => r.runId === id).map(({ runId: _run, ...r }) => r),
+            })),
+          counterSessions: counterRows
+            .filter((c) => c.projectId === project.id)
+            .map(({ projectId: _project, createdAt, ...session }) => ({
+              ...session,
+              createdAt: createdAt.toISOString(),
             })),
           architectures: architectureRows
             .filter((a) => a.projectId === project.id)

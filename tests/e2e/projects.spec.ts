@@ -167,6 +167,7 @@ test('a person describes a project, answers, edits and confirms it', async ({ pa
   // results. The fake provider replies "Fake reply to: <example>".
   // It runs as four steps; examples come first and need no key, then a key, models, results.
   const lab = page.getByRole('region', { name: 'Test on your own examples' });
+  await lab.getByRole('button', { name: 'Detailed test' }).click();
   const steps = lab.getByRole('navigation', { name: 'ProofLab steps' });
   await expect(lab.getByText('Step 1 of 4')).toBeVisible();
   await expect(lab.getByRole('button', { name: 'Draft examples from my project' })).toBeVisible();

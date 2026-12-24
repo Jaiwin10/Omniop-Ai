@@ -74,6 +74,8 @@ export const ExportDocument = z.object({
           proofSet: z.unknown().nullable(),
           /** ProofLab runs with their cases, replies and measurements (never keys). */
           proofRuns: z.array(z.unknown()),
+          /** Counter sessions: the questions, answers and notes (models stay in the runs). */
+          counterSessions: z.array(z.unknown()),
           /** The watched option's saved facts and the changes raised for it. */
           watch: z.unknown().nullable(),
           /** Approved handoff versions (their frozen decision data). */
