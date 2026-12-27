@@ -140,3 +140,6 @@ The free plan gives 512 MB to the website, the API and the daily price refresh t
 
 ### KI-129 · The free plan sleeps, and waking can show an error (2026-12-27)
 After 15 minutes without visitors Render stops the site. On 2026-12-27 a co-founder saw Render's own 502 page, and a request made while the site was waking got no answer within 60 seconds; the log shows a normal start and no crash. Starting takes about 1.5 seconds of processor time on a fast Mac, which the free plan's small share of a processor stretches to the better part of a minute. Node's compile cache would save only about a tenth of that, so it was not added. A paid instance does not sleep; that is the founders' decision.
+
+### KI-130 · One idea could be saved as two projects (2026-12-27)
+The prompt on the home page did not block a second press of Enter or the button while the first was being read. On the live site one idea was sent twice, 1.2 seconds apart, and became two projects, using the AI twice. **Fixed (2026-12-27):** presses are ignored until the first one is answered; after a failure the person can try again. The form on the projects page already did this.
