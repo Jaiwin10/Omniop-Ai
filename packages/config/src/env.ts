@@ -53,6 +53,12 @@ const schema = z.object({
   RATE_LIMIT_MAX: positiveInt.default(300),
   RATE_LIMIT_STORE: z.enum(['memory', 'postgres']).optional(),
   TRUST_PROXY: z.string().trim().min(1).max(500).optional(),
+  CLIENT_IP_HEADER: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]{1,100}$/)
+    .optional(),
   RATE_LIMIT_WINDOW_MS: positiveInt.default(60_000),
   READINESS_TIMEOUT_MS: positiveInt.default(2_000),
   DATABASE_CONNECT_TIMEOUT_MS: positiveInt.default(5_000),
@@ -126,6 +132,7 @@ const EXPECTATIONS: Record<Variable, string> = {
   RATE_LIMIT_STORE: 'must be memory or postgres',
   TRUST_PROXY:
     'must list the proxy addresses to trust: names (loopback, uniquelocal), IPs or CIDR ranges, comma-separated',
+  CLIENT_IP_HEADER: 'must be one header name, for example cf-connecting-ip',
   RATE_LIMIT_WINDOW_MS: 'must be a positive integer number of milliseconds',
   READINESS_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
   DATABASE_CONNECT_TIMEOUT_MS: 'must be a positive integer number of milliseconds',
@@ -244,6 +251,8 @@ export type ServerEnv = {
   rateLimitStore: 'memory' | 'postgres';
   /** Proxies whose X-Forwarded-For is trusted for the client address; false trusts none. */
   trustProxy: false | string[];
+  /** A header the host's edge always sets to the visitor's address; null uses `trustProxy`. */
+  clientIpHeader: string | null;
   rateLimitWindowMs: number;
   readinessTimeoutMs: number;
   /** How long to wait for a new database connection before failing the request. */
@@ -359,6 +368,7 @@ export function loadServerEnv(
           .map((entry) => entry.trim())
           .filter(Boolean)
       : false,
+    clientIpHeader: env.CLIENT_IP_HEADER ?? null,
     rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
     readinessTimeoutMs: env.READINESS_TIMEOUT_MS,
     databaseConnectTimeoutMs: env.DATABASE_CONNECT_TIMEOUT_MS,

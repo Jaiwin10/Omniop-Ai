@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-27_
 
 ## Where we are
 - Discovery complete; product direction, architecture and private-beta strategy **approved by the founder on 2026-12-02**.
@@ -34,7 +34,8 @@ _Last updated: 2026-12-23_
 - **Free hosting on Google Cloud Run (branch `slice/19-cloud-run`, 2026-12-12, ADR-054):** the co-founder chose Cloud Run + Neon for a ₹0 launch. One command in Cloud Shell (`bash deploy/cloud-run.sh`) builds and publishes Omniop. A daily scheduled call refreshes model prices. Guide: [`docs/operations/cloud-run-guide.md`](docs/operations/cloud-run-guide.md). Not yet run on a real project (KI-91). Before launch: merge PRs #1–#4, test the AI for real with a key (KI-84, KI-88), and have the legal pages reviewed (KI-74).
 - **Engaging chat (branch `feat/engaging-chat`, 2026-12-13, ADR-060, KI-105):** the chat gets Omniop's face (the Lens mark, alive while thinking), a welcome with starter cards, next-step chips, a roomier message box, icon actions and conversations grouped by date. Also fixes blank replies after two catalogue lookups (KI-105). The live site still runs code from before PR #10; redeploy after merging.
 - **ProofLab shutdown during a claim (branch `claude/nice-goodall-tlpeau`, 2026-12-13, KI-107):** a run claimed by the background check while the API was shutting down is now handed back instead of started after shutdown. Code-only fix with an integration test; no deploy needed beyond the next one.
-- **The live site has been down since at least 2026-12-20.** The cause is not confirmed: it needs the Google Cloud log. An unreachable database (Neon) reproduces it exactly. The fix (#27, ADR-068) is on `main` since 2026-12-23 but **not deployed**: deploy from `main`, then run `bash deploy/cloud-run.sh check`, which says what is wrong.
+- **Live on Render's free plan (2026-12-27):** `https://omniop.onrender.com`, from `main`, with the same Neon database. It replaces Google Cloud Run, whose billing check kept refusing the co-founder. The service is connected by the repository's public address, so press **Manual Deploy** after each merge. Not yet checked there: signing in and the AI chat. Release planned for 28–29 December.
+- **The Google Cloud address has been down since at least 2026-12-20.** The cause is not confirmed: it needs the Google Cloud log. An unreachable database (Neon) reproduces it exactly. The fix (#27, ADR-068) is on `main` since 2026-12-23 but **not deployed**: deploy from `main`, then run `bash deploy/cloud-run.sh check`, which says what is wrong.
 - **On `main` since 2026-12-23:** #28 the plan page starts with the answer (ADR-069), #29 costs in the person's currency (ADR-070) and #30 the open model catalogue with a cost calculator (ADR-071). ProofLab's #25 and #26 are the co-founder's and still open.
 - **ChronoTwin (2026-12-23, ADR-072):** a plan's AI bill played through 10,000 possible months, the limits that keep it in check, growth, busiest minute and outages; on the plan page, on model pages, in the build package and for coding tools. On `main` since 2026-12-23 (#31).
 - **ArchCompiler (2026-12-23, ADR-073):** checks Python, JavaScript and TypeScript against the plan on the person's own computer: on the plan page, on the open page `/check`, and as one downloadable file for terminals, coding tools and GitHub. On `main` since 2026-12-23 (#32). Publishing it to npm or the GitHub marketplace would need the founders' approval.

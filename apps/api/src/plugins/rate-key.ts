@@ -10,5 +10,7 @@ const SESSION_COOKIE = /(?:^|;\s*)(?:__Secure-)?omniop\.session_token=([^;]+)/;
  */
 export function rateLimitKey(request: FastifyRequest): string {
   const token = SESSION_COOKIE.exec(request.headers.cookie ?? '')?.[1];
-  return token ? `session:${createHash('sha256').update(token).digest('hex')}` : request.ip;
+  return token
+    ? `session:${createHash('sha256').update(token).digest('hex')}`
+    : request.clientAddress;
 }

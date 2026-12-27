@@ -45,6 +45,7 @@ import { registerRateRoutes } from './modules/rates/routes';
 import { registerRegistryRoutes } from './modules/registry/routes';
 import { registerTwinRoutes } from './modules/twin/routes';
 import { registerWatchRoutes } from './modules/watch/routes';
+import { registerClientAddress } from './plugins/client-address';
 import { registerErrorHandling, tooManyRequests } from './plugins/errors';
 import { registerMetrics } from './plugins/metrics';
 import { rateLimitKey } from './plugins/rate-key';
@@ -115,6 +116,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   registerErrorHandling(app, { exposeErrors: deps.env.nodeEnv !== 'production' });
 
   await app.register(helmet);
+  registerClientAddress(app, deps.env.clientIpHeader);
   await app.register(rateLimit, {
     max: deps.env.rateLimitMax,
     timeWindow: deps.env.rateLimitWindowMs,

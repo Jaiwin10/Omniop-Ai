@@ -2,6 +2,15 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## First deploy on Render, and limits per visitor (2026-12-27, branch `fix/render-launch`, KI-127 to KI-129)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 698 passed, 4 skipped; typecheck clean |
+| Integration | `pnpm test:integration` | 227/227. New: behind several proxies each visitor has their own general and sign-in limit, and cannot choose the address it counts. Both fail with the header setting off |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 81 passed |
+| Live site, before this change | `https://omniop.onrender.com` | Home, models, sign-in, privacy, terms and `/check` 200; database ready; the first price refresh finished. A made-up `CF-Connecting-IP` is refused (403) |
+| Not run | This change on Render; signing in and the AI chat there | After the merge and a Manual Deploy |
+
 ## Design clean-up of every screen (2026-12-24, branch `design/remove-ai-slop`, ADR-074)
 | Check | How | Result |
 |---|---|---|
