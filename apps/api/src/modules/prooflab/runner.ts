@@ -16,6 +16,12 @@ const CALL_TIMEOUT_MS = 60_000;
  * so it outlasts one call with its retry; after a crash another instance resumes within this time.
  */
 export const LEASE_MS = 3 * CALL_TIMEOUT_MS;
+/**
+ * How often the poller looks while no run is unfinished. A free database rests after five minutes
+ * without a question and has a limited number of hours a month; asking it every few seconds around
+ * the clock would use them up in about 17 days (KI-131).
+ */
+export const QUIET_MS = 6 * 60 * 60_000;
 
 /**
  * Closes runs cancelled while their executor was gone: the cancel was recorded, but nobody was
@@ -141,7 +147,12 @@ export function createRunner(deps: {
   /** Runs this process is executing now. */
   const active = new Set<string>();
   let stopping = false;
-  let poller: ReturnType<typeof setInterval> | null = null;
+  let polling: { everyMs: number; maxActive: number } | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  /** True while the next look is far away because nothing was unfinished. */
+  let quiet = false;
+  /** Set when a run may need the poller, so a look already under way does not go quiet after it. */
+  let wanted = false;
 
   /** Takes a run whose lease is free or lapsed (one run, or the oldest waiting one). */
   async function claim(runId?: string): Promise<{ id: string; workspaceId: string } | null> {
@@ -402,12 +413,54 @@ export function createRunner(deps: {
     }
   }
 
+  /** Whether any run, here or left by another process, still has to be finished. */
+  async function unfinished(): Promise<boolean> {
+    const rows = await db
+      .select({ id: proofRuns.id })
+      .from(proofRuns)
+      .where(isNull(proofRuns.finishedAt))
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  function lookIn(ms: number) {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => void look(), ms);
+    timer.unref();
+  }
+
+  /** One look, then the next: soon while a run is unfinished or the look failed, else much later. */
+  async function look() {
+    if (!polling || stopping) return;
+    wanted = false;
+    let waiting = true;
+    try {
+      await poll(polling.maxActive);
+      waiting = await unfinished();
+    } catch (error) {
+      deps.logger?.error({ kind: (error as Error)?.name }, 'prooflab poll failed');
+    }
+    if (!polling || stopping) return;
+    quiet = !waiting && !wanted;
+    lookIn(quiet ? QUIET_MS : polling.everyMs);
+  }
+
+  /** A run may need the poller: look soon instead of hours from now. */
+  function wake() {
+    wanted = true;
+    if (!polling || stopping || !quiet) return;
+    quiet = false;
+    lookIn(polling.everyMs);
+  }
+
   return {
+    wake,
     /** Starts a new run in this process (its lease is free, so the claim succeeds). */
     start(runId: string, _workspaceId: string) {
       if (stopping) return; // A poller elsewhere picks it up.
       // Counted as active while being claimed, so a shutdown in between waits for it.
       active.add(runId);
+      wake(); // Should this process fail to run it, the poller sees to it.
       void claim(runId).then(
         (run) => {
           if (run && !stopping) launch(run);
@@ -423,18 +476,14 @@ export function createRunner(deps: {
       );
     },
     /**
-     * Looks every `intervalMs` for runs whose process went away and resumes them here, at most
-     * `maxActive` at a time in this process.
+     * Looks for runs whose process went away and resumes them here, at most `maxActive` at a time
+     * in this process: now, then every `everyMs` while any run is unfinished. With none left it
+     * goes quiet until `wake`, or for `QUIET_MS`.
      */
-    startPolling(intervalMs: number, maxActive = 2) {
-      if (poller) return;
-      const tick = () =>
-        void poll(maxActive).catch((error: unknown) =>
-          deps.logger?.error({ kind: (error as Error)?.name }, 'prooflab poll failed'),
-        );
-      tick();
-      poller = setInterval(tick, intervalMs);
-      poller.unref();
+    startPolling(everyMs: number, maxActive = 2) {
+      if (polling) return;
+      polling = { everyMs, maxActive };
+      void look();
     },
     /**
      * Stops polling, interrupts calls in progress and hands this process's runs back, so another
@@ -442,8 +491,8 @@ export function createRunner(deps: {
      */
     async shutdown() {
       stopping = true;
-      if (poller) clearInterval(poller);
-      poller = null;
+      if (timer) clearTimeout(timer);
+      timer = null;
       for (const controller of inFlight.values()) controller.abort();
       for (let i = 0; i < 50 && active.size > 0; i++) {
         await new Promise((resolve) => setTimeout(resolve, 20));

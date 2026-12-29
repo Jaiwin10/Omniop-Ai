@@ -1,5 +1,5 @@
-// Free hosting (one Render service that sleeps when idle) has no always-on worker, so this runs
-// shortly after each start: if the model catalog is older than 20 hours it is refreshed, checked
+// Hosting in one container has no worker of its own, so scripts/start-free.sh runs this shortly
+// after each start and every few hours after that: if the model catalog is older than 20 hours it is refreshed, checked
 // values are applied and watched options re-checked. Never fails the service: it logs and exits.
 //   node apps/worker/dist/refresh.js
 import { EnvValidationError, loadDatabaseEnv } from '@omniop/config';
@@ -41,7 +41,7 @@ try {
     logger.info(await refreshRates(database.db, new Date()), 'exchange rates refreshed');
   }
 } catch (error) {
-  logger.warn({ err: error }, 'catalog refresh failed; will try again on the next start');
+  logger.warn({ err: error }, 'catalog refresh failed; will try again in a few hours');
 } finally {
   await database.close();
 }
