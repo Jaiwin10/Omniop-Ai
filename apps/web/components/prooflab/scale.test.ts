@@ -85,10 +85,25 @@ describe('atScale', () => {
     expect(big?.perCallUsd).toBe('0.000300001');
     expect(big?.monthlyUsd).toBe('9.000030000');
     expect(big?.wrongPerMonth).toBe(0);
-    // One call made; one of two examples wrong.
+    // One call made and answered correctly; the example that was never run is not a wrong answer.
     expect(small?.monthlyUsd).toBe('0.300000000');
-    expect(small?.wrongPerMonth).toBe(15000);
+    expect(small?.wrongPerMonth).toBe(0);
     expect(rest).toEqual([]);
+  });
+
+  it('a run stopped early counts only the answers it got, errors included', () => {
+    const run = {
+      results: [
+        result('m', 'done', '0.000100000'),
+        result('m', 'done', '0.000100000'),
+        result('m', 'done', '0.000100000'),
+        result('m', 'failed', '0.000000000'),
+        ...Array.from({ length: 6 }, () => result('m', 'skipped', '0.000000000')),
+      ],
+      summary: [summary('m', 10, 2)],
+    } as unknown as ProofRun;
+    // Two of four calls were not correct: one wrong, one error.
+    expect(atScale(run, 10000)[0]?.wrongPerMonth).toBe(5000);
   });
 });
 

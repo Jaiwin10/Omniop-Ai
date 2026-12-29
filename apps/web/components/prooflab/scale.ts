@@ -56,16 +56,17 @@ export function atScale(run: ProofRun, calls: number): AtScale[] {
         r.modelKey === summary.modelKey &&
         (r.status === 'done' || r.status === 'failed'),
     );
-    if (made.length === 0 || summary.cases === 0) return [];
+    if (made.length === 0) return [];
     const spent = made.reduce((sum, r) => sum + toNano(r.costUsd), 0n);
     const perCall = ceilDiv(spent, BigInt(made.length));
-    const wrong = summary.cases - summary.passed;
+    // Answers never run (a stopped run) are neither right nor wrong.
+    const wrong = made.length - summary.passed;
     return [
       {
         summary,
         perCallUsd: fromNano(perCall),
         monthlyUsd: fromNano(perCall * BigInt(calls)),
-        wrongPerMonth: Math.round((calls * wrong) / summary.cases),
+        wrongPerMonth: Math.round((calls * wrong) / made.length),
       },
     ];
   });
