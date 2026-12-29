@@ -1,16 +1,26 @@
 'use client';
 
-import { type BlueprintView, type ProofRun, ProofRun as ProofRunSchema } from '@omniop/contracts';
+import {
+  type Assumption,
+  type BlueprintView,
+  type ProofRun,
+  ProofRun as ProofRunSchema,
+  type TaskSet,
+} from '@omniop/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, serverMessage } from '../../lib/api';
 import { en } from '../../lib/i18n/en';
 import { formatUsd } from '../../lib/money';
+import { FixWrongAnswers } from './advice';
 import { Answers } from './answers';
+import { AtYourScale } from './at-scale';
+import { Scoreboard } from './scoreboard';
 import { UseInPlan } from './use-in-plan';
 import { verdictOf } from './verdict';
 
 export type Candidate = { providerId: string; modelKey: string; displayName: string };
 type Plan = { calls: number; worstCaseUsd: string; problems: string[] };
+type Rerun = { caseIds?: string[]; models?: { providerId: string; modelKey: string }[] };
 
 const RUNNABLE = new Set(['google', 'anthropic', 'openai']);
 const count = new Intl.NumberFormat('en');
@@ -29,9 +39,18 @@ export function RunPanel({
   part = 'all',
   onRun,
   onPlanChange,
+  assumptions = [],
+  savedSet = null,
+  onSetChange,
 }: {
+  /** The saved examples: a run of fewer is a partial re-run, not a full comparison. */
+  savedSet?: TaskSet | null;
+  /** Called after a suggested instruction is saved. */
+  onSetChange?: (set: TaskSet) => void;
   projectId: string;
   candidates: Candidate[];
+  /** The plan's assumptions: its audience figures carry the verdict to a month. */
+  assumptions?: Assumption[];
   keyProviders: string[];
   /** Which part to show: choosing and starting a run, its results, or both. */
   part?: 'setup' | 'results' | 'all';
@@ -103,14 +122,26 @@ export function RunPanel({
     return () => clearTimeout(timer);
   }, [run, load]);
 
-  async function start(confirm: boolean) {
+  // What the run waiting for confirmation was asked with (a re-run names its examples and models).
+  const [asked, setAsked] = useState<Rerun>({});
+  async function start(confirm: boolean, rerun: Rerun = confirm ? asked : {}) {
     setStatus('');
-    const models = shown
-      .filter((c) => selected.includes(id(c)) && keyProviders.includes(c.providerId))
-      .map(({ providerId, modelKey }) => ({ providerId, modelKey }));
+    setAsked(rerun);
+    const models = (
+      rerun.models ??
+      shown.filter((c) => selected.includes(id(c)) && keyProviders.includes(c.providerId))
+    ).map(({ providerId, modelKey }) => ({ providerId, modelKey }));
     const result = await apiRequest(
       `${base}`,
-      { method: 'POST', json: { models, spendLimitUsd: limit, confirm } },
+      {
+        method: 'POST',
+        json: {
+          models,
+          spendLimitUsd: limit,
+          confirm,
+          ...(rerun.caseIds ? { caseIds: rerun.caseIds } : {}),
+        },
+      },
       ProofRunSchema,
     );
     if (result.ok) {
@@ -153,6 +184,22 @@ export function RunPanel({
 
   const running = run !== null && run.finishedAt === null;
   const done = run ? run.results.filter((r) => r.status !== 'pending').length : 0;
+
+  const confirmBox = plan ? (
+    <div role="alertdialog" aria-labelledby="prooflab-confirm" className="notice space-y-3">
+      <p id="prooflab-confirm">
+        {t.confirmText(count.format(plan.calls), formatUsd(plan.worstCaseUsd))}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={() => void start(true)} className="btn btn-primary">
+          {t.confirm}
+        </button>
+        <button type="button" onClick={() => setPlan(null)} className="btn btn-plain">
+          {t.notNow}
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   const setup = part !== 'results';
   const results = part !== 'setup';
@@ -263,21 +310,7 @@ export function RunPanel({
               </button>
             ) : null}
           </div>
-          {plan ? (
-            <div role="alertdialog" aria-labelledby="prooflab-confirm" className="notice space-y-3">
-              <p id="prooflab-confirm">
-                {t.confirmText(count.format(plan.calls), formatUsd(plan.worstCaseUsd))}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => void start(true)} className="btn btn-primary">
-                  {t.confirm}
-                </button>
-                <button type="button" onClick={() => setPlan(null)} className="btn btn-plain">
-                  {t.notNow}
-                </button>
-              </div>
-            </div>
-          ) : null}
+          {confirmBox}
         </>
       ) : null}
       {results ? (
@@ -292,6 +325,7 @@ export function RunPanel({
               : null}
             {run && !running ? `${t.ended[run.status] ?? ''} ${run.stopReason ?? ''}` : null}
           </p>
+          {part === 'results' ? confirmBox : null}
           {part === 'results' && running ? (
             <button
               type="button"
@@ -302,11 +336,16 @@ export function RunPanel({
               {t.cancel}
             </button>
           ) : null}
+          {run ? <Scoreboard run={run} usd={usd} /> : null}
           {run ? (
             <Results
               run={run}
               onReview={review}
               projectId={projectId}
+              assumptions={assumptions}
+              savedSet={savedSet}
+              onRerun={(rerun) => void start(false, rerun)}
+              {...(onSetChange ? { onSetChange } : {})}
               {...(onPlanChange ? { onPlanChange } : {})}
             />
           ) : null}
@@ -321,14 +360,30 @@ function Results({
   onReview,
   projectId,
   onPlanChange,
+  assumptions,
+  savedSet,
+  onRerun,
+  onSetChange,
 }: {
+  savedSet: TaskSet | null;
+  onRerun: (rerun: Rerun) => void;
+  onSetChange?: (set: TaskSet) => void;
   run: ProofRun;
   onReview: (resultId: string, pass: boolean) => void;
   projectId: string;
+  assumptions: Assumption[];
   onPlanChange?: (view: BlueprintView) => void;
 }) {
   const t = en.prooflab.runs;
   const verdict = verdictOf(run);
+  // A run of only some of the saved examples (a re-run of wrong ones) is not a full comparison.
+  const partial =
+    savedSet !== null && run.finishedAt !== null && run.cases.length < savedSet.cases.length;
+  const models = run.models.map(({ providerId, modelKey }) => ({ providerId, modelKey }));
+  const adviser =
+    verdict?.kind === 'best'
+      ? verdict.best
+      : (run.models[0] ?? { providerId: '', modelKey: '', displayName: '' });
   return (
     <div className="space-y-4">
       {verdict ? (
@@ -359,15 +414,38 @@ function Results({
                 </p>
               ) : null}
               <p className="text-muted text-sm">{t.verdict.small}</p>
-              <UseInPlan
-                projectId={projectId}
-                runId={run.id}
-                model={verdict.best}
-                {...(onPlanChange ? { onPlanChange } : {})}
-              />
+              {partial ? null : (
+                <>
+                  <AtYourScale run={run} assumptions={assumptions} best={verdict.best} />
+                  <UseInPlan
+                    projectId={projectId}
+                    runId={run.id}
+                    model={verdict.best}
+                    {...(onPlanChange ? { onPlanChange } : {})}
+                  />
+                </>
+              )}
             </>
           ) : null}
+          {partial && savedSet ? (
+            <div className="space-y-2 border-line border-t pt-3">
+              <p>{t.advice.partial(run.cases.length, savedSet.cases.length)}</p>
+              <button type="button" onClick={() => onRerun({ models })} className="btn btn-plain">
+                {t.advice.runAll}
+              </button>
+            </div>
+          ) : null}
         </section>
+      ) : null}
+      {adviser.modelKey ? (
+        <FixWrongAnswers
+          projectId={projectId}
+          run={run}
+          adviser={adviser}
+          saved={savedSet}
+          onSaved={(set) => onSetChange?.(set)}
+          onRerun={(caseIds) => onRerun({ caseIds, models })}
+        />
       ) : null}
       <div className="overflow-x-auto">
         <table aria-label={t.summaryCaption} className="w-full min-w-[36rem] text-sm">

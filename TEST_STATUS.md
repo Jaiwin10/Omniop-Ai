@@ -2,6 +2,14 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## ProofLab in the flat design, and runs saved whole (2026-12-24, branch `feat/prooflab-v2` with main up to #33, ADR-074, KI-126)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 718 passed, 4 skipped; typecheck clean |
+| Integration | `pnpm test:integration` | 228/228. New: a run is never visible without its questions; it failed before the fix |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 81/81. The first full run failed once, which is how KI-126 was found |
+| By eye | ProofLab results at desktop and phone width, dark theme | Clear: rows and thin lines instead of boxes, shared buttons and icons |
+
 ## Design clean-up of every screen (2026-12-24, branch `design/remove-ai-slop`, ADR-074)
 | Check | How | Result |
 |---|---|---|
@@ -70,6 +78,16 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | Browser tests | `pnpm test:e2e` | 78/78 (two new: the 404 page, and the notice appearing and clearing) |
 | By eye | Notice, 404 and error page at 1200 and 390 px, dark and light | Fits; the 404 page used to be white with an invisible header in the dark theme |
 | Not run | Live site; the real Google Cloud log; the `uptime` workflow (GitHub runs schedules only from `main`) | After merge and deploy |
+
+## ProofLab: monthly costs, a live scoreboard, help after wrong answers (2026-12-22, branch `feat/prooflab-v2`, ADR-067, KI-114)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 607 passed, 4 skipped; typecheck clean; lint has only the 3 warnings already on `main`. New: monthly maths (exact: an average call rounded up, × uses; wrong answers at the run's rate; models that made no call left out), the monthly section (plan's scale, other volumes, "N times less, with about N more wrong answers", no plan figures), the scoreboard (rows fill as answers arrive, who is asked next and ahead, errors and skipped marked), the suggestion prompt (wrong answers as data, at most five, long text cut) and its parser, the help section (ask, edit, save and re-run only wrong examples; plain errors; hidden when nothing is wrong), a partial re-run hiding the plan button and offering a full run |
+| Database | `vitest run src/modules/prooflab/ src/modules/blueprint/ src/modules/projects/ src/modules/economics/ --no-file-parallelism` (omniop_test) | 48/48. New: a run of only the named examples, refused when none is saved; a suggestion from a model in the run, on the person's key, sent the run's instruction and only the wrong answer (never the right one or the key), nothing logged; refused for an unusable reply, a model not in the run, and when no answer is wrong |
+| Browser tests | `pnpm build && playwright test` (omniop_test, `SIGNUP_MODE` unset, raised daily AI limits), in the Mac's installed Chrome (Playwright's own browser missing locally) | 76/76. The project test sees the monthly table, asks for a suggestion (the stand-in always suggests one instruction), saves it, sees the re-run finish with no wrong answer, and finds the saved instruction in the examples editor |
+| By eye | Screenshots from the project test, stand-in AI | Monthly section and help panel read in order under the verdict; wording fixed after looking (plurals, "none in this test", "all of them") |
+| After merging `main` with #27 (2026-12-23) | `pnpm check`; `vitest run src/modules/prooflab/`; full Playwright suite | 613 passed, 4 skipped; 28/28; 78/78. A first Playwright run had 2 timeouts (chat, project) while the Mac was heavily loaded; both passed twice on their own and in the full rerun with 3 workers |
+| Not run | Live site; a suggestion from a real model | Checked after merge and deploy. No database change |
 
 ## ProofLab: answers side by side (2026-12-19, branch `feat/prooflab-side-by-side`, KI-113)
 | Check | How | Result |
