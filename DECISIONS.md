@@ -402,3 +402,13 @@ Search, the chat and the coding tools offer `directOnly`, and the Model Explorer
 - Kept because the founders decided it: the silk background, the living Lens mark and its greeting, hold to enter, the frosted bar (ADR-056, 058, 059), and the chat box's mint glow (ADR-060), now only while the box is in use.
 - Superseded: the starter cards and the "Explore" and "You" labels in the chat (ADR-060, 061), the numbered story steps with coloured key words, and the "The mark" section of the home page (ADR-058).
 **Consequences:** New screens use the shared classes instead of their own. No feature, address or stored data changed.
+
+## ADR-075 · Omniop's AI is tuned by measurement, not fine-tuning (2026-12-30)
+**Context:** The founder asked to "fine-tune the whole model" and make it as good as possible on every working measure. Omniop runs on Google's Gemini API (Gemini 3.5 Flash-Lite, free plan). On 2026-12-29 no model on that key offered tuning: none lists `createTunedModel`, and the `tunedModels` endpoint answers 501 Not Implemented. Fine-tuning elsewhere would need a paid service (founder approval), hundreds of real labelled examples (Omniop has none, and inventing them would break "no fake functionality"), and would tie Omniop to one provider. Quality had been checked with 14 descriptions and by trying the chat by hand.
+**Decision:**
+- Omniop's AI is improved by changing its instructions, tools and settings, and only changes that measurably help are kept. Two labelled sets written for tests are the yardstick: 65 messages for turning a description into a plan (`packages/intelligence/eval/cases.json`) and 19 chat conversations (`apps/api/src/modules/chat/eval/conversations.json`).
+- Each set has a tuning part and a holdout part. Holdout cases never choose a change; a holdout case that ends up informing one moves to the tuning part, and fresh holdout cases replace it.
+- `pnpm eval:extraction` and `pnpm eval:chat` run the sets on the real model, in this process, through the spend guard. Reports keep each prompt's fingerprint, and `--rescore` checks a saved run again when labels change, with no model calls.
+- The chat check fails any reply containing a number that no lookup, no message of the person and no instruction of Omniop's gave it.
+- Results go into `TEST_STATUS.md` with the date, model and fingerprint. A small difference from one run is not claimed (KI-134).
+**Consequences:** A change to a prompt, a tool the model uses or the model itself runs both evaluations before it is merged. The sets are synthetic (KI-43); real, consented descriptions would make them stronger. A full run of both uses about 115 of the free plan's 500 daily requests (KI-132).
