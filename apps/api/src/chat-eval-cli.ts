@@ -33,8 +33,9 @@ const out = option('out');
 // Paced under the free plan's per-minute limit: every model round waits this long first.
 const pauseMs = Number(option('pause-ms') ?? 5000);
 
+const rescore = option('rescore');
 const databaseUrl = process.env.DATABASE_URL;
-if (!process.env.GEMINI_API_KEY || !databaseUrl) {
+if (!rescore && (!process.env.GEMINI_API_KEY || !databaseUrl)) {
   console.error('Set GEMINI_API_KEY and DATABASE_URL (registry and exchange rates loaded) first.');
   process.exit(2);
 }
@@ -48,6 +49,54 @@ const cases = parseChatCases(
     readFileSync(new URL('./modules/chat/eval/conversations.json', import.meta.url), 'utf8'),
   ),
 ).filter((c) => (split === 'all' || c.split === split) && (only.size === 0 || only.has(c.id)));
+
+/** What a saved run keeps per conversation, so it can be checked again (`--rescore`). */
+type Saved = ChatResult & { error?: string; sources?: string[]; person?: string[] };
+
+if (rescore) {
+  // Checks a saved run again against the current expectations, with no model calls.
+  const saved = JSON.parse(readFileSync(rescore, 'utf8')) as Record<string, unknown> & {
+    results: Saved[];
+  };
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  const results: ChatResult[] = saved.results.flatMap((r) => {
+    const c = byId.get(r.id);
+    if (!c || !r.sources) return [];
+    return [
+      {
+        ...checkReply(c, {
+          text: r.text,
+          ...(r.error ? { error: r.error } : {}),
+          lookups: r.lookups,
+          sources: r.sources,
+          person: r.person ?? c.turns,
+        }),
+        calls: r.calls,
+        inputTokens: r.inputTokens,
+        outputTokens: r.outputTokens,
+        ms: r.ms,
+      },
+    ];
+  });
+  for (const r of results)
+    console.log(`  ${r.id.padEnd(20)} ${r.ok ? 'pass' : `FAIL ${r.failures.join('; ')}`}`);
+  const summary = summarizeChat(results);
+  console.log(JSON.stringify({ summary }, null, 2));
+  if (out) {
+    const { results: _r, summary: _s, bySplit: _b, ...meta } = saved;
+    const bySplit = Object.fromEntries(
+      (['dev', 'holdout'] as const).map((s) => [
+        s,
+        summarizeChat(results.filter((r) => r.split === s)),
+      ]),
+    );
+    writeFileSync(
+      out,
+      JSON.stringify({ ...meta, rescoredFrom: rescore, summary, bySplit, results }, null, 2),
+    );
+  }
+  process.exit(0);
+}
 const prompt = systemFile ? readFileSync(systemFile, 'utf8').trim() : SYSTEM_PROMPT;
 const promptSha = createHash('sha256').update(prompt).digest('hex').slice(0, 12);
 
@@ -61,7 +110,7 @@ const fresh = () => ({
 });
 let seen = fresh();
 
-const gemini = createGeminiProvider({ apiKey: process.env.GEMINI_API_KEY });
+const gemini = createGeminiProvider({ apiKey: process.env.GEMINI_API_KEY ?? '' });
 /** The real provider, recording every lookup result the model is given and each call's usage. */
 const recorded: ModelProvider = {
   id: gemini.id,
@@ -102,7 +151,7 @@ const parseSse = (payload: string): SseEvent[] =>
       data: JSON.parse(/^data: (.+)$/m.exec(block)?.[1] ?? '{}'),
     }));
 
-const database = createDatabase(databaseUrl, { max: 4 });
+const database = createDatabase(databaseUrl ?? '', { max: 4 });
 const startedAt = new Date();
 const results: ChatResult[] = [];
 let stopped = false;
@@ -152,7 +201,12 @@ try {
       outputTokens: seen.outputTokens,
       ms: seen.ms,
     };
-    results.push(result);
+    results.push({
+      ...result,
+      ...(error ? { error } : {}),
+      sources: [...seen.sources],
+      person: c.turns,
+    } as Saved);
     await h.send('DELETE', `/v1/chat/conversations/${conversation.id}`, undefined, cookie);
     console.log(
       `  ${c.id.padEnd(20)} ${result.ok ? 'pass' : `FAIL ${result.failures.join('; ')}`}` +
