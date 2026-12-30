@@ -70,7 +70,8 @@ const app = await buildApp({
   // Configuration guarantees `dev` never reaches production.
   mailer: mailerFor(env),
   provider: chatProvider(),
-  // Runs left by a stopped or crashed instance resume here (KI-55).
+  // Runs left by a stopped or crashed instance resume here (KI-55). Only while one is unfinished:
+  // otherwise the database is left to rest (KI-131).
   resumeRunsEveryMs: 5_000,
   ...(env.rateLimitStore === 'postgres' ? { rateCounter: createPgRateCounter(database.pool) } : {}),
   // People's own keys run on the real SDKs; development and tests use an echoing fake.

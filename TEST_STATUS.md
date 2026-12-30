@@ -10,6 +10,16 @@ Actual results only. A feature is complete when its acceptance checks pass and a
 | Browser tests | `pnpm build && playwright test` (installed Chrome) | 81/81. The first full run failed once, which is how KI-126 was found |
 | By eye | ProofLab results at desktop and phone width, dark theme | Clear: rows and thin lines instead of boxes, shared buttons and icons |
 
+## Ready for hosting that never sleeps (2026-12-29, branch `fix/stopped-run-monthly`, KI-131, KI-114)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 719 passed, 4 skipped; typecheck clean. New: a ProofLab run stopped early counts only the answers it got |
+| Integration | `pnpm test:integration` | 229/229. New: with no unfinished run the API asks the database nothing (30 connections in 0.3 s before the fix, at the test's faster setting), and opening a run another process left behind resumes it |
+| Browser tests | `pnpm build && playwright test` (Chromium) | 81/81 |
+| One-container start | `scripts/test-start-free.sh` | Passes. New: prices are checked again while the site runs, also after a failed check (failed before the fix) |
+| Idle site | Production build behind a counting proxy, home page asked every 5 s | 0 messages to the database in 30 s; a readiness check and a model list were counted, so the count works |
+| Not run | Neon's own usage over days, and a paid Render instance | Look at the compute hours on Neon's dashboard after a few days |
+
 ## Design clean-up of every screen (2026-12-24, branch `design/remove-ai-slop`, ADR-074)
 | Check | How | Result |
 |---|---|---|

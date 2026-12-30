@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Proves the one-container start (scripts/start-free.sh) survives a database outage (KI-115):
 # with the database away the home page still answers; when it comes back the API joins by itself;
-# a broken migration still stops the start. Needs `pnpm build` and a migrated DATABASE_URL.
+# prices are checked again while it runs (KI-131); a broken migration still stops the start.
+# Needs `pnpm build` and a migrated DATABASE_URL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${DATABASE_URL:?set DATABASE_URL to a reachable PostgreSQL}"
@@ -42,6 +43,19 @@ wait_for /api/v1/health/ready 200 60 || fail "the API did not start once the dat
 kill -0 "$site" 2>/dev/null || fail "the container stopped"
 echo "ok      database back: the API joined without a restart"
 cleanup; site="" proxy=""
+
+# A site that never sleeps starts once, so the price refresh must repeat, also after a failure.
+for _ in $(seq 1 20); do [ "$(status /)" = 200 ] || break; sleep 0.5; done # the first site is gone
+log="$(mktemp)"
+job="$(mktemp --suffix=.cjs)"; echo 'console.log("price check"); process.exit(1)' >"$job"
+setsid env "${settings[@]}" K_SERVICE= REFRESH_JOB="$job" REFRESH_FIRST_SECONDS=1 REFRESH_EVERY_SECONDS=1 \
+  bash scripts/start-free.sh >"$log" 2>&1 &
+site=$!
+for _ in $(seq 1 40); do [ "$(grep -c 'price check' "$log")" -ge 3 ] && break; sleep 1; done
+[ "$(grep -c 'price check' "$log")" -ge 3 ] || fail "prices were not checked again while the site ran"
+[ "$(status /)" = 200 ] || fail "the home page did not answer beside the price checks"
+echo "ok      prices are checked again while the site runs"
+cleanup; site=""; rm -f "$job"
 
 # A migration that cannot run must stop the start, so the host refuses the deploy.
 broken="$(mktemp -d)"; mkdir "$broken/meta"

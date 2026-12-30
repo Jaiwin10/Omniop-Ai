@@ -493,6 +493,59 @@ describe.skipIf(!databaseUrl)('ProofLab runs (requires a *_test DATABASE_URL)', 
     await other.app.close();
   });
 
+  it('leaves the database alone while no run is unfinished, and wakes when one is opened (KI-131)', async () => {
+    const byok = scripted(
+      ab((input) => ({ deltas: [capital(input)] }), undefined),
+      0,
+    );
+    const { h, start, finished, base, cookie } = await setup(byok);
+    const run = (await start({ models: [both()[0]], spendLimitUsd: '1' })).json();
+    await finished(run.id);
+    await h.app.close();
+    // Runs other tests left behind are not this one's to resume.
+    await database.pool.query(
+      'update proof_runs set finished_at = now() where finished_at is null',
+    );
+
+    const other = await createHarness(database, {
+      env: { keyEncryptionKey },
+      byokProvider: byok,
+      resumeRunsEveryMs: 20,
+    });
+    await other.app.ready();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    let queries = 0;
+    const count = () => void queries++;
+    database.pool.on('acquire', count);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    database.pool.off('acquire', count);
+    // A free database rests only when nothing asks it anything (every 5 s kept it awake for good).
+    expect(queries).toBe(0);
+
+    // A run another instance left behind while this one was quiet.
+    await database.pool.query(
+      `update proof_results set status = 'pending', output = null, auto_pass = null, cost_usd = '0'
+       where run_id = $1 and position = 1`,
+      [run.id],
+    );
+    await database.pool.query(
+      `update proof_runs set status = 'running', finished_at = null, lease_owner = null,
+         lease_expires_at = null where id = $1`,
+      [run.id],
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    // Someone looks at it: that alone resumes it.
+    let seen = (await other.get(`${base}/${run.id}`, cookie)).json();
+    expect(seen.finishedAt).toBeNull();
+    for (let i = 0; i < 200 && seen.finishedAt === null; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      seen = (await other.get(`${base}/${run.id}`, cookie)).json();
+    }
+    expect(seen.status).toBe('done');
+    expect(seen.results.map((r: { status: string }) => r.status)).toEqual(['done', 'done']);
+    await other.app.close();
+  });
+
   it('never shows a cancelled run as finished while one of its results is still pending', async () => {
     const byok = scripted(
       ab(() => ({ deltas: ['x'] }), undefined),

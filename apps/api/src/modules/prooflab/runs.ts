@@ -216,6 +216,8 @@ export function registerRunRoutes(
         request.params.id,
         request.params.runId,
       );
+      // Its process may be gone: someone waiting for a run is reason enough to look (KI-131).
+      if (run?.finishedAt === null) deps.runner.wake();
       return run ?? reply.code(404).send(notFound(request.id));
     },
   );
@@ -237,7 +239,10 @@ export function registerRunRoutes(
           ),
         )
         .returning({ id: proofRuns.id });
-      if (updated.length > 0) deps.runner.cancel(request.params.runId);
+      if (updated.length > 0) {
+        deps.runner.cancel(request.params.runId);
+        deps.runner.wake(); // Nobody may be executing it; the poller then closes it.
+      }
       const run = await viewRun(deps.db, workspaceId, request.params.id, request.params.runId);
       return run ?? reply.code(404).send(notFound(request.id));
     },
