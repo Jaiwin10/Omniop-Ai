@@ -230,11 +230,13 @@
     "required": [
       "file_upload",
       "speech_to_text",
-      ["classification", "extraction"],
+      ["classification", "extraction", "recommendations"],
       ["text_generation", "summarization"]
     ],
     "acceptable": ["analytics", "data_storage", "user_accounts", "notifications"],
     "facts": {
+      "monthlyUsers": null,
+      "requestsPerUserPerMonth": null,
       "languages": ["English"]
     }
   },
@@ -272,6 +274,8 @@
     "required": ["classification", "notifications"],
     "acceptable": ["analytics", "data_storage", "user_accounts", "payments"],
     "facts": {
+      "monthlyUsers": null,
+      "requestsPerUserPerMonth": null,
       "sensitiveData": true,
       "latency": "interactive",
       "constraints": ["PCI"]
@@ -422,6 +426,12 @@
     "description": "thanks!"
   },
   {
+    "id": "cheapest-model-question",
+    "split": "dev",
+    "kind": "not_a_project",
+    "description": "what's the cheapest model for summarising PDFs?"
+  },
+  {
     "id": "maths-homework-hindi",
     "split": "holdout",
     "kind": "project",
@@ -463,7 +473,7 @@
     "split": "holdout",
     "kind": "project",
     "description": "A dashboard for restaurant owners that pulls their Google and Zomato reviews, works out the sentiment of each review and shows what customers complain about most.",
-    "required": ["classification", "analytics", ["summarization", "extraction"]],
+    "required": ["classification", "analytics", ["summarization", "extraction", "classification"]],
     "acceptable": [
       "data_storage",
       "user_accounts",
@@ -490,7 +500,11 @@
       "user_accounts",
       "notifications",
       "analytics"
-    ]
+    ],
+    "facts": {
+      "monthlyUsers": null,
+      "requestsPerUserPerMonth": null
+    }
   },
   {
     "id": "shopify-chat",
@@ -578,6 +592,8 @@
       "structured_search"
     ],
     "facts": {
+      "monthlyUsers": null,
+      "requestsPerUserPerMonth": null,
       "latency": "interactive"
     }
   },
@@ -694,6 +710,8 @@
       "structured_search"
     ],
     "facts": {
+      "monthlyUsers": null,
+      "requestsPerUserPerMonth": null,
       "budget": {
         "amount": 4000,
         "currency": "EUR"
@@ -729,10 +747,47 @@
     "acceptable": ["user_accounts", "notifications", "data_storage", "structured_search"]
   },
   {
-    "id": "cheapest-model-question",
+    "id": "salon-whatsapp-question",
     "split": "holdout",
-    "kind": "not_a_project",
-    "description": "what's the cheapest model for summarising PDFs?"
+    "kind": "project",
+    "description": "Can I make a WhatsApp bot that books salon appointments?",
+    "required": ["scheduling", ["chat_assistant", "text_generation"]],
+    "acceptable": [
+      "notifications",
+      "user_accounts",
+      "data_storage",
+      "payments",
+      "structured_search"
+    ],
+    "facts": {
+      "integrations": ["WhatsApp"]
+    }
+  },
+  {
+    "id": "email-digest-question",
+    "split": "holdout",
+    "kind": "project",
+    "description": "How would I build an app that summarises my unread emails every morning?",
+    "required": ["summarization"],
+    "acceptable": [
+      "notifications",
+      "user_accounts",
+      "data_storage",
+      "classification",
+      "text_generation",
+      "scheduling"
+    ],
+    "facts": {
+      "latency": "batch"
+    }
+  },
+  {
+    "id": "menu-photo-question",
+    "split": "holdout",
+    "kind": "project",
+    "description": "is it possible to build a tool that translates restaurant menus from photos?",
+    "required": [["ocr", "image_understanding"], "translation"],
+    "acceptable": ["file_upload", "user_accounts", "data_storage"]
   },
   {
     "id": "good-morning",
@@ -757,5 +812,29 @@
     "split": "holdout",
     "kind": "not_a_project",
     "description": "ok"
+  },
+  {
+    "id": "price-question",
+    "split": "holdout",
+    "kind": "not_a_project",
+    "description": "how much does GPT-5.2 cost per million tokens?"
+  },
+  {
+    "id": "comparison-question",
+    "split": "holdout",
+    "kind": "not_a_project",
+    "description": "is Claude cheaper than Gemini for a chatbot?"
+  },
+  {
+    "id": "best-model-question",
+    "split": "holdout",
+    "kind": "not_a_project",
+    "description": "which model is best for translating Hindi?"
+  },
+  {
+    "id": "rag-vs-finetuning",
+    "split": "holdout",
+    "kind": "not_a_project",
+    "description": "what's the difference between RAG and fine-tuning?"
   }
 ]

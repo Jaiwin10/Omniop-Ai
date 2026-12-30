@@ -45,6 +45,31 @@ describe('parseBrief', () => {
     expect(parseBrief(`\`\`\`json\n${JSON.stringify(valid)}\n\`\`\``, DESCRIPTION).ok).toBe(true);
   });
 
+  it('reads a capability written with a note after its id, such as "chat_assistant (AI)"', () => {
+    const result = parseBrief(
+      JSON.stringify({
+        ...valid,
+        capabilities: [
+          { id: 'chat_assistant (AI)', origin: 'stated', quote: 'support assistant' },
+          { id: ' Classification ', origin: 'assumed' },
+        ],
+      }),
+      DESCRIPTION,
+    );
+    expect(result.ok && result.brief.capabilities.map((c) => c.id)).toEqual([
+      'chat_assistant',
+      'classification',
+    ]);
+  });
+
+  it('still rejects a budget without its currency: a currency is never guessed', () => {
+    const result = parseBrief(
+      JSON.stringify({ ...valid, budget: { value: 30000, origin: 'assumed' } }),
+      DESCRIPTION,
+    );
+    expect(result.ok).toBe(false);
+  });
+
   it('rejects a capability outside the vocabulary', () => {
     const result = parseBrief(
       JSON.stringify({
@@ -111,7 +136,7 @@ describe('extractBrief', () => {
     const { system } = buildExtractionRequest('x', 'gemini-3.5-flash-lite');
     expect(system).toMatch(/always include the capability for the product's main job/i);
     expect(system).toMatch(
-      /- recommendations: Ranking, scoring or matching .*ranking job candidates/,
+      /- recommendations: Ranking, scoring or matching .*ranking job candidates.* \(AI\)/,
     );
   });
 

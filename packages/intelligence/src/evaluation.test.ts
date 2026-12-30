@@ -180,6 +180,41 @@ describe('scoreCase: facts', () => {
   });
 });
 
+describe('scoreCase: no number of people given', () => {
+  const volume = EvaluationCase.parse({
+    id: 'volume',
+    split: 'dev',
+    kind: 'project',
+    description: 'About 300 calls a month are transcribed.',
+    required: ['speech_to_text'],
+    facts: { monthlyUsers: null, requestsPerUserPerMonth: null },
+  });
+
+  it('expects the brief to leave people and uses out', () => {
+    const score = scoreCase(volume, { kind: 'project', brief: brief() });
+    expect(score.facts.map((f) => [f.field, f.ok])).toEqual([
+      ['monthlyUsers', true],
+      ['requestsPerUserPerMonth', true],
+    ]);
+  });
+
+  it('marks a volume read as people wrong, even when quoted', () => {
+    const score = scoreCase(volume, {
+      kind: 'project',
+      brief: brief({
+        monthlyUsers: { value: 300, origin: 'stated', quote: '300 calls a month' },
+        requestsPerUserPerMonth: { value: 1, origin: 'assumed' },
+      }),
+    });
+    expect(score.facts.filter((f) => !f.ok).map((f) => f.field)).toEqual([
+      'monthlyUsers',
+      'requestsPerUserPerMonth',
+    ]);
+    // Labelled facts are checked as facts, not counted again as invented.
+    expect(score.invented).toEqual([]);
+  });
+});
+
 function greetingAsProject() {
   return EvaluationCase.parse({
     id: 'small',

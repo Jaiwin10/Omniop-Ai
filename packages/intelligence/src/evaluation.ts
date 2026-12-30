@@ -14,9 +14,11 @@ const Requirement = z.union([CapabilityId, z.array(CapabilityId).min(2)]);
 /** Facts the description states or clearly implies. Text facts match words, case ignored. */
 const ExpectedFacts = z
   .object({
-    monthlyUsers: z.number().int().positive().optional(),
+    /** `null`: the description gives no number of people (perhaps a volume of work instead). */
+    monthlyUsers: z.number().int().positive().nullable().optional(),
     requestsPerUserPerMonth: z
       .object({ min: z.number().min(0), max: z.number().min(0) })
+      .nullable()
       .optional(),
     budget: z.object({ amount: z.number().min(0), currency: z.enum(CURRENCIES) }).optional(),
     /** Every one of these languages, by name or two-letter code. */
@@ -139,7 +141,10 @@ function checkFact(
   const got = brief ? (brief as Record<string, unknown>)[field] : undefined;
   const value = (got as { value?: unknown } | undefined)?.value;
   let ok = false;
-  if (brief) {
+  if (brief && want === null) {
+    // Nothing to read: a number here was taken from something else, such as calls or forms.
+    ok = got === undefined;
+  } else if (brief) {
     switch (field) {
       case 'monthlyUsers':
       case 'sensitiveData':
@@ -234,8 +239,10 @@ export type Usage = {
   /** Time spent waiting for the provider, pauses excluded. */
   ms: number;
 };
-export type Measured = Usage & { outcome: Outcome };
-export type CaseResult = CaseScore & Usage & { brief?: ProjectBrief; error?: string };
+/** `repairs`: why the first reply did not validate, when a repair call followed. */
+export type Measured = Usage & { outcome: Outcome; repairs?: string[] };
+export type CaseResult = CaseScore &
+  Usage & { brief?: ProjectBrief; error?: string; repairs?: string[] };
 
 /**
  * Runs the cases one after another. Stops after `stopAfterErrors` provider errors in a row:
@@ -250,10 +257,11 @@ export async function runCases(
   const results: CaseResult[] = [];
   let errorsInARow = 0;
   for (const c of cases) {
-    const { outcome, ...usage } = await extract(c);
+    const { outcome, repairs, ...usage } = await extract(c);
     const result: CaseResult = {
       ...scoreCase(c, outcome),
       ...usage,
+      ...(repairs ? { repairs } : {}),
       ...(outcome.kind === 'project' ? { brief: outcome.brief } : {}),
       ...(outcome.kind === 'error' ? { error: outcome.error } : {}),
     };
@@ -288,6 +296,8 @@ export function summarize(results: readonly CaseResult[]) {
     decisionAccuracy: ratio(scored.filter((r) => r.decisionCorrect).length, scored.length),
     /** Projects whose reply never validated, even after the repair. */
     invalid: projects.filter((r) => r.outcome === 'invalid').length,
+    /** Answered cases whose first reply needed a repair call (slower and dearer). */
+    repaired: scored.filter((r) => r.calls > 1).length,
     recall: ratio(
       sum(projects, (r) => r.hits),
       sum(projects, (r) => r.required),
