@@ -107,6 +107,12 @@ export function ProofLab({
     [advanceFrom],
   );
   const onLoad = useCallback((set: TaskSet | null) => setExamples(set), []);
+  // A suggested instruction saved from the results: the editor reloads, so it never saves the old one back.
+  const [editorKey, setEditorKey] = useState(0);
+  const onSetChange = useCallback((set: TaskSet) => {
+    setExamples(set);
+    setEditorKey((n) => n + 1);
+  }, []);
   const onSaved = useCallback(
     (set: TaskSet) => {
       setExamples(set);
@@ -186,7 +192,7 @@ export function ProofLab({
         {current === MODELS ? <p className="text-muted text-sm">{t.modelsLede}</p> : null}
         {current === KEY ? <p className="text-muted text-sm">{t.keyLede}</p> : null}
         <div hidden={current !== EXAMPLES}>
-          <CasesEditor projectId={projectId} onSaved={onSaved} onLoad={onLoad} />
+          <CasesEditor key={editorKey} projectId={projectId} onSaved={onSaved} onLoad={onLoad} />
         </div>
         <div hidden={current !== KEY}>
           <KeysPanel onChange={onKeys} />
@@ -195,6 +201,9 @@ export function ProofLab({
           <RunPanel
             projectId={projectId}
             candidates={candidates}
+            assumptions={view.assumptions}
+            savedSet={examples ?? null}
+            onSetChange={onSetChange}
             keyProviders={keys ?? []}
             part={current === RESULTS ? 'results' : 'setup'}
             onRun={onRun}

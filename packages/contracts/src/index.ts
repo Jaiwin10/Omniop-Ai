@@ -110,8 +110,11 @@ export {
   Verdict,
 } from './project';
 export {
+  AdviceBody,
+  AdviceView,
   Expectation,
   PreferredModel,
+  ProofAdvice,
   ProofCase,
   ProofModel,
   ProofModelSummary,

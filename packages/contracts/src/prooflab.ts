@@ -110,6 +110,12 @@ export const StartRun = z.object({
     .array(z.object({ providerId: z.string().min(1), modelKey: z.string().min(1) }))
     .min(1)
     .max(10),
+  /** Run only these examples (for example the ones that went wrong); all of them when absent. */
+  caseIds: z
+    .array(z.string().regex(/^[a-z0-9-]{1,40}$/))
+    .min(1)
+    .max(20)
+    .optional(),
   spendLimitUsd: z.string().regex(/^\d{1,2}(\.\d{1,2})?$/),
   confirm: z.boolean().default(false),
 });
@@ -135,3 +141,25 @@ export const UseModelBody = z.object({
   providerId: z.string().min(1).max(100),
   modelKey: z.string().min(1).max(300),
 });
+
+/** A suggested clearer instruction, written after a run by a model the person ran. */
+export const ProofAdvice = z.object({
+  instructions: z.string().trim().min(1).max(4000),
+  why: z.string().trim().min(1).max(600),
+});
+export type ProofAdvice = z.infer<typeof ProofAdvice>;
+
+/** Ask a model from a finished run for a clearer instruction, with the person's own key. */
+export const AdviceBody = z.object({
+  providerId: z.string().min(1).max(100),
+  modelKey: z.string().min(1).max(300),
+});
+
+export const AdviceView = ProofAdvice.extend({
+  displayName: z.string(),
+  /** What the call cost on the person's key. */
+  costUsd: Usd,
+  /** How many wrong answers the model was shown (at most five). */
+  shown: z.number().int().positive(),
+});
+export type AdviceView = z.infer<typeof AdviceView>;
