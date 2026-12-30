@@ -21,6 +21,8 @@ export function testEnv(databaseUrl: string, overrides: Partial<ServerEnv> = {})
   return {
     ...loadServerEnv({ DATABASE_URL: databaseUrl, NODE_ENV: 'test', ADMIN_EMAILS: ADMIN }),
     webOrigin: WEB_ORIGIN,
+    // Each harness has its own client address, forwarded as the web proxy does.
+    trustProxy: ['loopback'],
     ...overrides,
     // As in configuration: project analysis follows the chat model unless routed elsewhere.
     ...(overrides.aiChatModel && !overrides.aiExtractionModel

@@ -66,6 +66,36 @@ describe('Composer in chat mode', () => {
     vi.unstubAllGlobals();
   });
 
+  it('a second press while the first is working does not save the idea twice', async () => {
+    const answers: ((response: Response) => void)[] = [];
+    // The draft saves itself too; only the calls that make a project are counted.
+    vi.stubGlobal('fetch', (url: string) =>
+      url === '/api/v1/projects'
+        ? new Promise<Response>((resolve) => answers.push(resolve))
+        : Promise.resolve(new Response('{}')),
+    );
+    render(
+      <ViewerContext.Provider value={signedIn}>
+        <Composer />
+      </ViewerContext.Provider>,
+    );
+    await userEvent.type(screen.getByRole('textbox'), 'A booking app{Enter}{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: en.welcome.submit.plan }));
+    expect(answers).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent(en.projects.analysing);
+
+    // After a failure the person can try again.
+    answers[0]?.(
+      new Response(JSON.stringify({ error: { code: 'provider_busy' } }), { status: 503 }),
+    );
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(en.projects.errors.provider_busy ?? ''),
+    );
+    await userEvent.type(screen.getByRole('textbox'), '{Enter}');
+    expect(answers).toHaveLength(2);
+    vi.unstubAllGlobals();
+  });
+
   it('planning mode explains a refusal in plain words', async () => {
     vi.stubGlobal(
       'fetch',

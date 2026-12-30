@@ -2,6 +2,16 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## First deploy on Render, and limits per visitor (2026-12-27, branch `fix/render-launch`, KI-127 to KI-130)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 699 passed, 4 skipped; typecheck clean. New: pressing Enter again while an idea is being read does not save it twice (fails without the fix) |
+| Integration | `pnpm test:integration` | 227/227. New: behind several proxies each visitor has their own general and sign-in limit, and cannot choose the address it counts. Both fail with the header setting off |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 81 passed |
+| Live site, before this change | `https://omniop.onrender.com` | Home, models, sign-in, privacy, terms and `/check` 200; database ready; the first price refresh finished. A co-founder signed in with GitHub and an idea became a project. A made-up `CF-Connecting-IP` is refused (403) |
+| With #25 and #26 merged in (2026-12-30) | Lint, typecheck and the affected test files here; the full run is GitHub's checks on #34 | Lint and typecheck clean. The full local runs had timeouts because the laptop kept going to sleep; the files that timed out in the short run passed on their own |
+| Not run | These changes on Render; a chat reply and a ProofLab run there | After the merge and a Manual Deploy |
+
 ## ProofLab in the flat design, and runs saved whole (2026-12-24, branch `feat/prooflab-v2` with main up to #33, ADR-074, KI-126)
 | Check | How | Result |
 |---|---|---|

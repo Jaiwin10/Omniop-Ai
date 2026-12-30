@@ -48,5 +48,12 @@ services:
       # The web app reaches the API inside the same container.
       - key: TRUST_PROXY
         value: loopback
+      # Render's edge (Cloudflare) sets this to the visitor's address and refuses made-up ones, so
+      # each visitor has their own limits (KI-127).
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      # Keeps the daily price refresh well inside the free plan's 512 MB (KI-128).
+      - key: NODE_OPTIONS
+        value: --max-semi-space-size=2
       - key: LOG_LEVEL
         value: info
