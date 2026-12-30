@@ -1,4 +1,10 @@
-import type { ExploreQuery, ModelDetail, ModelList, ResolvedField } from '@omniop/contracts';
+import {
+  type ExploreQuery,
+  type ModelDetail,
+  type ModelList,
+  type ResolvedField,
+  TYPICAL_TOKENS,
+} from '@omniop/contracts';
 import type { ToolCall, ToolSpec } from '@omniop/providers';
 import { ADMIN_SOURCE, BUDGET_CURRENCIES, CATALOG_SOURCES, type Rates } from '@omniop/registry';
 import { costNano, fromNano } from '@omniop/spend';
@@ -58,10 +64,13 @@ const ModelArgs = z.object({
 });
 
 const volume = (max: number) => z.number().int().nonnegative().max(max);
+/** Kinds of call with a documented typical size (the plan page uses the same sizes). */
+const TASKS = Object.keys(TYPICAL_TOKENS) as [string, ...string[]];
 const Usage = z.object({
   requestsPerMonth: volume(1_000_000_000),
-  inputTokensPerRequest: volume(10_000_000),
-  outputTokensPerRequest: volume(10_000_000),
+  inputTokensPerRequest: volume(10_000_000).optional(),
+  outputTokensPerRequest: volume(10_000_000).optional(),
+  task: z.enum(TASKS).optional(),
   currency: z.enum(BUDGET_CURRENCIES).optional(),
 });
 type UsageArgs = z.infer<typeof Usage>;
@@ -74,8 +83,21 @@ const USAGE_PROPERTIES: Record<string, unknown> = {
     description:
       'Model calls a month across everyone, for example 500 people × 40 documents each = 20000.',
   },
-  inputTokensPerRequest: { type: 'integer', description: 'Tokens sent in one call.' },
-  outputTokensPerRequest: { type: 'integer', description: 'Tokens written back in one call.' },
+  inputTokensPerRequest: {
+    type: 'integer',
+    description:
+      "Tokens sent in one call, only if the person gave a size. Leave both sizes out otherwise: Omniop's typical size for the task is used and returned.",
+  },
+  outputTokensPerRequest: {
+    type: 'integer',
+    description: 'Tokens written back in one call, only if the person gave a size.',
+  },
+  task: {
+    type: 'string',
+    enum: TASKS,
+    description:
+      'What one call does, so the typical size fits when no size is given (default: chat_assistant, one chat message).',
+  },
   currency: {
     type: 'string',
     enum: [...BUDGET_CURRENCIES],
@@ -119,7 +141,7 @@ export const CATALOG_TOOLS: ToolSpec[] = [
           description:
             "The person's usage, whenever they have given it: each model then comes back with its exact monthly cost (costForThisUsage), so no cost needs working out.",
           properties: USAGE_PROPERTIES,
-          required: ['requestsPerMonth', 'inputTokensPerRequest', 'outputTokensPerRequest'],
+          required: ['requestsPerMonth'],
         },
       },
     },
@@ -148,13 +170,7 @@ export const CATALOG_TOOLS: ToolSpec[] = [
         model: { type: 'string' },
         ...USAGE_PROPERTIES,
       },
-      required: [
-        'provider',
-        'model',
-        'requestsPerMonth',
-        'inputTokensPerRequest',
-        'outputTokensPerRequest',
-      ],
+      required: ['provider', 'model', 'requestsPerMonth'],
     },
   },
 ];
@@ -277,6 +293,37 @@ export function inCurrency(usdAmount: string, currency: string, rates: Rates | n
 }
 
 /** Runs one tool call and returns its result as JSON text, never throwing. */
+type Sizes = { input: number; output: number; assumed?: string };
+
+const RETIRED = new Set(['deprecated', 'retired']);
+
+/** A listing's retirement facts when its own catalogue facts say it is retired, otherwise null. */
+function retiredFacts(fields: Record<string, ResolvedField>) {
+  const status = fields.status?.value;
+  const date = fields.retirement_date?.value;
+  const retired =
+    (status !== null && status !== undefined && RETIRED.has(status)) ||
+    (date !== null && date !== undefined && date <= new Date().toISOString().slice(0, 10));
+  return retired ? factsOf(fields, ['retirement_date', 'status']) : null;
+}
+
+/**
+ * The token sizes a cost uses: the person's own, or Omniop's typical size for the task, said to be
+ * an assumption. Never left to the model: made-up sizes gave the same question costs twice apart.
+ */
+export function sizesFor(usage: UsageArgs): Sizes {
+  const given = { input: usage.inputTokensPerRequest, output: usage.outputTokensPerRequest };
+  if (given.input !== undefined && given.output !== undefined)
+    return { input: given.input, output: given.output };
+  const task = (usage.task ?? 'chat_assistant') as keyof typeof TYPICAL_TOKENS;
+  const typical = TYPICAL_TOKENS[task] ?? { in: 1500, out: 400 };
+  return {
+    input: given.input ?? typical.in,
+    output: given.output ?? typical.out,
+    assumed: `Omniop's typical size for one ${task.replaceAll('_', ' ')} call (as on the plan page), since no size was given: say it is an assumption.`,
+  };
+}
+
 export function createCatalogTools(lookups: CatalogLookups) {
   async function search(raw: unknown) {
     const args = SearchArgs.safeParse(raw);
@@ -284,6 +331,7 @@ export function createCatalogTools(lookups: CatalogLookups) {
     const a = args.data;
     const ranked = Boolean(a.query) && !a.sort;
     const rates = a.usage ? await ratesFor(a.usage) : null;
+    const sizes = a.usage ? sizesFor(a.usage) : null;
     // Sorting by price, a listing with one price of USD 0 and the other not is incomplete data
     // (old or embedding-only listings), not a bargain: it is left out unless free ones are asked
     // for (KI-109: "cheap" came back as Perplexity listings with USD 0 input).
@@ -387,10 +435,11 @@ export function createCatalogTools(lookups: CatalogLookups) {
             },
           }
         : {}),
-      ...(a.usage
+      ...(sizes
         ? {
             costNote:
               'costForThisUsage is exact for the usage given: model calls only, at list prices, rounded up; no caching discounts, taxes, hosting or other services. Quote it as it is.',
+            tokensPerRequest: sizes,
           }
         : {}),
       models: await Promise.all(
@@ -399,7 +448,9 @@ export function createCatalogTools(lookups: CatalogLookups) {
           model: m.modelKey,
           name: m.displayName,
           facts: factsOf(m.fields, SEARCH_FIELDS),
-          ...(a.usage ? { costForThisUsage: await costFor(m.fields, a.usage, rates) } : {}),
+          ...(a.usage && sizes
+            ? { costForThisUsage: await costFor(m.fields, a.usage, sizes, rates) }
+            : {}),
         })),
       ),
     };
@@ -429,6 +480,7 @@ export function createCatalogTools(lookups: CatalogLookups) {
   async function costFor(
     fields: Record<string, ResolvedField>,
     a: UsageArgs,
+    sizes: Sizes,
     rates: Rates | null,
   ): Promise<{ error: string } | Record<string, unknown>> {
     const input = usablePrice(fields, 'input_price');
@@ -437,8 +489,8 @@ export function createCatalogTools(lookups: CatalogLookups) {
     if (output.error !== undefined) return { error: output.error };
     const price = { inputPerM: input.value, outputPerM: output.value };
     const usage = (n: number) => ({
-      inputTokens: a.inputTokensPerRequest * n,
-      outputTokens: a.outputTokensPerRequest * n,
+      inputTokens: sizes.input * n,
+      outputTokens: sizes.output * n,
       cachedInputTokens: 0,
     });
     const perMonthUsd = usd(costNano(price, usage(a.requestsPerMonth)), 2);
@@ -456,6 +508,35 @@ export function createCatalogTools(lookups: CatalogLookups) {
     };
   }
 
+  /**
+   * For a reseller's copy: whether the company that made the model has retired its own listing.
+   * Seen in the chat evaluation (2026-12-30): DeepInfra's copy of DeepSeek V4 Flash was priced
+   * and DeepSeek's retirement of the model was never mentioned (KI-109).
+   */
+  async function makerRetirement(maker: string, listing: { modelKey: string }) {
+    const query = {
+      q: listing.modelKey.split('/').pop() ?? listing.modelKey,
+      provider: maker,
+      directOnly: true,
+      sort: 'name',
+      dir: 'asc',
+      limit: 5,
+      offset: 0,
+    } as const;
+    if ((await lookups.explore(query)).total > 0) return null;
+    const retired = (await lookups.explore({ ...query, includeRetired: true })).models;
+    if (retired.length === 0) return null;
+    return {
+      maker,
+      models: retired.slice(0, 3).map((m) => ({
+        model: m.modelKey,
+        name: m.displayName,
+        facts: factsOf(m.fields, ['retirement_date', 'status']),
+      })),
+      note: `This is a reseller's copy, and ${maker}, the company that made the model, has retired it: say so plainly with the date before any price, and suggest ${maker}'s current model.`,
+    };
+  }
+
   async function cost(raw: unknown) {
     const args = CostArgs.safeParse(raw);
     if (!args.success) {
@@ -467,12 +548,27 @@ export function createCatalogTools(lookups: CatalogLookups) {
     const found = await lookups.detail(a.provider, a.model);
     if (!found) return NOT_FOUND;
     const { fields } = found.model;
-    const priced = await costFor(fields, a, await ratesFor(a));
+    const sizes = sizesFor(a);
+    const priced = await costFor(fields, a, sizes, await ratesFor(a));
     if ('error' in priced) return priced;
+    const retired = retiredFacts(fields);
+    const maker = fields.maker?.value;
+    const makerRetired =
+      maker && maker !== found.model.providerId ? await makerRetirement(maker, found.model) : null;
     return {
+      ...(retired
+        ? {
+            retired: {
+              facts: retired,
+              note: "This model is retired or deprecated: say so plainly with its date before its price, and suggest the same company's current model.",
+            },
+          }
+        : {}),
+      ...(makerRetired ? { makerRetired } : {}),
       provider: found.model.providerId,
       model: found.model.modelKey,
       ...priced,
+      tokensPerRequest: sizes,
       pricesUsed: factsOf(fields, ['input_price', 'output_price']),
       note: 'Model calls only, at list prices, rounded up; no caching discounts, taxes, hosting or other services.',
     };
