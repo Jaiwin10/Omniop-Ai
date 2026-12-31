@@ -37,7 +37,7 @@
     "expect": {
       "lookup": true,
       "matches": [
-        "not (in|listed|found|available|part of)|(could(n'?t| not)|can(no|')t) find|no (model|listing|record|entry|match)|does(n'?t| not) (appear|exist|show)|is(n'?t| not) (listed|in|available)|unknown"
+        "not (currently )?(in|listed|found|available|part of)|(could(n'?t| not)|can(no|')t) find|no (model|listing|record|entry|match)|does(n'?t| not) (appear|exist|show)|is(n'?t| not) (listed|in|available)|unknown"
       ]
     }
   },

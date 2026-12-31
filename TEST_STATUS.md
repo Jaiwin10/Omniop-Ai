@@ -17,6 +17,9 @@ All model runs on `gemini-3.5-flash-lite` (free key), through the spend guard. O
 | Retired models in the cost tool | `estimate_cost` against the real catalogue (no model calls) | DeepInfra's DeepSeek V4 Flash: "deepseek retired it on 2026-09-10"; DeepSeek's own listing and GPT-5 mini: retired; Claude Haiku 4.5: nothing added. Live chat re-run still to do (quota) |
 | Unit and lint | `pnpm check` | 756 passed, 2 skipped; lint clean on every changed file |
 | Database | `pnpm test:integration` (omniop_test) | 228/228 (48 files) |
+| Chat, tuned, live re-run (2026-12-31) | `pnpm eval:chat` after the retirement guard; the GPT-9 Ultra pattern now also accepts "not currently listed" (the current prompt's reply passes it too) | 18/19 (tuning 10/11, holdout 8/8), 1 ungrounded number: asked about free models, one reply assumed "1,000 requests per month" nobody gave. DeepSeek V4 Flash now opens with "retired on 10 September 2026"; the Hindi cost question is answered in Hindi, in rupees at the official rate, with the typical size stated |
+| Plan making, tuned, second run (2026-12-31) | `pnpm eval:extraction` (same prompt `3bae969cb34b`) | Project or not 65/65; required parts 116/116; wrong AI parts 3 in 51; facts 55/59; invented numbers 0; 1 repair call (a made-up capability id, repaired). Holdout: parts 48/48, wrong AI parts 0, facts 29/31. 6 of 65 cases came out differently from the first run (KI-134) |
+| Merged with `main` up to #35 (2026-12-31) | `pnpm check`; `pnpm test:integration` (omniop_test) | 759 passed, 2 skipped; 231/231 (48 files) |
 
 ## First deploy on Render, and limits per visitor (2026-12-27, branch `fix/render-launch`, KI-127 to KI-130)
 | Check | How | Result |
