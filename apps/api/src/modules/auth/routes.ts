@@ -3,7 +3,7 @@ import { SignInMethods } from '@omniop/contracts';
 import type { DevMailbox, Mailer } from '@omniop/mail';
 import { z } from 'zod';
 import type { App } from '../../app';
-import type { OmniopAuth } from './auth';
+import { CLIENT_ADDRESS_HEADER, type OmniopAuth } from './auth';
 import type { Guards } from './viewer';
 
 /** Request headers that describe the hop to this server, not the browser's request. */
@@ -44,6 +44,8 @@ export function registerAuthRoutes(
           if (value === undefined || HOP_HEADERS.has(name)) continue;
           for (const item of Array.isArray(value) ? value : [value]) headers.append(name, item);
         }
+        // Better Auth counts sign-in attempts by this address, and keeps it with the session.
+        headers.set(CLIENT_ADDRESS_HEADER, request.clientAddress);
         const body =
           typeof request.body === 'string' && request.body.length > 0 ? request.body : undefined;
         const response = await auth.handler(

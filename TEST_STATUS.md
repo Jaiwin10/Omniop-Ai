@@ -18,6 +18,16 @@ All model runs on `gemini-3.5-flash-lite` (free key), through the spend guard. O
 | Unit and lint | `pnpm check` | 756 passed, 2 skipped; lint clean on every changed file |
 | Database | `pnpm test:integration` (omniop_test) | 228/228 (48 files) |
 
+## First deploy on Render, and limits per visitor (2026-12-27, branch `fix/render-launch`, KI-127 to KI-130)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 699 passed, 4 skipped; typecheck clean. New: pressing Enter again while an idea is being read does not save it twice (fails without the fix) |
+| Integration | `pnpm test:integration` | 227/227. New: behind several proxies each visitor has their own general and sign-in limit, and cannot choose the address it counts. Both fail with the header setting off |
+| Browser tests | `pnpm build && playwright test` (installed Chrome) | 81 passed |
+| Live site, before this change | `https://omniop.onrender.com` | Home, models, sign-in, privacy, terms and `/check` 200; database ready; the first price refresh finished. A co-founder signed in with GitHub and an idea became a project. A made-up `CF-Connecting-IP` is refused (403) |
+| With #25 and #26 merged in (2026-12-30) | Lint, typecheck and the affected test files here; the full run is GitHub's checks on #34 | Lint and typecheck clean. The full local runs had timeouts because the laptop kept going to sleep; the files that timed out in the short run passed on their own |
+| Not run | These changes on Render; a chat reply and a ProofLab run there | After the merge and a Manual Deploy |
+
 ## ProofLab in the flat design, and runs saved whole (2026-12-24, branch `feat/prooflab-v2` with main up to #33, ADR-074, KI-126)
 | Check | How | Result |
 |---|---|---|
@@ -25,6 +35,16 @@ All model runs on `gemini-3.5-flash-lite` (free key), through the spend guard. O
 | Integration | `pnpm test:integration` | 228/228. New: a run is never visible without its questions; it failed before the fix |
 | Browser tests | `pnpm build && playwright test` (installed Chrome) | 81/81. The first full run failed once, which is how KI-126 was found |
 | By eye | ProofLab results at desktop and phone width, dark theme | Clear: rows and thin lines instead of boxes, shared buttons and icons |
+
+## Ready for hosting that never sleeps (2026-12-29, branch `fix/stopped-run-monthly`, KI-131, KI-114)
+| Check | How | Result |
+|---|---|---|
+| Unit and lint | `pnpm check` | 719 passed, 4 skipped; typecheck clean. New: a ProofLab run stopped early counts only the answers it got |
+| Integration | `pnpm test:integration` | 229/229. New: with no unfinished run the API asks the database nothing (30 connections in 0.3 s before the fix, at the test's faster setting), and opening a run another process left behind resumes it |
+| Browser tests | `pnpm build && playwright test` (Chromium) | 81/81 |
+| One-container start | `scripts/test-start-free.sh` | Passes. New: prices are checked again while the site runs, also after a failed check (failed before the fix) |
+| Idle site | Production build behind a counting proxy, home page asked every 5 s | 0 messages to the database in 30 s; a readiness check and a model list were counted, so the count works |
+| Not run | Neon's own usage over days, and a paid Render instance | Look at the compute hours on Neon's dashboard after a few days |
 
 ## Design clean-up of every screen (2026-12-24, branch `design/remove-ai-slop`, ADR-074)
 | Check | How | Result |

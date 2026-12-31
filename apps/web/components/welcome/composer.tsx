@@ -31,6 +31,8 @@ export function Composer({ focusOnArrival = false }: { focusOnArrival?: boolean 
   });
   const [status, setStatus] = useState('');
   const [offerSignIn, setOfferSignIn] = useState(false);
+  // Reading an idea takes seconds: another press meanwhile must not save it again (KI-130).
+  const starting = useRef(false);
 
   // Grow with the text up to the CSS max height, then scroll inside.
   useEffect(() => {
@@ -60,6 +62,7 @@ export function Composer({ focusOnArrival = false }: { focusOnArrival?: boolean 
   }, [focusOnArrival]);
 
   function submit() {
+    if (starting.current) return;
     if (!draft.trim()) {
       setStatus(t.emptyPrompt);
       promptRef.current?.focus();
@@ -93,10 +96,12 @@ export function Composer({ focusOnArrival = false }: { focusOnArrival?: boolean 
    */
   async function startProject(description: string) {
     setStatus(en.projects.analysing);
+    starting.current = true;
     const result = await apiRequest<{ project: { id: string; conversationId: string | null } }>(
       '/v1/projects',
       { method: 'POST', json: { description } },
     );
+    starting.current = false;
     if (!result.ok && result.code === 'not_a_project' && openChat(description)) return;
     if (!result.ok) {
       setStatus(en.projects.errors[result.code] ?? en.projects.errors.generic ?? '');

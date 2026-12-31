@@ -397,6 +397,16 @@ describe('proxy trust', () => {
     ).toEqual(['loopback', '10.0.0.0/8']);
   });
 
+  it('reads the visitor address from a named header only when told to', () => {
+    const load = (value?: string) =>
+      loadServerEnv({ DATABASE_URL, NODE_ENV: 'test', CLIENT_IP_HEADER: value });
+    expect(load().clientIpHeader).toBeNull();
+    expect(load('CF-Connecting-IP').clientIpHeader).toBe('cf-connecting-ip');
+    expect(captureError(() => load('two, headers')).issues.map((i) => i.variable)).toEqual([
+      'CLIENT_IP_HEADER',
+    ]);
+  });
+
   it('shares rate-limit counters through PostgreSQL in production unless told otherwise', () => {
     const production = {
       DATABASE_URL,

@@ -105,6 +105,9 @@ function failOpen(storage: ReturnType<typeof betterAuthRateStorage>, logger?: Lo
   };
 }
 
+/** Set by our own route from the address it worked out; a visitor's copy is dropped. */
+export const CLIENT_ADDRESS_HEADER = 'x-omniop-client-address';
+
 export function createAuth(deps: AuthDeps) {
   const { db, env, mailer, logger } = deps;
   const now = deps.now ?? (() => new Date());
@@ -122,7 +125,11 @@ export function createAuth(deps: AuthDeps) {
       usePlural: true,
       schema: { users, sessions, accounts, verifications },
     }),
-    advanced: { database: { generateId: 'uuid' }, cookiePrefix: 'omniop' },
+    advanced: {
+      database: { generateId: 'uuid' },
+      cookiePrefix: 'omniop',
+      ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
+    },
     session: { expiresIn: 30 * DAY_SECONDS, updateAge: DAY_SECONDS },
     telemetry: { enabled: false },
     // Messages only: Better Auth's extra arguments can carry email addresses.

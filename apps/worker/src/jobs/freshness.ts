@@ -1,4 +1,4 @@
-/** How old the catalog may get before a refresh on start-up (free hosting has no always-on worker). */
+/** How old the catalog may get before `refresh.ts` fetches it again (hosting without a worker). */
 export const CATALOG_MAX_AGE_HOURS = 20;
 
 export function catalogIsStale(lastSucceededAt: Date | null, now: Date): boolean {
