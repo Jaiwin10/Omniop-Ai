@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-31_
 
 ## Where we are
 - Discovery complete; product direction, architecture and private-beta strategy **approved by the founder on 2026-12-02**.
@@ -40,6 +40,7 @@ _Last updated: 2026-12-27_
 - **ChronoTwin (2026-12-23, ADR-072):** a plan's AI bill played through 10,000 possible months, the limits that keep it in check, growth, busiest minute and outages; on the plan page, on model pages, in the build package and for coding tools. On `main` since 2026-12-23 (#31).
 - **ArchCompiler (2026-12-23, ADR-073):** checks Python, JavaScript and TypeScript against the plan on the person's own computer: on the plan page, on the open page `/check`, and as one downloadable file for terminals, coding tools and GitHub. On `main` since 2026-12-23 (#32). Publishing it to npm or the GitHub marketplace would need the founders' approval.
 - **Design clean-up (2026-12-24, ADR-074):** every screen reviewed and flattened: rows and thin lines instead of cards, one mint action per screen, no pills, step numbers or small labels above headings. `DESIGN.md` and `PRODUCT.md` state the rules for new screens. On `main` since 2026-12-24 (#33).
+- **Omniop's AI tuned by measurement (2026-12-30, ADR-075, branch `claude/adoring-shannon-en82hu`):** Gemini cannot be fine-tuned on Omniop's key, so the AI is now measured on labelled sets (65 plan-making cases, 19 chat conversations, each with a holdout part) with `pnpm eval:extraction` and `pnpm eval:chat`, and only changes that measurably help are kept. Plan making: required parts 96.6 → 98.3 %, facts 84.7 → 94.9 %, wrong AI parts 5 → 3 in 51 briefs, invented numbers 1 → 0. Chat: invented-looking numbers 7 → 0, because the cost tools now use Omniop's typical sizes instead of sizes the model made up (KI-135); re-run live on 2026-12-31: 18/19 conversations, and a retired model is now named as retired (KI-136). The free Gemini plan's 500 requests a day ran out on both days (KI-132).
 - **Next after those:** show ProofLab's "at scale" costs in the chosen currency too (it is in dollars in #26); changes across all watched projects in one place (KI-58); try the opening animation on a real iPhone (KI-119).
 - **Admin work waiting:** prices are done except Gemini 2.5 Pro, left disputed on purpose (KI-71); 6 token limits were settled from official pages; 134 have no official figure and stay disputed (KI-73).
 
@@ -80,7 +81,7 @@ _Last updated: 2026-12-27_
 - CI on every push: lint, typecheck, unit, integration (PostgreSQL 17 + pgvector), builds, end-to-end, dependency audit.
 
 ## Budget and commitments
-- AI API spend to date: about **USD 0.06** of the USD 10/month cap at list price: USD 0.0056227 in the spend ledger (two live chat replies) plus about USD 0.05 for adapter-level tests and extraction evaluations and USD 0.00015 for the ProofLab live check, outside the guard (KI-45). Gemini's free tier may make the real bill lower (KI-35).
+- AI API spend: the model-tuning evaluations of 2026-12-29 and 2026-12-30 recorded **USD 0.54** at list price (344 evaluation calls and 42 chat replies in the development ledger, free key, so likely nothing billed, KI-35). Spend of other sessions since 2026-12-03 is not totalled here. As of 2026-12-03: USD 0.0056227 in the spend ledger (two live chat replies) plus about USD 0.05 for adapter-level tests and extraction evaluations and USD 0.00015 for the ProofLab live check, outside the guard (KI-45). Gemini's free tier may make the real bill lower (KI-35).
 - Paid services: none. Domains/trademarks: none.
 
 ## Environment notes

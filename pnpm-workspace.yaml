@@ -9,3 +9,7 @@ catalog:
   "@types/pg": 8.23.1
   pino: 10.4.0
   zod: 4.6.7
+
+# Security patches for transitive dependencies (pnpm audit, 2026-12-31): ws via @google/genai and openai.
+overrides:
+  ws: ">=8.23.4 <9"

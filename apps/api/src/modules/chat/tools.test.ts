@@ -459,6 +459,118 @@ describe('catalogue tools for chat', () => {
       );
     });
 
+    it("uses Omniop's typical token sizes when the person gave none, and says so", async () => {
+      // Seen in the chat evaluation (2026-12-30): with no sizes given, the model made them up
+      // (1,000 and 500 tokens in one reply, 500 and 250 in another), so the same question got
+      // costs twice apart, and neither matched the plan page's sizes (TYPICAL_TOKENS).
+      const { run } = tools();
+      const { inputTokensPerRequest: _in, outputTokensPerRequest: _out, ...noSizes } = args;
+      const chat = parse(await run({ id: 'c1', name: 'estimate_cost', args: noSizes }));
+      // 10,000 × (1,500 × 0.30 + 400 × 2.50) / 1M = USD 14.50
+      expect(chat).toMatchObject({
+        perMonthUsd: '14.50',
+        tokensPerRequest: { input: 1500, output: 400, assumed: expect.stringMatching(/typical/) },
+      });
+      const summaries = parse(
+        await run({
+          id: 'c2',
+          name: 'estimate_cost',
+          args: { ...noSizes, task: 'summarization' },
+        }),
+      );
+      // 10,000 × (2,000 × 0.30 + 300 × 2.50) / 1M = USD 13.50
+      expect(summaries).toMatchObject({
+        perMonthUsd: '13.50',
+        tokensPerRequest: { input: 2000, output: 300 },
+      });
+    });
+
+    it('uses the sizes the person gave as they are', async () => {
+      const { run } = tools();
+      const result = parse(await run({ id: 'c1', name: 'estimate_cost', args }));
+      expect(result.tokensPerRequest).toEqual({ input: 1000, output: 500 });
+    });
+
+    it('says when a priced listing is retired, from its own catalogue facts', async () => {
+      const retired = {
+        ...flash,
+        fields: {
+          ...flash.fields,
+          status: field('deprecated', 'single-source'),
+          retirement_date: field('2026-09-10', 'single-source'),
+        },
+      };
+      const { run } = tools({ detail: { model: retired, history: [], openDisputes: [] } });
+      const result = parse(await run({ id: 'c1', name: 'estimate_cost', args }));
+      expect(result.perMonthUsd).toBe('15.50');
+      expect(result.retired).toMatchObject({
+        facts: { retirement_date: { value: '2026-09-10' }, status: { value: 'deprecated' } },
+        note: expect.stringMatching(/say so/i),
+      });
+    });
+
+    it("says when a reseller's copy is of a model its maker has retired (2026-12-30)", async () => {
+      // Seen in the chat evaluation: asked about DeepSeek V4 Flash, the chat priced DeepInfra's
+      // copy and never said that DeepSeek had retired the model (KI-109).
+      const copy = {
+        providerId: 'deepinfra',
+        providerName: 'DeepInfra',
+        modelKey: 'deepseek-ai/DeepSeek-V4-Flash',
+        displayName: 'DeepSeek V4 Flash',
+        fields: { ...flash.fields, maker: field('deepseek', 'single-source') },
+      };
+      const makers = {
+        ...flash,
+        providerId: 'deepseek',
+        modelKey: 'deepseek-v4-flash',
+        displayName: 'DeepSeek V4 Flash',
+        fields: { retirement_date: field('2026-09-10', 'single-source') },
+      };
+      const { run, explore } = tools({
+        detail: { model: copy, history: [], openDisputes: [] },
+        direct: { models: [], total: 0, hidden: [] },
+        withRetired: { models: [makers], total: 1, hidden: [] },
+      });
+      const result = parse(
+        await run({
+          id: 'c1',
+          name: 'estimate_cost',
+          args: { ...args, provider: 'deepinfra', model: 'deepseek-ai/DeepSeek-V4-Flash' },
+        }),
+      );
+      expect(result.makerRetired).toMatchObject({
+        maker: 'deepseek',
+        models: [
+          { model: 'deepseek-v4-flash', facts: { retirement_date: { value: '2026-09-10' } } },
+        ],
+        note: expect.stringMatching(/retired/i),
+      });
+      expect(explore).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'deepseek', directOnly: true }),
+      );
+    });
+
+    it("adds nothing when the maker still sells the model, or for the maker's own listing", async () => {
+      const copy = {
+        ...flash,
+        providerId: 'deepinfra',
+        fields: { ...flash.fields, maker: field('google', 'single-source') },
+      };
+      const current = tools({
+        detail: { model: copy, history: [], openDisputes: [] },
+        direct: { models: [flash], total: 1, hidden: [] },
+        withRetired: { models: [flash], total: 1, hidden: [] },
+      });
+      const result = parse(await current.run({ id: 'c1', name: 'estimate_cost', args }));
+      expect(result).not.toHaveProperty('makerRetired');
+      expect(result).not.toHaveProperty('retired');
+      const own = tools();
+      expect(parse(await own.run({ id: 'c2', name: 'estimate_cost', args }))).not.toHaveProperty(
+        'makerRetired',
+      );
+      expect(own.explore).not.toHaveBeenCalled();
+    });
+
     it('rejects impossible volumes', async () => {
       const { run } = tools();
       const result = parse(

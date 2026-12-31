@@ -8,7 +8,8 @@
     "build": "tsup",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "vault:rewrap": "tsx --env-file-if-exists=../../.env src/rewrap-keys.ts"
+    "vault:rewrap": "tsx --env-file-if-exists=../../.env src/rewrap-keys.ts",
+    "eval:chat": "tsx --env-file-if-exists=../../.env src/chat-eval-cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.10.0",

@@ -2,6 +2,25 @@
 
 Actual results only. A feature is complete when its acceptance checks pass and are recorded here with the date and command used.
 
+## Omniop's AI tuned by measurement (2026-12-29 to 2026-12-30, branch `claude/adoring-shannon-en82hu`, ADR-075, KI-132 to KI-136)
+All model runs on `gemini-3.5-flash-lite` (free key), through the spend guard. One run per prompt unless stated; runs vary a little from one to the next (KI-134).
+| Check | How | Result |
+|---|---|---|
+| Can Gemini be fine-tuned? | Gemini API model list and `tunedModels` on the development key | No model offers `createTunedModel`; `tunedModels` answers 501 Not Implemented |
+| Plan making, current prompt | `pnpm eval:extraction --system <prompt on main>` (65 cases, prompt `a1480d1493aa`) | Project or not 65/65; required parts 112/116 (96.6 %); wrong AI parts 5 in 51 briefs; facts 50/59 (84.7 %); invented numbers 1; repair calls 1; 66 calls, USD 0.056, 5.4 s a call |
+| Plan making, tuned | `pnpm eval:extraction` (prompt `3bae969cb34b`) | Project or not 65/65; required parts 114/116 (98.3 %); wrong AI parts 3 in 51; facts 56/59 (94.9 %); invented numbers 0; repair calls 0; 65 calls, USD 0.070, 4.2 s a call |
+| Holdout only (30 cases never used to tune) | the same two runs | Required parts 47/48 → 48/48; wrong AI parts 2 in 22 → 0; facts 26/31 → 28/31; invented numbers 1 → 0; project or not 30/30 both |
+| Project or not, repeated | 9 tuning cases × 3 runs | Tuned prompt 27/27. An earlier candidate turned "what's the cheapest model for summarising PDFs?" into a project 2 times in 3 (the prompt on main: 0 in 3), and another turned "Can I build a resume screener for free?" away 3 times in 3; both fixed before the final runs |
+| What changed, in words | per-case reports | Volumes of work are no longer read as people (4 cases); "replies with a spoken correction" and "explanations" now get a writing part; invoices count as payments; a capability written as `chat_assistant (AI)` is read; money comes with its currency |
+| Chat, current prompt | `pnpm eval:chat` (19 conversations, prompt `c086ecf6f6bb`) | 15/19 (tuning 8/11, holdout 7/8). All 4 cost replies used token sizes the model made up (1,000 / 500, or 500 / 250): 7 ungrounded numbers |
+| Chat, tuned | `pnpm eval:chat` (prompt `e141309ecca4`, cost tools with typical sizes) | 17/19 (tuning 11/11, holdout 6/8), 0 ungrounded numbers. Holdout: the Hindi cost question hit the day's quota (`provider_busy`); the DeepSeek V4 Flash question priced a reseller's copy without saying DeepSeek retired it (KI-136) |
+| Retired models in the cost tool | `estimate_cost` against the real catalogue (no model calls) | DeepInfra's DeepSeek V4 Flash: "deepseek retired it on 2026-09-10"; DeepSeek's own listing and GPT-5 mini: retired; Claude Haiku 4.5: nothing added. Live chat re-run still to do (quota) |
+| Unit and lint | `pnpm check` | 756 passed, 2 skipped; lint clean on every changed file |
+| Database | `pnpm test:integration` (omniop_test) | 228/228 (48 files) |
+| Chat, tuned, live re-run (2026-12-31) | `pnpm eval:chat` after the retirement guard; the GPT-9 Ultra pattern now also accepts "not currently listed" (the current prompt's reply passes it too) | 18/19 (tuning 10/11, holdout 8/8), 1 ungrounded number: asked about free models, one reply assumed "1,000 requests per month" nobody gave. DeepSeek V4 Flash now opens with "retired on 10 September 2026"; the Hindi cost question is answered in Hindi, in rupees at the official rate, with the typical size stated |
+| Plan making, tuned, second run (2026-12-31) | `pnpm eval:extraction` (same prompt `3bae969cb34b`) | Project or not 65/65; required parts 116/116; wrong AI parts 3 in 51; facts 55/59; invented numbers 0; 1 repair call (a made-up capability id, repaired). Holdout: parts 48/48, wrong AI parts 0, facts 29/31. 6 of 65 cases came out differently from the first run (KI-134) |
+| Merged with `main` up to #35 (2026-12-31) | `pnpm check`; `pnpm test:integration` (omniop_test) | 759 passed, 2 skipped; 231/231 (48 files) |
+
 ## First deploy on Render, and limits per visitor (2026-12-27, branch `fix/render-launch`, KI-127 to KI-130)
 | Check | How | Result |
 |---|---|---|
